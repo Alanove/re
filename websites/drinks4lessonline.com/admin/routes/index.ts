@@ -1,4 +1,4 @@
-import { Router, RequestHandler } from 'express';
+import { Router, RequestHandler, Request, Response, NextFunction } from 'express';
 // Initialize router early to avoid ReferenceError when defining routes before declaration
 const router = Router();
 
@@ -64,8 +64,26 @@ router.get('/newsletter/export-csv', AdminController.requireAuth, requireRole(['
 
 router.get('/reviews', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ReviewsController.list);
 
+const contentRoles = requireRole(['Super Admin', 'Admin', 'Content Manager']);
+
+function blogSection(req: Request, res: Response, next: NextFunction): void {
+  (req as any).contentSection = 'blog';
+  res.locals.listBase = '/admin/blogs';
+  res.locals.sectionLabel = 'Blogs';
+  res.locals.lockedTag = 'blog';
+  next();
+}
+
+// Blogs use the pages editor, with the Blog tag kept selected.
+router.get('/blogs', AdminController.requireAuth, contentRoles, blogSection, PagesController.pages);
+router.get('/blogs/create', AdminController.requireAuth, contentRoles, blogSection, PagesController.createPage);
+router.post('/blogs/create', AdminController.requireAuth, contentRoles, blogSection, PagesController.createPagePost);
+router.get('/blogs/:key/edit', AdminController.requireAuth, contentRoles, blogSection, PagesController.editPage);
+router.post('/blogs/:key/edit', AdminController.requireAuth, contentRoles, blogSection, PagesController.editPagePost);
+router.delete('/blogs/:key', AdminController.requireAuth, contentRoles, blogSection, PagesController.deletePage);
+
 // Pages management - Super Admin, Admin, Content Manager
-router.get('/pages', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), PagesController.pages);
+router.get('/pages', AdminController.requireAuth, contentRoles, PagesController.pages);
 router.get('/pages/tags', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), PagesController.tags);
 router.get('/pages/create', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), PagesController.createPage);
 router.post('/pages/create', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), PagesController.createPagePost);

@@ -1,14 +1,14 @@
 <!-- BEGIN breadcrumb -->
 <ol class="breadcrumb">
 	<li class="breadcrumb-item"><a href="/admin/dashboard"><%= typeof t !== 'undefined' ? t('common.home') : 'Home' %></a></li>
-	<li class="breadcrumb-item"><a href="/admin/pages"><%= typeof t !== 'undefined' ? t('menu.pages') : 'Pages' %></a></li>
+	<li class="breadcrumb-item"><a href="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>"><%= typeof sectionLabel !== 'undefined' ? sectionLabel : (typeof t !== 'undefined' ? t('menu.pages') : 'Pages') %></a></li>
 	<li class="breadcrumb-item active">
 		<%= typeof t !== 'undefined' ? (isCreateMode ? t('pages.createPage') : t('pages.editPage')) : (isCreateMode ? 'Create Page' : 'Edit Page') %>
 	</li>
 </ol>
 <!-- END breadcrumb -->
 
-<form method="POST" action="<%= isCreateMode ? '/admin/pages/create' : '/admin/pages/' + page.key + '/edit' %>"
+<form method="POST" action="<%= (typeof listBase !== 'undefined' ? listBase : '/admin/pages') + (isCreateMode ? '/create' : '/' + page.key + '/edit') %>"
 	enctype="multipart/form-data" id="editPageForm" data-create-mode="<%= isCreateMode %>"
 	data-page-key="<%= page.key %>">
 	<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
@@ -474,8 +474,8 @@
 
 	<!-- Form Actions -->
 	<div class="d-flex justify-content-between mt-4">
-		<a href="/admin/pages" class="btn btn-secondary">
-			<i class="fa fa-arrow-left me-1"></i> <%= typeof t !== 'undefined' ? t('pages.backToPages') : 'Back to Pages' %>
+		<a href="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>" class="btn btn-secondary">
+			<i class="fa fa-arrow-left me-1"></i> <%= typeof lockedTag !== 'undefined' && lockedTag ? 'Back to Blogs' : (typeof t !== 'undefined' ? t('pages.backToPages') : 'Back to Pages') %>
 		</a>
 		<button type="submit" class="btn btn-primary">
 			<i class="fa fa-save me-1"></i>

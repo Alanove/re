@@ -81,6 +81,8 @@ export class AdminMenuService {
       'Tags': 'menu.tags',
       'Home Page Slider': 'menu.slider',
       'Homepage': 'menu.homepage',
+      'Home Page': 'menu.homepage',
+      'Blogs': 'menu.blogs',
       'Projects': 'menu.projects',
       'Menus': 'menu.menus',
       'Users': 'menu.users',

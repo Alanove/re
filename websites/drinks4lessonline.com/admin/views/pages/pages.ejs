@@ -4,10 +4,10 @@
 		<!-- BEGIN panel -->
 		<div class="panel panel-inverse">
 			<div class="panel-heading">
-				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('pages.title') : 'Pages Management' %></h4>
+				<h4 class="panel-title"><%= typeof lockedTag !== 'undefined' && lockedTag ? (typeof pageTitle !== 'undefined' ? pageTitle : 'Blogs') : (typeof t !== 'undefined' ? t('pages.title') : 'Pages Management') %></h4>
 				<div class="panel-heading-btn">
-					<a href="/admin/pages/create" class="btn btn-xs btn-success">
-						<i class="fa fa-plus"></i> <%= typeof t !== 'undefined' ? t('pages.addNewPage') : 'Add New Page' %>
+					<a href="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>/create" class="btn btn-xs btn-success">
+						<i class="fa fa-plus"></i> <%= typeof lockedTag !== 'undefined' && lockedTag ? 'Add Blog Post' : (typeof t !== 'undefined' ? t('pages.addNewPage') : 'Add New Page') %>
 					</a>
 				</div>
 			</div>
@@ -27,7 +27,7 @@
 				<% } %>
 				
 				<!-- BEGIN filters -->
-				<form method="GET" action="/admin/pages" id="filterForm">
+				<form method="GET" action="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>" id="filterForm">
 					<div class="row mb-3">
 						<div class="col-md-3">
 							<div class="input-group">
@@ -47,7 +47,7 @@
 							</select>
 						</div>
 						<div class="col-md-3">
-							<select class="form-select" name="tag" id="tagFilter">
+							<select class="form-select" name="tag" id="tagFilter" <%= typeof lockedTag !== 'undefined' && lockedTag ? 'disabled' : '' %>>
 								<option value=""><%= typeof t !== 'undefined' ? t('pages.allTags') : 'All Tags' %></option>
 								<option value="__no_tag__" <%= typeof currentTag !== 'undefined' && currentTag === '__no_tag__' ? 'selected' : '' %>><%= typeof t !== 'undefined' ? t('pages.noTag') : 'No Tag' %></option>
 								<% if (typeof allTags !== 'undefined' && allTags && allTags.length > 0) { %>
@@ -65,7 +65,7 @@
 							</button>
 						</div>
 						<div class="col-md-2">
-							<a href="/admin/pages" class="btn btn-secondary w-100">
+							<a href="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>" class="btn btn-secondary w-100">
 								<i class="fa fa-times me-1"></i> <%= typeof t !== 'undefined' ? t('common.clearFilters') : 'Clear Filters' %>
 							</a>
 						</div>
@@ -160,10 +160,10 @@
 												<a href="<%= page.url %>" class="btn btn-sm btn-info" target="_blank" title="<%= typeof t !== 'undefined' ? t('pages.preview') : 'Preview' %>">
 													<i class="fa fa-eye"></i>
 												</a>
-												<a href="/admin/pages/<%= page.key %>/edit" class="btn btn-sm btn-primary">
+												<a href="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>/<%= page.key %>/edit" class="btn btn-sm btn-primary">
 													<i class="fa fa-edit"></i>
 												</a>
-												<button type="button" class="btn btn-sm btn-danger" onclick="deleteItem('/admin/pages/<%= page.key %>', this)">
+												<button type="button" class="btn btn-sm btn-danger" onclick="deleteItem('<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>/<%= page.key %>', this)">
 													<i class="fa fa-trash"></i>
 												</button>
 											</div>
@@ -176,8 +176,8 @@
 										<i class="fa fa-file-text fa-3x mb-3"></i>
 										<h5><%= typeof t !== 'undefined' ? t('pages.noPagesFound') : 'No Pages Found' %></h5>
 										<p><%= typeof t !== 'undefined' ? t('pages.getStarted') : 'Get started by creating your first page.' %></p>
-										<a href="/admin/pages/create" class="btn btn-success">
-											<i class="fa fa-plus"></i> <%= typeof t !== 'undefined' ? t('pages.addNewPage') : 'Add New Page' %>
+										<a href="<%= typeof listBase !== 'undefined' ? listBase : '/admin/pages' %>/create" class="btn btn-success">
+											<i class="fa fa-plus"></i> <%= typeof lockedTag !== 'undefined' && lockedTag ? 'Add Blog Post' : (typeof t !== 'undefined' ? t('pages.addNewPage') : 'Add New Page') %>
 										</a>
 									</td>
 								</tr>
@@ -403,7 +403,7 @@
 				const params = new URLSearchParams(window.location.search);
 				params.set('itemsPerPage', this.value);
 				params.set('page', '1'); // Reset to page 1 when changing items per page
-				window.location.href = '/admin/pages?' + params.toString();
+				window.location.href = filterForm.getAttribute('action') + '?' + params.toString();
 			});
 		}
 		

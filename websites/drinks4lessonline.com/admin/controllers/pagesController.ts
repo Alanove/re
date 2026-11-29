@@ -13,6 +13,20 @@ import { deleteThumbFileForSourceImageUrl } from '../../src/services/imageThumbS
 
 const menuService = AdminMenuService.getInstance();
 const pagesService = PagesService.getInstance();
+
+function isBlogSection(req: Request): boolean {
+  return (req as any).contentSection === 'blog';
+}
+
+function sectionBase(req: Request): string {
+  return isBlogSection(req) ? '/admin/blogs' : '/admin/pages';
+}
+
+function withBlogTag(tagNames: string[], req: Request): string[] {
+  if (!isBlogSection(req)) return tagNames;
+  if (tagNames.some((tag) => tag.toLowerCase() === 'blog')) return tagNames;
+  return ['Blog', ...tagNames];
+}
 const menuItemService = MenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
 const storageService = StorageService.getInstance();
@@ -34,7 +48,8 @@ export class PagesController {
       const itemsPerPage = parseInt(req.query.itemsPerPage as string) || 20;
       const keyword = req.query.keyword as string || '';
       const status = req.query.status as string || '';
-      const tag = (req.query.tag as string || '').trim();
+      const tag = isBlogSection(req) ? 'blog' : ((req.query.tag as string || '').trim());
+      const listBase = sectionBase(req);
       
       // Get pages with pagination
       const paginationOptions: {
@@ -71,16 +86,19 @@ export class PagesController {
         if (tag) params.set('tag', tag);
         params.set('page', pageNum.toString());
         params.set('itemsPerPage', itemsPerPage.toString());
-        return `/admin/pages?${params.toString()}`;
+        return `${listBase}?${params.toString()}`;
       };
       
       // Page-specific CSS - moved to admin.scss
       const pageCSS = '';
 
       res.render('pages/pages', {
-        title: 'Pages Management',
-        pageTitle: 'Pages Management',
-        pageSubtitle: 'Manage your website pages and content',
+        title: isBlogSection(req) ? 'Blogs' : 'Pages Management',
+        pageTitle: isBlogSection(req) ? 'Blogs' : 'Pages Management',
+        pageSubtitle: isBlogSection(req) ? 'Blog posts. The Blog tag stays selected.' : 'Manage your website pages and content',
+        listBase,
+        lockedTag: isBlogSection(req) ? 'blog' : '',
+        sectionLabel: isBlogSection(req) ? 'Blogs' : 'Pages',
         pages: result.pages,
         allTags: allTags,
         siteTitle: siteTitle,
@@ -155,6 +173,7 @@ export class PagesController {
         template: '',
         parentId: null,
         orderIndex: 0,
+        tags: isBlogSection(req) ? [{ name: 'Blog', slug: 'blog' }] : [],
         seo: {
           pageTitle: '',
           pageDescription: '',
@@ -211,9 +230,11 @@ export class PagesController {
       `;
       
       res.render('pages/edit-page', {
-        title: 'Create Page',
-        pageTitle: 'Create Page',
-        pageSubtitle: 'Add a new page to your website',
+        title: isBlogSection(req) ? 'Create Blog Post' : 'Create Page',
+        pageTitle: isBlogSection(req) ? 'Create Blog Post' : 'Create Page',
+        pageSubtitle: isBlogSection(req) ? 'Add a blog post. The Blog tag is already selected.' : 'Add a new page to your website',
+        listBase: sectionBase(req),
+        sectionLabel: isBlogSection(req) ? 'Blogs' : 'Pages',
         page: emptyPage,
         pageKey: '',
         isCreateMode: true,
@@ -433,11 +454,12 @@ export class PagesController {
         if (description) pageData.description = description.trim().substring(0, 1000);
         if (pageImagePath) pageData.pageImage = pageImagePath;
         if (seoImagePath) pageData.seoImage = seoImagePath;
+        tagNames = withBlogTag(tagNames, req);
         if (tagNames.length > 0) pageData.tags = tagNames as any;
         const newPage = await pagesService.createPage(pageData);
         
         if (newPage) {
-          res.redirect('/admin/pages?success=Page created successfully');
+          res.redirect(`${sectionBase(req)}?success=${isBlogSection(req) ? 'Blog post created' : 'Page created successfully'}`);
         } else {
           res.render('pages/edit-page', {
             title: 'Create Page',
@@ -497,13 +519,13 @@ export class PagesController {
       // Get menu data
       const pageKey = req.params['key'];
       if (!pageKey) {
-        return res.redirect('/admin/pages?error=Page key is required');
+        return res.redirect(`${sectionBase(req)}?error=Page key is required`);
       }
       
       // Check if this is create mode (pageKey = -1)
       if (pageKey === '-1') {
         // Redirect to create page
-        return res.redirect('/admin/pages/create');
+        return res.redirect(`${sectionBase(req)}/create`);
       }
       
       const page = await pagesService.getPageByKey(pageKey);
@@ -512,7 +534,7 @@ export class PagesController {
       console.log('Debug - page found:', page);
       
       if (!page) {
-        return res.redirect('/admin/pages?error=Page not found');
+        return res.redirect(`${sectionBase(req)}?error=Page not found`);
       }
       
       // Get site settings
@@ -611,7 +633,7 @@ export class PagesController {
     try {
       const pageKey = req.params['key'];
       if (!pageKey) {
-        res.redirect('/admin/pages?error=Page key is required');
+        res.redirect(`${sectionBase(req)}?error=Page key is required`);
         return;
       }
 
@@ -625,7 +647,7 @@ export class PagesController {
           console.error('File upload error:', err);
           const existingPage = await pagesService.getPageByKey(pageKey);
           if (!existingPage) {
-            res.redirect('/admin/pages?error=Page not found');
+            res.redirect(`${sectionBase(req)}?error=Page not found`);
             return;
           }
         }
@@ -637,7 +659,7 @@ export class PagesController {
           console.error('CSRF token missing in form data after multer processing');
           const existingPage = await pagesService.getPageByKey(pageKey);
           if (!existingPage) {
-            res.redirect('/admin/pages?error=Page not found');
+            res.redirect(`${sectionBase(req)}?error=Page not found`);
             return;
           }
           // Re-render edit page with error
@@ -694,7 +716,7 @@ export class PagesController {
           console.error('CSRF validation failed after multer:', csrfErr);
           const existingPage = await pagesService.getPageByKey(pageKey);
           if (!existingPage) {
-            res.redirect('/admin/pages?error=Page not found');
+            res.redirect(`${sectionBase(req)}?error=Page not found`);
             return;
           }
           const allTags = await pagesService.getAllTags();
@@ -733,7 +755,7 @@ export class PagesController {
           // Transform page data to match template expectations
           const existingPage = await pagesService.getPageByKey(pageKey);
           if (!existingPage) {
-            res.redirect('/admin/pages?error=Page not found');
+            res.redirect(`${sectionBase(req)}?error=Page not found`);
             return;
           }
           
@@ -784,7 +806,7 @@ export class PagesController {
         // Get existing page
         const existingPage = await pagesService.getPageByKey(pageKey);
         if (!existingPage) {
-          res.redirect('/admin/pages?error=Page not found');
+          res.redirect(`${sectionBase(req)}?error=Page not found`);
           return;
         }
         
@@ -1031,7 +1053,9 @@ export class PagesController {
             tagNames = pageTags.map((tag: string) => tag.trim()).filter((tag: string) => tag);
           }
           
-          await pagesService.setPageTags(pageId, tagNames);
+          await pagesService.setPageTags(pageId, withBlogTag(tagNames, req));
+        } else if (isBlogSection(req)) {
+          await pagesService.setPageTags(pageId, ['Blog']);
         }
         
         if (updatedPage) {
@@ -1040,9 +1064,9 @@ export class PagesController {
             const successMessage = updatedMenuItems > 0 
               ? `Page updated successfully (${updatedMenuItems} menu item(s) updated)`
               : 'Page updated successfully';
-            res.redirect(`/admin/pages/${newSlug}/edit?success=${encodeURIComponent(successMessage)}`);
+            res.redirect(`${sectionBase(req)}/${newSlug}/edit?success=${encodeURIComponent(successMessage)}`);
           } else {
-            res.redirect('/admin/pages?success=Page updated successfully');
+            res.redirect(`${sectionBase(req)}?success=${isBlogSection(req) ? 'Blog post updated' : 'Page updated successfully'}`);
           }
         } else {
           // Transform page data to match template expectations
@@ -1077,7 +1101,7 @@ export class PagesController {
       const existingPage = pageKey ? await pagesService.getPageByKey(pageKey) : null;
       
       if (!existingPage) {
-        res.redirect('/admin/pages?error=Page not found');
+        res.redirect(`${sectionBase(req)}?error=Page not found`);
         return;
       }
       
