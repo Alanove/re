@@ -1,4 +1,5 @@
-import { convertMinor, type FxQuote } from "@/lib/fx";
+import { convertMinor, parseRate, quotesWithBooksPerUnit, type FxQuote } from "@/lib/fx";
+import { toMinorUnits } from "@/lib/money";
 
 export class SavingsMoveError extends Error {}
 
@@ -47,4 +48,60 @@ export function savingsReceivedFromBooks(input: {
   }
 
   return { potAmount, quantityMg: BigInt(0) };
+}
+
+export type MovePricing = {
+  rates: FxQuote[];
+  unitPricePerGram: number;
+  fxToSave: { fromCurrency: string; toCurrency: string; rate: string } | null;
+  priceToSave: number | null;
+};
+
+/** Rate and metal price for one move. The entered rate is books per 1 pot unit. */
+export function resolveMovePricing(input: {
+  booksCurrency: string;
+  potCurrency: string;
+  potKind: string;
+  storedPricePerGram: number;
+  storedRates: FxQuote[];
+  enteredRate: string | null;
+  enteredPrice: string | null;
+}): MovePricing {
+  const books = input.booksCurrency.toUpperCase();
+  const pot = input.potCurrency.toUpperCase();
+  const needsFx = books !== pot;
+  const needsPrice = input.potKind === "GOLD" || input.potKind === "SILVER";
+
+  let rates = input.storedRates;
+  let fxToSave: MovePricing["fxToSave"] = null;
+  if (needsFx) {
+    let booksPerOne: number;
+    try {
+      booksPerOne = parseRate(input.enteredRate ?? "");
+    } catch {
+      throw new SavingsMoveError(`Enter how many ${books} equal 1 ${pot}.`);
+    }
+    rates = quotesWithBooksPerUnit(input.storedRates, books, pot, booksPerOne);
+    fxToSave = { fromCurrency: books, toCurrency: pot, rate: String(booksPerOne) };
+  }
+
+  let unitPricePerGram = input.storedPricePerGram;
+  let priceToSave: number | null = null;
+  if (needsPrice) {
+    let priceMinor = Number.NaN;
+    if (input.enteredPrice && input.enteredPrice.trim() !== "") {
+      try {
+        priceMinor = toMinorUnits(input.enteredPrice);
+      } catch {
+        priceMinor = Number.NaN;
+      }
+    }
+    if (!Number.isFinite(priceMinor) || priceMinor <= 0) {
+      throw new SavingsMoveError(`Enter the price per gram in ${pot}.`);
+    }
+    unitPricePerGram = priceMinor;
+    priceToSave = priceMinor;
+  }
+
+  return { rates, unitPricePerGram, fxToSave, priceToSave };
 }

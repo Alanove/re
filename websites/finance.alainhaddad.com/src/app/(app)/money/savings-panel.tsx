@@ -98,16 +98,26 @@ export async function SavingsPanel() {
       </section>
 
       <MoveMoneyForm
+        currentMemberId={member.id}
         places={places.map((place) => ({
           id: place.id,
           name: place.name,
           balance: place.balance,
+          memberId: place.memberId,
+          memberName: place.memberName,
         }))}
         pots={pots.map(({ account, balance }) => ({
           id: account.id,
           name: account.name,
           balance,
           currency: account.currency,
+          kind: account.kind,
+          unitPricePerGram: account.unitPricePerGram,
+        }))}
+        rates={rates.map((row) => ({
+          fromCurrency: row.fromCurrency,
+          toCurrency: row.toCurrency,
+          rate: row.rate,
         }))}
         currency={books}
       />

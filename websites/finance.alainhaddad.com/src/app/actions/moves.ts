@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { toMinorUnits } from "@/lib/money";
 import { getMoneyPlaceBalance } from "@/lib/money-places";
 import { potBalance } from "@/lib/savings";
-import { SavingsMoveError, savingsReceivedFromBooks } from "@/lib/savings-move";
+import { SavingsMoveError, resolveMovePricing, savingsReceivedFromBooks } from "@/lib/savings-move";
 import { requireAdult } from "@/lib/session";
 import { todayIsoDate } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ function revalidateMoves() {
   revalidatePath("/money");
   revalidatePath("/savings");
   revalidatePath("/activity");
-  revalidatePath("/reports");
+  revalidatePath("/settings/money");
 }
 
 const endpoint = z.string().regex(/^(place|pot):.+/);
@@ -106,15 +106,25 @@ export async function moveMoneyAction(formData: FormData): Promise<ActionResult>
     rate: row.rate,
   }));
 
+  let pricing: ReturnType<typeof resolveMovePricing>;
   let received: { potAmount: number; quantityMg: bigint };
   try {
+    pricing = resolveMovePricing({
+      booksCurrency: books,
+      potCurrency: pot.currency,
+      potKind: pot.kind,
+      storedPricePerGram: pot.unitPricePerGram,
+      storedRates: quotes,
+      enteredRate: String(formData.get("fxRate") ?? ""),
+      enteredPrice: String(formData.get("gramPrice") ?? ""),
+    });
     received = savingsReceivedFromBooks({
       booksAmount: parsed.data.amount,
       booksCurrency: books,
       potKind: pot.kind,
       potCurrency: pot.currency,
-      unitPricePerGram: pot.unitPricePerGram,
-      rates: quotes,
+      unitPricePerGram: pricing.unitPricePerGram,
+      rates: pricing.rates,
     });
   } catch (error) {
     if (error instanceof SavingsMoveError) return { ok: false, error: error.message };
@@ -141,6 +151,36 @@ export async function moveMoneyAction(formData: FormData): Promise<ActionResult>
     (direction === "TO_SAVINGS" ? `To ${pot.name}` : `From ${pot.name}`);
 
   await prisma.$transaction(async (tx) => {
+    if (pricing.fxToSave) {
+      const fromCurrency = pricing.fxToSave.fromCurrency;
+      const toCurrency = pricing.fxToSave.toCurrency;
+      const staleIds = rates
+        .filter((row) => {
+          const a = row.fromCurrency.toUpperCase();
+          const b = row.toCurrency.toUpperCase();
+          return (
+            (a === fromCurrency && b === toCurrency) || (a === toCurrency && b === fromCurrency)
+          );
+        })
+        .map((row) => row.id);
+      if (staleIds.length > 0) {
+        await tx.fxRate.deleteMany({ where: { id: { in: staleIds } } });
+      }
+      await tx.fxRate.create({
+        data: {
+          householdId: member.householdId,
+          fromCurrency,
+          toCurrency,
+          rate: pricing.fxToSave.rate,
+        },
+      });
+    }
+    if (pricing.priceToSave != null) {
+      await tx.savingsAccount.update({
+        where: { id: pot.id },
+        data: { unitPricePerGram: pricing.priceToSave },
+      });
+    }
     await tx.savingsMove.create({
       data: {
         householdId: member.householdId,

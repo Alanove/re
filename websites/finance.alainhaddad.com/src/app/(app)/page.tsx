@@ -513,19 +513,29 @@ export default async function HomePage({
       </section>
 
       <MoveMoneyForm
+        currentMemberId={member.id}
         places={moneyPlaces.map((place) => ({
           id: place.id,
           name: place.name,
           balance: place.balance,
+          memberId: place.memberId,
+          memberName: place.memberName,
         }))}
         pots={savingsPots.map((pot) => ({
           id: pot.id,
           name: pot.name,
           currency: pot.currency,
+          kind: pot.kind,
+          unitPricePerGram: pot.unitPricePerGram,
           balance:
             pot.kind === "GOLD" || pot.kind === "SILVER"
               ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
               : potBalance(pot.txns),
+        }))}
+        rates={fxRates.map((row) => ({
+          fromCurrency: row.fromCurrency,
+          toCurrency: row.toCurrency,
+          rate: row.rate,
         }))}
         currency={currency}
       />

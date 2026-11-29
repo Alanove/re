@@ -51,6 +51,56 @@ export function convertMinor(
   throw new Error(`No FX rate for ${from} → ${to}`);
 }
 
+/** How many units of `books` equal 1 unit of `other`, when a quote exists. */
+export function booksPerOneUnit(books: string, other: string, rates: FxQuote[]): string | null {
+  const from = books.toUpperCase();
+  const to = other.toUpperCase();
+  if (from === to) return null;
+
+  const direct = rates.find(
+    (row) => row.fromCurrency.toUpperCase() === from && row.toCurrency.toUpperCase() === to
+  );
+  if (direct) {
+    try {
+      return formatPlainRate(parseRate(direct.rate));
+    } catch {
+      return null;
+    }
+  }
+
+  const inverse = rates.find(
+    (row) => row.fromCurrency.toUpperCase() === to && row.toCurrency.toUpperCase() === from
+  );
+  if (!inverse) return null;
+  try {
+    return formatPlainRate(1 / parseRate(inverse.rate));
+  } catch {
+    return null;
+  }
+}
+
+function formatPlainRate(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "";
+  return String(Math.round(value * 1e8) / 1e8);
+}
+
+/** Drop either direction of a pair and store `books` per 1 `other`. */
+export function quotesWithBooksPerUnit(
+  rates: FxQuote[],
+  books: string,
+  other: string,
+  booksPerOne: number
+): FxQuote[] {
+  const from = books.toUpperCase();
+  const to = other.toUpperCase();
+  const rest = rates.filter((row) => {
+    const a = row.fromCurrency.toUpperCase();
+    const b = row.toCurrency.toUpperCase();
+    return !((a === from && b === to) || (a === to && b === from));
+  });
+  return [...rest, { fromCurrency: from, toCurrency: to, rate: String(booksPerOne) }];
+}
+
 /** Round minor units to the nearest whole major unit (e.g. bank whole-dollar credit). */
 export function roundMinorToWholeMajor(amountMinor: number | bigint): number {
   return Math.round(Number(amountMinor) / 100) * 100;

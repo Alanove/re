@@ -17,6 +17,7 @@ type PlaceRow = {
   kind: string;
   note: string;
   memberId: string | null;
+  memberName: string | null;
   openingBalance: number;
   balance: number;
 };
@@ -65,7 +66,9 @@ function PlaceEditor({ place, currency }: { place: PlaceRow; currency: string })
           <p className="text-xs uppercase tracking-wide text-muted">{place.kind}</p>
           <p className="text-lg font-semibold">{formatMoney(place.balance, currency)}</p>
         </div>
-        {isOwn && <span className="text-xs text-muted">Own account</span>}
+        {isOwn && (
+          <span className="text-xs text-muted">{place.memberName || "Own account"}</span>
+        )}
       </div>
       <div className="space-y-1">
         <Label htmlFor={`name-${place.id}`}>Name</Label>

@@ -17,6 +17,7 @@ export type MoneyPlaceBalance = {
   kind: string;
   note: string;
   memberId: string | null;
+  memberName: string | null;
   openingBalance: number;
   archivedAt: Date | null;
   balance: number;
@@ -116,6 +117,7 @@ export async function listMoneyPlaceBalances(
       householdId,
       ...(opts?.includeArchived ? {} : { archivedAt: null }),
     },
+    include: { member: { select: { displayName: true } } },
     orderBy: [{ kind: "asc" }, { name: "asc" }],
   });
 
@@ -179,6 +181,7 @@ export async function listMoneyPlaceBalances(
     kind: place.kind,
     note: place.note,
     memberId: place.memberId,
+    memberName: place.member?.displayName ?? null,
     openingBalance: place.openingBalance,
     archivedAt: place.archivedAt,
     balance: computePlaceBalance({

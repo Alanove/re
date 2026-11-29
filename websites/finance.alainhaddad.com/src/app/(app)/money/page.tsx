@@ -18,13 +18,14 @@ export default async function MoneyPage({
   const { member } = await requireAdult();
   const currency = member.household.booksCurrency || member.household.currency;
 
-  const [places, pots] = await Promise.all([
+  const [places, pots, rates] = await Promise.all([
     listMoneyPlaceBalances(member.householdId),
     prisma.savingsAccount.findMany({
       where: { householdId: member.householdId },
       orderBy: { name: "asc" },
       include: { txns: { select: { amount: true } } },
     }),
+    prisma.fxRate.findMany({ where: { householdId: member.householdId } }),
   ]);
 
   return (
@@ -62,19 +63,29 @@ export default async function MoneyPage({
       {tab === "accounts" ? (
         <div className="space-y-6">
           <MoveMoneyForm
+            currentMemberId={member.id}
             places={places.map((place) => ({
               id: place.id,
               name: place.name,
               balance: place.balance,
+              memberId: place.memberId,
+              memberName: place.memberName,
             }))}
             pots={pots.map((pot) => ({
               id: pot.id,
               name: pot.name,
               currency: pot.currency,
+              kind: pot.kind,
+              unitPricePerGram: pot.unitPricePerGram,
               balance:
                 pot.kind === "GOLD" || pot.kind === "SILVER"
                   ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
                   : potBalance(pot.txns),
+            }))}
+            rates={rates.map((row) => ({
+              fromCurrency: row.fromCurrency,
+              toCurrency: row.toCurrency,
+              rate: row.rate,
             }))}
             currency={currency}
           />
