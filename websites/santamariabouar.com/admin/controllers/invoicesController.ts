@@ -402,6 +402,21 @@ export class InvoicesController {
     }
 
     /**
+     * Parse cash/wallet amount from body: accepts "." or "," as decimal separator.
+     * Keeps cent precision (at most two decimal places) without truncating to a whole number.
+     */
+    private static parsePaymentAmount(value: unknown): number {
+        const text = String(value ?? '').trim();
+        if (!text) return 0;
+        const normalized = text.replace(/\s/g, '').replace(',', '.');
+        const cleaned = /[.,]$/.test(normalized) ? normalized.slice(0, -1) : normalized;
+        if (!cleaned) return 0;
+        const n = parseFloat(cleaned);
+        if (!Number.isFinite(n) || n < 0) return 0;
+        return Math.round(n * 100) / 100;
+    }
+
+    /**
      * Handle invoice payment (creates transaction)
      */
     static async payInvoicePost(req: Request, res: Response) {
@@ -413,8 +428,8 @@ export class InvoicesController {
 
             const result = await InvoicePaymentService.getInstance().recordPayment({
                 invoiceId,
-                cashAmount: parseFloat(amount) || 0,
-                walletAmount: parseFloat(walletAmount) || 0,
+                cashAmount: InvoicesController.parsePaymentAmount(amount),
+                walletAmount: InvoicesController.parsePaymentAmount(walletAmount),
                 date,
                 accountId: accountId ? parseInt(accountId) : null,
                 description,

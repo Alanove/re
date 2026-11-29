@@ -82,6 +82,7 @@
                 <hr>
                 
                 <form id="payInvoiceForm"
+                    novalidate
                     data-invoice-id="<%= invoice.id %>"
                     data-balance="<%= balance %>"
                     data-wallet-balance="<%= walletBalance %>">
@@ -95,7 +96,7 @@
                         <label class="form-label"><i class="fa fa-wallet text-success"></i> From Wallet</label>
                         <div class="input-group">
                             <span class="input-group-text">$</span>
-                            <input type="number" name="walletAmount" id="payInvoiceWalletAmount" class="form-control" step="0.01" min="0" max="<%= maxWalletApply %>" value="<%= defaultWallet.toFixed(2) %>">
+                            <input type="text" name="walletAmount" id="payInvoiceWalletAmount" class="form-control" inputmode="decimal" autocomplete="off" value="<%= defaultWallet.toFixed(2) %>">
                         </div>
                         <small class="text-muted">Max: $<%= maxWalletApply.toFixed(2) %></small>
                     </div>
@@ -103,7 +104,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Cash Payment Amount</label>
-                        <input type="number" name="amount" id="payInvoiceCashAmount" class="form-control" step="0.01" min="0" max="<%= balance %>" value="<%= defaultCash.toFixed(2) %>">
+                        <input type="text" name="amount" id="payInvoiceCashAmount" class="form-control" inputmode="decimal" autocomplete="off" value="<%= defaultCash.toFixed(2) %>">
                         <small class="text-muted">Amount received into a bank account (leave 0 if paying fully from wallet)</small>
                     </div>
                     <div class="mb-3">

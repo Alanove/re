@@ -879,6 +879,7 @@ function initInvoiceReceiptModal() {
 
 /**
  * Pay invoice form: wallet + cash payment, dynamic validation.
+ * Accepts . and , as decimal separators; never rewrites the typed amount on input.
  */
 function initPayInvoicePage() {
   const form = document.getElementById('payInvoiceForm');
@@ -895,19 +896,31 @@ function initPayInvoicePage() {
   const totalSpan = document.getElementById('payInvoiceTotal');
   const feedback = document.getElementById('payInvoiceFeedback');
   const submitBtn = document.getElementById('payInvoiceSubmitBtn');
-  const dateRequired = document.getElementById('payInvoiceDateRequired');
   const accountRequired = document.getElementById('payInvoiceAccountRequired');
 
   function round2(n) {
     return Math.round(n * 100) / 100;
   }
 
+  /** Parse amount text with . or , as decimal; empty/invalid -> 0. Keeps cent precision. */
+  function parsePaymentAmount(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (!text) return 0;
+    const normalized = text.replace(/\s/g, '').replace(',', '.');
+    // Trailing separator while typing (e.g. "150," or "150.") — treat as whole so far
+    const cleaned = /[.,]$/.test(normalized) ? normalized.slice(0, -1) : normalized;
+    if (!cleaned) return 0;
+    const n = parseFloat(cleaned);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return round2(n);
+  }
+
   function getWalletAmount() {
-    return walletInput ? (parseFloat(walletInput.value) || 0) : 0;
+    return walletInput ? parsePaymentAmount(walletInput.value) : 0;
   }
 
   function getCashAmount() {
-    return cashInput ? (parseFloat(cashInput.value) || 0) : 0;
+    return cashInput ? parsePaymentAmount(cashInput.value) : 0;
   }
 
   function updateSummary() {
@@ -933,35 +946,18 @@ function initPayInvoicePage() {
   }
 
   if (walletInput) {
-    walletInput.addEventListener('input', function() {
-      let walletAmt = parseFloat(walletInput.value) || 0;
-      const maxWallet = round2(Math.min(walletBalance, balance));
-      if (walletAmt > maxWallet) {
-        walletAmt = maxWallet;
-        walletInput.value = maxWallet.toFixed(2);
-      }
-      updateSummary();
-    });
+    walletInput.addEventListener('input', updateSummary);
   }
 
   if (cashInput) {
-    cashInput.addEventListener('input', function() {
-      let cashAmt = parseFloat(cashInput.value) || 0;
-      const walletAmt = getWalletAmount();
-      const maxCash = round2(Math.max(0, balance - walletAmt));
-      if (cashAmt > maxCash) {
-        cashAmt = maxCash;
-        cashInput.value = maxCash.toFixed(2);
-      }
-      updateSummary();
-    });
+    cashInput.addEventListener('input', updateSummary);
   }
 
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
 
-    const walletAmt = round2(getWalletAmount());
-    const cashAmt = round2(getCashAmount());
+    const walletAmt = getWalletAmount();
+    const cashAmt = getCashAmount();
     const total = round2(walletAmt + cashAmt);
 
     if (total <= 0) {
