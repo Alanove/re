@@ -7,6 +7,7 @@ import {
 } from "@/app/actions/plan";
 import { PersonDebtCard } from "@/components/person-debt-card";
 import { MarkPayslipSheet } from "@/components/mark-payslip-sheet";
+import { MoveMoneyForm } from "@/components/move-money-form";
 import { MoneyPlaceSelect } from "@/components/money-place-select";
 import { OwedBreakdown } from "@/components/owed-breakdown";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ import {
 } from "@/lib/payslip";
 import { isAdultRole } from "@/lib/roles";
 import { requireMember } from "@/lib/session";
-import { cn, currentMonth, todayIsoDate } from "@/lib/utils";
+import { cn, currentMonth, formatMonthName, todayIsoDate } from "@/lib/utils";
 import { prisma } from "@/lib/db";
 
 export default async function HomePage({
@@ -93,6 +94,9 @@ export default async function HomePage({
     spendSafe,
     position,
     moneyPlaces,
+    savingsPots,
+    recentTransfers,
+    recentSavingsMoves,
   ] = await Promise.all([
     prisma.forecast.findMany({
       where: { householdId: member.householdId, archivedAt: null, month: { gte: month } },
@@ -133,6 +137,23 @@ export default async function HomePage({
     safeToSpend(member.householdId, month),
     householdPosition(member.householdId, month),
     listMoneyPlaceBalances(member.householdId),
+    prisma.savingsAccount.findMany({
+      where: { householdId: member.householdId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    prisma.moneyTransfer.findMany({
+      where: { householdId: member.householdId },
+      include: { fromPlace: true, toPlace: true },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+    }),
+    prisma.savingsMove.findMany({
+      where: { householdId: member.householdId },
+      include: { place: true, savingsAccount: true },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+    }),
   ]);
 
   const unpaidBills = unpaidBillLists.flat();
@@ -167,6 +188,49 @@ export default async function HomePage({
       positive: false,
       cashAfter: row.householdCashAfter,
     })),
+    ...recentTransfers.flatMap((row) => [
+      {
+        id: `${row.id}-out`,
+        createdAt: row.createdAt,
+        date: row.date,
+        label: `To ${row.toPlace.name}`,
+        amount: row.amount,
+        positive: false,
+        cashAfter: row.householdCashAfter,
+      },
+      {
+        id: `${row.id}-in`,
+        createdAt: row.createdAt,
+        date: row.date,
+        label: `From ${row.fromPlace.name}`,
+        amount: row.amount,
+        positive: true,
+        cashAfter: row.householdCashAfter,
+      },
+    ]),
+    ...recentSavingsMoves.flatMap((row) => {
+      const intoSavings = row.direction === "TO_SAVINGS";
+      return [
+        {
+          id: `${row.id}-out`,
+          createdAt: row.createdAt,
+          date: row.date,
+          label: intoSavings ? `To ${row.savingsAccount.name}` : `To ${row.place.name}`,
+          amount: row.booksAmount,
+          positive: false,
+          cashAfter: row.householdCashAfter,
+        },
+        {
+          id: `${row.id}-in`,
+          createdAt: row.createdAt,
+          date: row.date,
+          label: intoSavings ? `From ${row.place.name}` : `From ${row.savingsAccount.name}`,
+          amount: row.booksAmount,
+          positive: true,
+          cashAfter: row.householdCashAfter,
+        },
+      ];
+    }),
   ]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 5);
@@ -401,8 +465,8 @@ export default async function HomePage({
               ))}
             </ul>
           ) : null}
-          <Link href="/settings/places" className="mt-2 inline-block text-xs text-muted underline">
-            Manage places
+          <Link href="/money" className="mt-2 inline-block text-xs text-muted underline">
+            Manage accounts
           </Link>
         </div>
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
@@ -418,7 +482,8 @@ export default async function HomePage({
             {formatMoney(spendSafe.safe, currency)}
           </p>
           <p className="mt-2 text-xs text-muted">
-            After unpaid bills, loans, cards, and forecast set-aside this month.
+            After this month’s unpaid bills, loans, cards, and forecast set-aside, and bills and loans
+            due in {formatMonthName(spendSafe.nextMonth)}.
           </p>
         </div>
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
@@ -445,6 +510,12 @@ export default async function HomePage({
           </p>
         </div>
       </section>
+
+      <MoveMoneyForm
+        places={moneyPlaces.map((place) => ({ id: place.id, name: place.name }))}
+        pots={savingsPots}
+        currency={currency}
+      />
 
       {summary.debts.length > 0 ? (
         <section className="space-y-3">

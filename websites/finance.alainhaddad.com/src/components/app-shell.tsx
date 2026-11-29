@@ -8,7 +8,7 @@ import {
   CalendarRange,
   Home,
   List,
-  PiggyBank,
+  Wallet,
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ const tabs = [
   { href: "/", label: "Home", icon: Home, show: () => true },
   { href: "/activity", label: "Activity", icon: List, show: () => true },
   { href: "/plan", label: "Plan", icon: CalendarRange, show: canAccessPlan },
-  { href: "/savings", label: "Savings", icon: PiggyBank, show: canAccessSavings },
+  { href: "/money", label: "Money", icon: Wallet, show: canAccessSavings },
   { href: "/work", label: "Work", icon: BriefcaseBusiness, show: canAccessWork },
   { href: "/reports", label: "Reports", icon: ChartColumn, show: canAccessReports },
 ] as const;

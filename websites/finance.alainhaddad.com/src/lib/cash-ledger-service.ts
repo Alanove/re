@@ -10,11 +10,12 @@ function stampTime(value: Date): string {
 export async function ensureHouseholdCashLedger(householdId: string) {
   await ensureHouseholdMoneyPlaces(householdId);
 
-  const [places, incomes, expenses, transfers] = await Promise.all([
+  const [places, incomes, expenses, transfers, savingsMoves] = await Promise.all([
     prisma.moneyPlace.findMany({ where: { householdId } }),
     prisma.income.findMany({ where: { householdId } }),
     prisma.expense.findMany({ where: { householdId } }),
     prisma.moneyTransfer.findMany({ where: { householdId } }),
+    prisma.savingsMove.findMany({ where: { householdId } }),
   ]);
 
   const cashPlaces: CashPlace[] = places.map((place) => ({
@@ -51,12 +52,22 @@ export async function ensureHouseholdCashLedger(householdId: string) {
       fromPlaceId: row.fromPlaceId,
       toPlaceId: row.toPlaceId,
     })),
+    ...savingsMoves.map((row) => ({
+      id: row.id,
+      kind: "savings" as const,
+      direction: row.direction === "FROM_SAVINGS" ? ("FROM_SAVINGS" as const) : ("TO_SAVINGS" as const),
+      date: row.date,
+      createdAt: stampTime(row.createdAt),
+      amount: row.booksAmount,
+      placeId: row.placeId,
+    })),
   ];
 
   const stamps = replayCashLedger(cashPlaces, events);
   const incomeById = new Map(incomes.map((row) => [row.id, row]));
   const expenseById = new Map(expenses.map((row) => [row.id, row]));
   const transferById = new Map(transfers.map((row) => [row.id, row]));
+  const savingsById = new Map(savingsMoves.map((row) => [row.id, row]));
 
   const writes: Array<Promise<unknown>> = [];
   for (const stamp of stamps) {
@@ -89,6 +100,24 @@ export async function ensureHouseholdCashLedger(householdId: string) {
       }
       writes.push(
         prisma.expense.update({
+          where: { id: row.id },
+          data: {
+            placeBalanceAfter: stamp.placeBalanceAfter,
+            householdCashAfter: stamp.householdCashAfter,
+          },
+        })
+      );
+    } else if (stamp.kind === "savings") {
+      const row = savingsById.get(stamp.id);
+      if (!row) continue;
+      if (
+        row.placeBalanceAfter === stamp.placeBalanceAfter &&
+        row.householdCashAfter === stamp.householdCashAfter
+      ) {
+        continue;
+      }
+      writes.push(
+        prisma.savingsMove.update({
           where: { id: row.id },
           data: {
             placeBalanceAfter: stamp.placeBalanceAfter,
@@ -150,7 +179,7 @@ export async function householdCashAsOf(
     return stamps[stamps.length - 1]!.householdCashAfter;
   }
 
-  const [incomes, expenses, transfers] = await Promise.all([
+  const [incomes, expenses, transfers, savingsMoves] = await Promise.all([
     prisma.income.findMany({
       where: { householdId },
       select: { id: true, date: true },
@@ -163,9 +192,13 @@ export async function householdCashAsOf(
       where: { householdId },
       select: { id: true, date: true },
     }),
+    prisma.savingsMove.findMany({
+      where: { householdId },
+      select: { id: true, date: true },
+    }),
   ]);
   const dates = new Map<string, string>();
-  for (const row of [...incomes, ...expenses, ...transfers]) {
+  for (const row of [...incomes, ...expenses, ...transfers, ...savingsMoves]) {
     dates.set(row.id, row.date);
   }
   let latest: number | null = null;

@@ -25,6 +25,7 @@ const amountSchema = z.union([z.string(), z.number()]).transform((value, ctx) =>
 
 function revalidatePlaces() {
   revalidatePath("/");
+  revalidatePath("/money");
   revalidatePath("/activity");
   revalidatePath("/settings", "layout");
   revalidatePath("/plan", "layout");

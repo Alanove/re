@@ -103,32 +103,32 @@ export function shouldShowPayslipPrompt(dayOfMonth: number, appearFromDay: numbe
 }
 
 /**
- * From appearFromDay onward, salary arrives early for the *next* month,
- * so Home focuses settlement on that upcoming month.
+ * A salary covers the month after the one it arrives in.
+ * November arrival is December's salary. The arrival day does not change that.
  */
-export function upcomingSettlementMonth(
-  asOfMonth: string,
-  dayOfMonth: number,
-  appearFromDay: number
-): string {
-  if (dayOfMonth >= appearFromDay) {
-    return addMonths(asOfMonth, 1);
-  }
-  return asOfMonth;
+export function salaryCoveredMonth(arrivalMonth: string): string {
+  return addMonths(arrivalMonth, 1);
 }
 
-/** Months to show on Home settle once the early-salary window opens. */
+/** Month a payslip marked during `asOfMonth` covers by default. */
+export function upcomingSettlementMonth(asOfMonth: string): string {
+  return salaryCoveredMonth(asOfMonth);
+}
+
+/**
+ * Home asks for the month we are in (salary that arrived last month) when it
+ * is still unmarked, and for next month once appearFromDay opens the prompt.
+ * appearFromDay chooses when to ask, not which month the salary covers.
+ */
 export function settlementMonthsToShow(
   asOfMonth: string,
   dayOfMonth: number,
   appearFromDay: number
 ): string[] {
-  if (!shouldShowPayslipPrompt(dayOfMonth, appearFromDay)) {
-    return [asOfMonth];
+  const months = [asOfMonth];
+  if (shouldShowPayslipPrompt(dayOfMonth, appearFromDay)) {
+    const next = salaryCoveredMonth(asOfMonth);
+    if (!months.includes(next)) months.push(next);
   }
-  const upcoming = upcomingSettlementMonth(asOfMonth, dayOfMonth, appearFromDay);
-  if (upcoming === asOfMonth) {
-    return [asOfMonth];
-  }
-  return [asOfMonth, upcoming];
+  return months;
 }

@@ -9,12 +9,23 @@ import {
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-export type ActivityListRow = EditableActivity & {
-  label: string;
-  meta: string;
-  positive: boolean;
-  cashAfter?: number | null;
-};
+export type ActivityListRow =
+  | (EditableActivity & {
+      label: string;
+      meta: string;
+      positive: boolean;
+      cashAfter?: number | null;
+    })
+  | {
+      type: "move";
+      id: string;
+      date: string;
+      label: string;
+      meta: string;
+      amount: number;
+      positive: boolean;
+      cashAfter?: number | null;
+    };
 
 export function ActivityList({
   rows,
@@ -35,6 +46,7 @@ export function ActivityList({
   const [open, setOpen] = useState(false);
 
   function openRow(row: ActivityListRow) {
+    if (row.type === "move") return;
     if (row.type === "income") {
       setSelected({
         type: "income",
@@ -85,38 +97,55 @@ export function ActivityList({
   return (
     <>
       <div className="grid gap-2 xl:grid-cols-2">
-        {rows.map((row) => (
-          <button
-            key={`${row.type}-${row.id}`}
-            type="button"
-            onClick={() => openRow(row)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 text-left shadow-card transition hover:border-ink/40"
-          >
-            <div>
-              <p className="font-medium">
-                {row.label}
-                {row.type === "expense" && row.hasReceipt ? (
-                  <Camera className="ml-1.5 inline h-3.5 w-3.5 text-muted" aria-label="Has receipt" />
-                ) : null}
+        {rows.map((row) => {
+          const body = (
+            <>
+              <div>
+                <p className="font-medium">
+                  {row.label}
+                  {row.type === "expense" && row.hasReceipt ? (
+                    <Camera className="ml-1.5 inline h-3.5 w-3.5 text-muted" aria-label="Has receipt" />
+                  ) : null}
+                </p>
+                <p className="text-sm text-muted">
+                  {row.date}
+                  {row.meta ? ` · ${row.meta}` : ""}
+                  {row.cashAfter != null ? ` · cash after ${formatMoney(row.cashAfter, currency)}` : ""}
+                  {row.type === "move" ? null : <span className="text-muted/80"> · Edit</span>}
+                </p>
+              </div>
+              <p
+                className={cn(
+                  "tabular text-base font-semibold",
+                  row.positive ? "text-ok-text" : "text-ink"
+                )}
+              >
+                {row.positive ? "+" : "−"}
+                {formatMoney(row.amount, currency)}
               </p>
-              <p className="text-sm text-muted">
-                {row.date}
-                {row.meta ? ` · ${row.meta}` : ""}
-                {row.cashAfter != null ? ` · cash after ${formatMoney(row.cashAfter, currency)}` : ""}
-                <span className="text-muted/80"> · Edit</span>
-              </p>
-            </div>
-            <p
-              className={cn(
-                "tabular text-base font-semibold",
-                row.positive ? "text-ok-text" : "text-ink"
-              )}
+            </>
+          );
+          if (row.type === "move") {
+            return (
+              <div
+                key={`${row.type}-${row.id}`}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 text-left shadow-card"
+              >
+                {body}
+              </div>
+            );
+          }
+          return (
+            <button
+              key={`${row.type}-${row.id}`}
+              type="button"
+              onClick={() => openRow(row)}
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 text-left shadow-card transition hover:border-ink/40"
             >
-              {row.positive ? "+" : "−"}
-              {formatMoney(row.amount, currency)}
-            </p>
-          </button>
-        ))}
+              {body}
+            </button>
+          );
+        })}
       </div>
       <EditActivityDialog
         row={selected}

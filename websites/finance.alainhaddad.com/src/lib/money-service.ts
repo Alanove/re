@@ -236,8 +236,9 @@ export async function forecastSetAsideThisMonth(
 }
 
 /**
- * Cash you can still spend this month after known commitments.
- * Does not replace Left; it is cash minus unpaid loans, open cards, unpaid bills, and forecast set-aside.
+ * Cash you can still spend after this month's commitments and next month's
+ * bills and loans. Salary already received stays in cash. The next salary
+ * does not arrive until the end of next month, so those payments count now.
  */
 export async function safeToSpend(householdId: string, month = currentMonth()): Promise<{
   cash: number;
@@ -247,16 +248,25 @@ export async function safeToSpend(householdId: string, month = currentMonth()): 
   openCards: number;
   unpaidBills: number;
   forecastSetAside: number;
+  nextMonth: string;
+  nextUnpaidLoans: number;
+  nextUnpaidBills: number;
 }> {
-  const [summary, bills, setAside] = await Promise.all([
+  const nextMonth = addMonths(month, 1);
+  const [summary, bills, setAside, nextBills, nextLoans] = await Promise.all([
     householdCashSummary(householdId, month),
     unpaidBillsThisMonth(householdId, month),
     forecastSetAsideThisMonth(householdId, month),
+    unpaidBillsThisMonth(householdId, nextMonth),
+    unpaidLoansThisMonth(householdId, nextMonth),
   ]);
   const unpaidLoans = summary.loans.reduce((sum, loan) => sum + loan.monthlyAmount, 0);
   const openCards = summary.cards.reduce((sum, card) => sum + card.total, 0);
   const unpaidBills = bills.reduce((sum, bill) => sum + bill.amount, 0);
-  const commitments = unpaidLoans + openCards + unpaidBills + setAside;
+  const nextUnpaidLoans = nextLoans.reduce((sum, loan) => sum + loan.monthlyAmount, 0);
+  const nextUnpaidBills = nextBills.reduce((sum, bill) => sum + bill.amount, 0);
+  const commitments =
+    unpaidLoans + openCards + unpaidBills + setAside + nextUnpaidLoans + nextUnpaidBills;
   return {
     cash: summary.cash,
     commitments,
@@ -265,6 +275,9 @@ export async function safeToSpend(householdId: string, month = currentMonth()): 
     openCards,
     unpaidBills,
     forecastSetAside: setAside,
+    nextMonth,
+    nextUnpaidLoans,
+    nextUnpaidBills,
   };
 }
 

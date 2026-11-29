@@ -6,7 +6,7 @@ export type CashPlace = {
 
 export type CashEvent = {
   id: string;
-  kind: "income" | "expense" | "transfer";
+  kind: "income" | "expense" | "transfer" | "savings";
   date: string;
   createdAt: string;
   amount: number;
@@ -15,6 +15,8 @@ export type CashEvent = {
   funding?: string;
   fromPlaceId?: string | null;
   toPlaceId?: string | null;
+  /** TO_SAVINGS leaves the account. FROM_SAVINGS arrives in the account. */
+  direction?: "TO_SAVINGS" | "FROM_SAVINGS";
 };
 
 export type CashStamp = {
@@ -79,6 +81,9 @@ export function replayCashLedger(places: CashPlace[], events: CashEvent[]): Cash
       } else {
         placeBalanceAfter = read(event.placeId);
       }
+    } else if (event.kind === "savings") {
+      const sign = event.direction === "FROM_SAVINGS" ? 1 : -1;
+      placeBalanceAfter = bump(event.placeId, sign * event.amount);
     } else {
       fromPlaceBalanceAfter = bump(event.fromPlaceId, -event.amount);
       toPlaceBalanceAfter = bump(event.toPlaceId, event.amount);

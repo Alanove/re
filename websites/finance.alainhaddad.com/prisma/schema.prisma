@@ -89,6 +89,7 @@ model Household {
   savingsAccounts    SavingsAccount[]
   moneyPlaces        MoneyPlace[]
   moneyTransfers     MoneyTransfer[]
+  savingsMoves       SavingsMove[]
 }
 
 model FxRate {
@@ -123,6 +124,7 @@ model Member {
   payslipTemplates PayslipTemplate[]
   moneyPlace       MoneyPlace?
   moneyTransfers   MoneyTransfer[]
+  savingsMoves     SavingsMove[]
 
   @@index([householdId])
 }
@@ -271,6 +273,7 @@ model MoneyPlace {
   expenses       Expense[]
   transfersFrom  MoneyTransfer[] @relation("TransferFrom")
   transfersTo    MoneyTransfer[] @relation("TransferTo")
+  savingsMoves   SavingsMove[]
 
   @@index([householdId])
 }
@@ -660,8 +663,40 @@ model SavingsAccount {
   txns        SavingsTxn[]
   templates   PayslipTemplate[]
   forecasts   Forecast[]
+  moves       SavingsMove[]
 
   @@index([householdId])
+}
+
+/// Cash moved between a spendable account and a savings pot.
+model SavingsMove {
+  id                 String         @id @default(cuid())
+  householdId        String
+  household          Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  memberId           String
+  member             Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  placeId            String
+  place              MoneyPlace     @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  savingsAccountId   String
+  savingsAccount     SavingsAccount @relation(fields: [savingsAccountId], references: [id], onDelete: Restrict)
+  /// TO_SAVINGS leaves the account. FROM_SAVINGS arrives in the account.
+  direction          String
+  /// Amount in books minor units on the account.
+  booksAmount        Int
+  /// Amount in the pot currency minor units.
+  potAmount          Int
+  /// Metal weight moved, in milligrams. Zero for cash pots.
+  quantityMg         BigInt         @default(0)
+  date               String
+  note               String         @default("")
+  placeBalanceAfter  Int?
+  householdCashAfter Int?
+  createdAt          DateTime       @default(now())
+
+  @@index([householdId, date])
+  @@index([placeId])
+  @@index([savingsAccountId])
+  @@index([memberId])
 }
 
 model SavingsTxn {

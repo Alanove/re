@@ -96,7 +96,7 @@ export default async function ActivityPage({
 
   await ensureHouseholdCashLedger(member.householdId);
 
-  const [incomes, expenses, categories, businesses, customers, members, moneyPlaces, debtEntries] =
+  const [incomes, expenses, categories, businesses, customers, members, moneyPlaces, debtEntries, transfers, savingsMoves] =
     await Promise.all([
       childOnly
         ? Promise.resolve([])
@@ -166,6 +166,26 @@ export default async function ActivityPage({
         where: { debt: { householdId: member.householdId } },
         include: { debt: { select: { person: true } } },
       }),
+      childOnly || filter !== "all"
+        ? Promise.resolve([])
+        : prisma.moneyTransfer.findMany({
+            where: {
+              householdId: member.householdId,
+              date: { gte: start, lt: end },
+              ...(memberFilter ? { memberId: memberFilter } : {}),
+            },
+            include: { fromPlace: true, toPlace: true },
+          }),
+      childOnly || filter !== "all"
+        ? Promise.resolve([])
+        : prisma.savingsMove.findMany({
+            where: {
+              householdId: member.householdId,
+              date: { gte: start, lt: end },
+              ...(memberFilter ? { memberId: memberFilter } : {}),
+            },
+            include: { place: true, savingsAccount: true },
+          }),
     ]);
 
   const debtByIncome = new Map(
@@ -326,6 +346,59 @@ export default async function ActivityPage({
           lockReason,
           canDelete: !row.isCardPayoff && !row.loanPaymentId && !row.billPaymentId,
         };
+      }),
+    ...transfers
+      .filter((row) => amountOk(row.amount))
+      .filter((row) => matchesQ(row.note, row.fromPlace.name, row.toPlace.name))
+      .flatMap((row) => [
+        {
+          type: "move" as const,
+          id: `${row.id}-out`,
+          date: row.date,
+          label: `To ${row.toPlace.name}`,
+          cashAfter: row.householdCashAfter,
+          meta: row.fromPlace.name,
+          amount: row.amount,
+          positive: false,
+        },
+        {
+          type: "move" as const,
+          id: `${row.id}-in`,
+          date: row.date,
+          label: `From ${row.fromPlace.name}`,
+          cashAfter: row.householdCashAfter,
+          meta: row.toPlace.name,
+          amount: row.amount,
+          positive: true,
+        },
+      ]),
+    ...savingsMoves
+      .filter((row) => amountOk(row.booksAmount))
+      .filter((row) => matchesQ(row.note, row.place.name, row.savingsAccount.name))
+      .flatMap((row) => {
+        const intoSavings = row.direction === "TO_SAVINGS";
+        return [
+          {
+            type: "move" as const,
+            id: `${row.id}-out`,
+            date: row.date,
+            label: intoSavings ? `To ${row.savingsAccount.name}` : `To ${row.place.name}`,
+            cashAfter: row.householdCashAfter,
+            meta: intoSavings ? row.place.name : row.savingsAccount.name,
+            amount: row.booksAmount,
+            positive: false,
+          },
+          {
+            type: "move" as const,
+            id: `${row.id}-in`,
+            date: row.date,
+            label: intoSavings ? `From ${row.place.name}` : `From ${row.savingsAccount.name}`,
+            cashAfter: row.householdCashAfter,
+            meta: intoSavings ? row.savingsAccount.name : row.place.name,
+            amount: row.booksAmount,
+            positive: true,
+          },
+        ];
       }),
   ].sort((a, b) => b.date.localeCompare(a.date));
 

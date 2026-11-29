@@ -21,6 +21,7 @@ import {
   netPaid,
   type AmountLine,
 } from "@/lib/payslip";
+import { formatMonthName } from "@/lib/utils";
 
 type Line = {
   code: string;
@@ -70,6 +71,7 @@ export function MarkPayslipSheet({
   lines: Line[];
 }) {
   const [open, setOpen] = useState(false);
+  const [coveredMonth, setCoveredMonth] = useState(month);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(lines.map((line) => [line.code, formatAmountInput(line.amount)]))
   );
@@ -85,8 +87,8 @@ export function MarkPayslipSheet({
       endMonth: line.endMonth,
       active: line.active,
     }));
-    const net = netPaid(amountLines, month);
-    const srsp = lineAmount(amountLines, "SRSP", month);
+    const net = netPaid(amountLines, coveredMonth);
+    const srsp = lineAmount(amountLines, "SRSP", coveredMonth);
     const company = companyMatchFromSrsp(srsp, companyBps, srspBps);
     const toBooks = (salaryMinor: bigint) => {
       if (salaryCurrency.toUpperCase() === booksCurrency.toUpperCase()) {
@@ -109,7 +111,7 @@ export function MarkPayslipSheet({
       srspBooks: toBooks(srsp),
       companyBooks: toBooks(company),
     };
-  }, [values, lines, month, salaryCurrency, booksCurrency, fxRate, srspBps, companyBps]);
+  }, [values, lines, coveredMonth, salaryCurrency, booksCurrency, fxRate, srspBps, companyBps]);
 
   const sections = [
     { id: "GROSS", title: "Gross" },
@@ -126,7 +128,8 @@ export function MarkPayslipSheet({
         <DialogHeader>
           <DialogTitle>Mark payslip received</DialogTitle>
           <DialogDescription>
-            Amounts are in {salaryCurrency}. Edit add-ons if needed, then confirm.
+            Amounts are in {salaryCurrency}. This salary covers {formatMonthName(coveredMonth)}.
+            Change the month if it is for a different one.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -147,7 +150,17 @@ export function MarkPayslipSheet({
           }}
         >
           <input type="hidden" name="templateId" value={templateId} />
-          <input type="hidden" name="month" value={month} />
+          <div className="space-y-1">
+            <Label htmlFor="payslip-month">Salary covers</Label>
+            <Input
+              id="payslip-month"
+              name="month"
+              type="month"
+              value={coveredMonth}
+              onChange={(event) => setCoveredMonth(event.target.value)}
+              required
+            />
+          </div>
           {sections.map((section) => (
             <div key={section.id} className="space-y-2">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">

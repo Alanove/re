@@ -22,6 +22,17 @@ export function monthFromDate(date: string): string {
   return date.slice(0, 7);
 }
 
+/** "2026-12" → "December". */
+export function formatMonthName(month: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return month;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  return new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, monthIndex, 1))
+  );
+}
+
 export function addMonths(month: string, delta: number): string {
   const [yearText, monthText] = month.split("-");
   const date = new Date(Date.UTC(Number(yearText), Number(monthText) - 1 + delta, 1));

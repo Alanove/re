@@ -91,13 +91,17 @@ export function computePlaceBalance(input: {
   expenseTotal: number;
   transferInTotal: number;
   transferOutTotal: number;
+  savingsInTotal?: number;
+  savingsOutTotal?: number;
 }): number {
   return (
     input.openingBalance +
     input.incomeTotal -
     input.expenseTotal +
     input.transferInTotal -
-    input.transferOutTotal
+    input.transferOutTotal +
+    (input.savingsInTotal ?? 0) -
+    (input.savingsOutTotal ?? 0)
   );
 }
 
@@ -118,7 +122,7 @@ export async function listMoneyPlaceBalances(
   const placeIds = places.map((place) => place.id);
   if (placeIds.length === 0) return [];
 
-  const [incomes, expenses, transfersFrom, transfersTo] = await Promise.all([
+  const [incomes, expenses, transfersFrom, transfersTo, savingsMoves] = await Promise.all([
     prisma.income.groupBy({
       by: ["moneyPlaceId"],
       where: { householdId, moneyPlaceId: { in: placeIds } },
@@ -139,6 +143,11 @@ export async function listMoneyPlaceBalances(
       where: { householdId, toPlaceId: { in: placeIds } },
       _sum: { amount: true },
     }),
+    prisma.savingsMove.groupBy({
+      by: ["placeId", "direction"],
+      where: { householdId, placeId: { in: placeIds } },
+      _sum: { booksAmount: true },
+    }),
   ]);
 
   const incomeMap = new Map(
@@ -153,6 +162,16 @@ export async function listMoneyPlaceBalances(
   const inMap = new Map(
     transfersTo.map((row) => [row.toPlaceId, row._sum.amount ?? 0])
   );
+  const savingsInMap = new Map<string, number>();
+  const savingsOutMap = new Map<string, number>();
+  for (const row of savingsMoves) {
+    const amount = row._sum.booksAmount ?? 0;
+    if (row.direction === "FROM_SAVINGS") {
+      savingsInMap.set(row.placeId, (savingsInMap.get(row.placeId) ?? 0) + amount);
+    } else {
+      savingsOutMap.set(row.placeId, (savingsOutMap.get(row.placeId) ?? 0) + amount);
+    }
+  }
 
   const rows = places.map((place) => ({
     id: place.id,
@@ -168,6 +187,8 @@ export async function listMoneyPlaceBalances(
       expenseTotal: expenseMap.get(place.id) ?? 0,
       transferInTotal: inMap.get(place.id) ?? 0,
       transferOutTotal: outMap.get(place.id) ?? 0,
+      savingsInTotal: savingsInMap.get(place.id) ?? 0,
+      savingsOutTotal: savingsOutMap.get(place.id) ?? 0,
     }),
   }));
 

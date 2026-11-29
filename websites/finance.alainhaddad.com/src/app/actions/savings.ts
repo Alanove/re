@@ -26,12 +26,13 @@ import {
 } from "@/lib/savings";
 import { ensureSavingsCategory } from "@/lib/seed-categories";
 import { requireAdult } from "@/lib/session";
-import { currentMonth, todayIsoDate } from "@/lib/utils";
+import { todayIsoDate } from "@/lib/utils";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 function revalidateAll() {
   revalidatePath("/");
+  revalidatePath("/money");
   revalidatePath("/savings");
   revalidatePath("/activity");
   revalidatePath("/reports");
@@ -327,7 +328,10 @@ export async function recalcSrspAction(formData: FormData): Promise<ActionResult
 export async function markPayslipReceivedAction(formData: FormData): Promise<ActionResult> {
   const { member } = await requireAdult();
   const templateId = String(formData.get("templateId") ?? "");
-  const month = String(formData.get("month") ?? currentMonth());
+  const month = String(formData.get("month") ?? "");
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    return { ok: false, error: "Choose the month this salary covers." };
+  }
 
   const template = await prisma.payslipTemplate.findFirst({
     where: { id: templateId, householdId: member.householdId },

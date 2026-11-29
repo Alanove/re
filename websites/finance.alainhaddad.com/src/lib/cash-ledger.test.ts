@@ -51,6 +51,34 @@ test("cash after is stored for income, own expense, and transfer", () => {
   assert.equal(stamps[2]?.householdCashAfter, 130_00);
 });
 
+test("moving cash into savings leaves the household total", () => {
+  const stamps = replayCashLedger(places, [
+    event({
+      id: "away",
+      kind: "savings",
+      direction: "TO_SAVINGS",
+      date: "2026-02-01",
+      createdAt: "2026-02-01T00:00:00.000Z",
+      amount: 40_00,
+      placeId: "own",
+    }),
+    event({
+      id: "back",
+      kind: "savings",
+      direction: "FROM_SAVINGS",
+      date: "2026-02-02",
+      createdAt: "2026-02-02T00:00:00.000Z",
+      amount: 15_00,
+      placeId: "own",
+    }),
+  ]);
+
+  assert.equal(stamps[0]?.placeBalanceAfter, 60_00);
+  assert.equal(stamps[0]?.householdCashAfter, 60_00);
+  assert.equal(stamps[1]?.placeBalanceAfter, 75_00);
+  assert.equal(stamps[1]?.householdCashAfter, 75_00);
+});
+
 test("deleting a middle cash move rewrites the later totals", () => {
   const events: CashEvent[] = [
     event({

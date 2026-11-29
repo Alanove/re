@@ -13,10 +13,9 @@ test("payslip prompt opens from appearFromDay", () => {
   assert.equal(shouldShowPayslipPrompt(27, 3), true);
 });
 
-test("upcoming settlement month is next month once the window opens", () => {
-  assert.equal(upcomingSettlementMonth("2026-11", 27, 3), "2026-12");
-  assert.equal(upcomingSettlementMonth("2026-11", 2, 3), "2026-11");
-  assert.equal(upcomingSettlementMonth("2026-12", 24, 24), "2027-01");
+test("salary covers the month after it arrives, whatever the day", () => {
+  assert.equal(upcomingSettlementMonth("2026-11"), "2026-12");
+  assert.equal(upcomingSettlementMonth("2026-12"), "2027-01");
 });
 
 test("settlement months keep the current month and add the next in-window", () => {
