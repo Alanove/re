@@ -482,7 +482,7 @@ export default async function HomePage({
           >
             {formatMoney(spendSafe.safe, currency)}
           </p>
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-2 hidden text-xs text-muted lg:block">
             After this month’s unpaid bills, loans, cards, and forecast set-aside, and bills and loans
             due in {formatMonthName(spendSafe.nextMonth)}.
           </p>
@@ -506,60 +506,41 @@ export default async function HomePage({
           <p className="tabular mt-2 text-2xl font-semibold tracking-tight text-ink">
             {formatMoney(position.position, currency)}
           </p>
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-2 hidden text-xs text-muted lg:block">
             Cash + savings − cards − debts − loans
           </p>
         </div>
       </section>
 
-      <MoveMoneyForm
-        currentMemberId={member.id}
-        places={moneyPlaces.map((place) => ({
-          id: place.id,
-          name: place.name,
-          balance: place.balance,
-          memberId: place.memberId,
-          memberName: place.memberName,
-        }))}
-        pots={savingsPots.map((pot) => ({
-          id: pot.id,
-          name: pot.name,
-          currency: pot.currency,
-          kind: pot.kind,
-          unitPricePerGram: pot.unitPricePerGram,
-          balance:
-            pot.kind === "GOLD" || pot.kind === "SILVER"
-              ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
-              : potBalance(pot.txns),
-        }))}
-        rates={fxRates.map((row) => ({
-          fromCurrency: row.fromCurrency,
-          toCurrency: row.toCurrency,
-          rate: row.rate,
-        }))}
-        currency={currency}
-      />
-
-      {summary.debts.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-            People you owe
-          </h2>
-          <div className="grid gap-3 lg:grid-cols-2">
-            {summary.debts.map((debt) => (
-              <PersonDebtCard
-                key={debt.id}
-                debt={debt}
-                currency={currency}
-                next="/"
-                places={moneyPlaces}
-                defaultPlaceId={defaultPlaceId}
-                detailed
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <div className="hidden lg:block">
+        <MoveMoneyForm
+          currentMemberId={member.id}
+          places={moneyPlaces.map((place) => ({
+            id: place.id,
+            name: place.name,
+            balance: place.balance,
+            memberId: place.memberId,
+            memberName: place.memberName,
+          }))}
+          pots={savingsPots.map((pot) => ({
+            id: pot.id,
+            name: pot.name,
+            currency: pot.currency,
+            kind: pot.kind,
+            unitPricePerGram: pot.unitPricePerGram,
+            balance:
+              pot.kind === "GOLD" || pot.kind === "SILVER"
+                ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
+                : potBalance(pot.txns),
+          }))}
+          rates={fxRates.map((row) => ({
+            fromCurrency: row.fromCurrency,
+            toCurrency: row.toCurrency,
+            rate: row.rate,
+          }))}
+          currency={currency}
+        />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <section className="space-y-3">
@@ -667,6 +648,27 @@ export default async function HomePage({
           </section>
         ) : null}
       </div>
+
+      {summary.debts.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+            People you owe
+          </h2>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {summary.debts.map((debt) => (
+              <PersonDebtCard
+                key={debt.id}
+                debt={debt}
+                currency={currency}
+                next="/"
+                places={moneyPlaces}
+                defaultPlaceId={defaultPlaceId}
+                detailed
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {emptyHint ? (
         <div className="rounded-2xl border border-dashed border-line bg-card/60 p-6 text-center">
