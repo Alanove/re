@@ -14,8 +14,8 @@
 			<div class="panel-heading">
 				<h4 class="panel-title"><%= isEdit ? (typeof t !== 'undefined' ? t('slider.editSlide') : 'Edit Slide') : (typeof t !== 'undefined' ? t('slider.addNewSlide') : 'Add New Slide') %></h4>
 				<div class="panel-heading-btn">
-					<a href="/admin/homepage" class="btn btn-xs btn-secondary">
-						<i class="fa fa-arrow-left"></i> <%= typeof t !== 'undefined' ? t('slider.backToSlider') : 'Back to Slider' %>
+					<a href="/admin/homepage/slides" class="btn btn-xs btn-secondary">
+						<i class="fa fa-arrow-left"></i> <%= typeof t !== 'undefined' ? t('homepage.title') : 'Homepage' %>
 					</a>
 				</div>
 			</div>
@@ -27,7 +27,7 @@
 					</div>
 				<% } %>
 				
-				<form method="POST" enctype="multipart/form-data" id="slideForm" action="<%= isEdit ? '/admin/homepage/' + slide.id + '/edit' : '/admin/homepage/create' %>">
+				<form method="POST" enctype="multipart/form-data" id="slideForm" action="<%= isEdit ? '/admin/homepage/slides/' + slide.id + '/edit' : '/admin/homepage/slides/create' %>">
 					<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
 					<div class="row">
 						<div class="col-md-8">
@@ -221,7 +221,7 @@
 					<div class="row mt-3">
 						<div class="col-12">
 							<div class="d-flex justify-content-between">
-								<a href="/admin/homepage" class="btn btn-secondary">
+								<a href="/admin/homepage/slides" class="btn btn-secondary">
 									<i class="fa fa-times me-1"></i> <%= typeof t !== 'undefined' ? t('common.cancel') : 'Cancel' %>
 								</a>
 								<button type="submit" class="btn btn-primary">

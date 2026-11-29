@@ -10,7 +10,7 @@ import emailService from '../services/emailService';
 import * as crypto from 'crypto';
 import encryptionService from '../services/encryptionService';
 import { envConfig } from '../config/env.config';
-import { getTurnstileSiteKey, verifyTurnstileToken } from '../utils/turnstile';
+import { CAPTCHA_FAILED_MESSAGE, captchaService } from '../services/captchaService';
 import { getDataFilePath } from '../constants/data-paths';
 import * as fs from 'fs';
 import { trackShipmentsJson } from '../aramex';
@@ -24,8 +24,10 @@ const shipmentService = OrderShipmentService.getInstance();
 
 const siteSettingsService = SiteSettingsService.getInstance();
 
-// Turnstile always shown on login/register in dev (Cloudflare test key when env not set)
-const authTurnstileSiteKey = getTurnstileSiteKey();
+function captchaAccepted(req: Request, scope: 'customer-login' | 'customer-register' | 'customer-forgot-password'): boolean {
+  const token = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+  return captchaService.isValid(token, scope, typeof req.ip === 'string' ? req.ip : '');
+}
 
 export class CustomerController {
   /**
@@ -318,7 +320,6 @@ export class CustomerController {
       t,
       returnTo,
       error,
-      turnstileSiteKey: authTurnstileSiteKey,
       isDevelopment: envConfig.nodeEnv !== 'production'
     });
     } catch (error) {
@@ -351,7 +352,6 @@ export class CustomerController {
         t,
         returnTo,
         orderNumber: typeof orderNumber === 'string' ? orderNumber : undefined,
-        turnstileSiteKey: authTurnstileSiteKey,
         isDevelopment: envConfig.nodeEnv !== 'production'
       });
     } catch (error) {
@@ -364,18 +364,11 @@ export class CustomerController {
    */
   public static async register(req: Request, res: Response): Promise<void> {
     try {
-      const { email, password, confirmPassword, name, phone, dateOfBirth, cf_turnstile_response, orderNumber: orderNumberFromBody, returnTo } = req.body;
+      const { email, password, confirmPassword, name, phone, dateOfBirth, orderNumber: orderNumberFromBody, returnTo } = req.body;
 
-      if (envConfig.turnstileSecretKey && !cf_turnstile_response) {
-        res.status(400).json({ error: 'Please complete the security verification' });
+      if (!captchaAccepted(req, 'customer-register')) {
+        res.status(400).json({ error: CAPTCHA_FAILED_MESSAGE });
         return;
-      }
-      if (envConfig.turnstileSecretKey && cf_turnstile_response) {
-        const valid = await verifyTurnstileToken(cf_turnstile_response, req.ip || (req.socket as any)?.remoteAddress);
-        if (!valid) {
-          res.status(400).json({ error: 'Security verification failed. Please try again.' });
-          return;
-        }
       }
 
       // Validate required fields
@@ -517,8 +510,7 @@ export class CustomerController {
       res.render('customer/forgot-password', {
         title: typeof t !== 'undefined' ? t('ecommerce.customer.forgotPassword') : 'Forgot Password',
         siteTitle,
-        t,
-        turnstileSiteKey: authTurnstileSiteKey
+        t
       });
     } catch (error) {
       console.error('Error rendering forgot password page:', error);
@@ -531,18 +523,11 @@ export class CustomerController {
    */
   public static async forgotPassword(req: Request, res: Response): Promise<void> {
     try {
-      const { email, cf_turnstile_response } = req.body;
+      const { email } = req.body;
 
-      if (envConfig.turnstileSecretKey && !cf_turnstile_response) {
-        res.status(400).json({ error: 'Please complete the security verification' });
+      if (!captchaAccepted(req, 'customer-forgot-password')) {
+        res.status(400).json({ error: CAPTCHA_FAILED_MESSAGE });
         return;
-      }
-      if (envConfig.turnstileSecretKey && cf_turnstile_response) {
-        const valid = await verifyTurnstileToken(cf_turnstile_response, req.ip || (req.socket as any)?.remoteAddress);
-        if (!valid) {
-          res.status(400).json({ error: 'Security verification failed. Please try again.' });
-          return;
-        }
       }
 
       if (!email) {
@@ -612,7 +597,6 @@ export class CustomerController {
           title: typeof t !== 'undefined' ? t('ecommerce.customer.login') : 'Login',
           siteTitle,
           t,
-          turnstileSiteKey: authTurnstileSiteKey,
           isDevelopment: envConfig.nodeEnv !== 'production',
           error: 'Password reset link is invalid or has expired.'
         });
@@ -686,18 +670,11 @@ export class CustomerController {
    */
   public static async login(req: Request, res: Response): Promise<void> {
     try {
-      const { email, password, cf_turnstile_response } = req.body;
+      const { email, password } = req.body;
 
-      if (envConfig.turnstileSecretKey && !cf_turnstile_response) {
-        res.status(400).json({ error: 'Please complete the security verification' });
+      if (!captchaAccepted(req, 'customer-login')) {
+        res.status(400).json({ error: CAPTCHA_FAILED_MESSAGE });
         return;
-      }
-      if (envConfig.turnstileSecretKey && cf_turnstile_response) {
-        const valid = await verifyTurnstileToken(cf_turnstile_response, req.ip || (req.socket as any)?.remoteAddress);
-        if (!valid) {
-          res.status(400).json({ error: 'Security verification failed. Please try again.' });
-          return;
-        }
       }
 
       const user = await usersService.authenticateUser(email, password);

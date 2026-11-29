@@ -1,162 +1,20 @@
-<%
-  const roots = (typeof shopRoots !== 'undefined' && shopRoots.length) ? shopRoots : [];
-  const bySlug = {};
-  roots.forEach(function (c) { bySlug[String(c.slug).toLowerCase()] = c; });
-  const mosaic = [
-    { slug: 'cigarettes', area: 'cigarettes', label: 'CIGARETTES' },
-    { slug: 'cigars', area: 'cigars', label: 'CIGARS' },
-    { slug: 'shisha', area: 'shisha', label: 'SHISHA' },
-    { slug: 'spirits', area: 'spirits', label: 'SPIRITS' },
-    { slug: 'wines', area: 'wines', label: 'WINES' },
-    { slug: 'gifts', area: 'gifts', label: 'GIFTS' }
-  ];
-  const heroSlides = (typeof slides !== 'undefined' && slides && slides.length) ? slides : [{
-    image: '/images/d4l/hero.webp',
-    title: 'A PUFF - A DRINK\nTHE RIGHT PRICE',
-    link: '/our-categories',
-    buttonText: 'SHOP NOW'
-  }];
-  const carouselProducts = (typeof featuredProducts !== 'undefined' && featuredProducts && featuredProducts.length)
-    ? featuredProducts
-    : [];
-  const quotes = (typeof testimonials !== 'undefined' && Array.isArray(testimonials) && testimonials.length)
-    ? testimonials
-    : [
-        { quote: 'Top service w 3endon min kill chi! El talbiyeh kenet sahle, w el delivery 3al waqt. Ra7 del itlob men hon akid!', name: 'Nabil H.' },
-        { quote: 'Great prices and super reliable delivery! Highly recommended!', name: 'Jad K.' },
-        { quote: 'I recently discovered drinks4lessonline, and I couldn’t be happier! The website is easy to navigate, with a great selection of products and amazing prices. Definitely my go-to for tobacco and beverages.', name: 'Rania R.' },
-        { quote: 'Service kan kteer ra2e! Wide selection of tobacco w mashroobat, w el delivery ken serii3.', name: 'Joe M.' },
-        { quote: 'Se3r momtaz', name: 'Bassel D.' }
-      ];
-  const editorialPosts = (typeof blogPosts !== 'undefined' && Array.isArray(blogPosts) && blogPosts.length)
-    ? blogPosts
-    : [
-        {
-          slug: 'single-malt-vs-blended-whisky',
-          title: 'SINGLE MALT VS BLENDED WHISKY',
-          description: 'When exploring the world of whisky, two terms frequently come up: single malt and blended whisky. While both offer rich and complex flavours, each has its own craft and character.',
-          pageImage: '/images/d4l/editorial-whisky.webp'
-        },
-        {
-          slug: 'e-cigarettes-vs-classic-cigarettes',
-          title: 'E-CIGARETTES VS CLASSIC CIGARETTES',
-          description: 'As smoking habits evolve, many adult users are exploring alternatives to traditional cigarettes. Compare classic packs and modern e-cigarettes available across Lebanon.',
-          pageImage: '/images/d4l/editorial-ecig.webp'
-        },
-        {
-          slug: 'role-of-regie-in-regulating-the-lebanese-tobacco-industry',
-          title: 'THE REGULATORY ROLE OF REGIE IN LEBANON',
-          description: 'In Lebanon, the tobacco industry occupies a distinctive role both economically and culturally. At the heart of this sector is the Régie Libanaise des Tabacs et Tombacs.',
-          pageImage: '/images/d4l/editorial-regie.webp'
-        }
-      ];
-%>
-
-<!-- 1. Hero Slider. One slide keeps the current full-bleed banner. Extra slides add yellow dots. -->
-<section class="d4l-hero" id="d4l-hero">
-    <% heroSlides.forEach(function (slide, index) {
-         const rawImage = slide.image || '/images/d4l/hero.webp';
-         const imgPath = (String(rawImage).indexOf('http') === 0 || String(rawImage).charAt(0) === '/')
-           ? rawImage
-           : ('/images/slide/' + rawImage);
-         const isBakedHeroArt = /\/images\/d4l\/hero\.webp/i.test(imgPath);
-         const duration = (slide.durationSeconds && slide.durationSeconds > 0) ? slide.durationSeconds : 5;
-    %>
-        <div class="d4l-hero-slide<%= index === 0 ? ' is-active' : '' %>" data-index="<%= index %>" data-duration="<%= duration %>" <%= index === 0 ? '' : 'hidden' %>>
-            <a class="d4l-hero-hit" href="<%= slide.link || '/our-categories' %>" aria-label="<%= slide.buttonText || slide.alt || 'SHOP NOW' %>">
-                <img src="<%= imgPath %><%= isBakedHeroArt ? ('?v=' + (typeof assetVersion !== 'undefined' ? assetVersion : '1')) : '' %>" alt="<%= slide.alt || 'A puff - a drink the right price' %>">
-            </a>
-        </div>
-    <% }); %>
-    <% if (heroSlides.length > 1) { %>
-        <div class="d4l-hero-dots">
-            <% heroSlides.forEach(function (_s, i) { %>
-                <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-goto="<%= i %>" aria-label="Slide <%= i + 1 %>"></button>
-            <% }); %>
-        </div>
+<% (homeSections || []).forEach(function (section) { %>
+    <% if (section.type === 'slider') { %>
+        <%- include('partials/home/slider', { section: section }) %>
+    <% } else if (section.type === 'products') { %>
+        <%- include('partials/home/products', { section: section }) %>
+    <% } else if (section.type === 'mosaic') { %>
+        <%- include('partials/home/mosaic', { section: section }) %>
+    <% } else if (section.type === 'testimonials') { %>
+        <%- include('partials/home/testimonials', { section: section }) %>
+    <% } else if (section.type === 'blog') { %>
+        <%- include('partials/home/blog', { section: section }) %>
     <% } %>
-</section>
-
-<!-- 2. Featured Products Split Carousel (15 Live Featured Products) -->
-<% if (carouselProducts.length) { %>
-<section class="d4l-featured">
-    <div class="d4l-featured-inner">
-        <div class="d4l-featured-intro">
-            <div class="eyebrow">FEATURED</div>
-            <h2>PRODUCTS</h2>
-            <a class="d4l-pill d4l-pill-light" href="/our-categories">SHOP NOW</a>
-        </div>
-        <div class="d4l-featured-slider">
-            <button type="button" class="d4l-feat-arrow prev" id="d4l-feat-prev" aria-label="Previous"><i class="fa fa-angle-left"></i></button>
-            <div class="d4l-featured-track" id="d4l-featured-track">
-                <% carouselProducts.forEach(function (product) { %>
-                    <%- include('partials/d4l-product-card', { product }) %>
-                <% }); %>
-            </div>
-            <button type="button" class="d4l-feat-arrow next" id="d4l-feat-next" aria-label="Next"><i class="fa fa-angle-right"></i></button>
-            <div class="d4l-feat-dots" id="d4l-feat-dots"></div>
-        </div>
-        <div class="d4l-featured-mobile-cta">
-            <a class="d4l-pill d4l-pill-light" href="/our-categories">SHOP NOW</a>
-        </div>
-    </div>
-</section>
-<% } %>
-
-<!-- 3. 6-Category Asymmetric Promo Mosaic -->
-<section class="d4l-mosaic" aria-label="Shop by category">
-    <% mosaic.forEach(function (tile) { %>
-        <% const cat = bySlug[tile.slug]; %>
-        <a class="area-<%= tile.area %>" href="/shop/category/<%= tile.slug %>">
-            <img src="<%= (cat && (cat.image_url || cat.thumb_url)) ? (cat.image_url || cat.thumb_url) : ('/images/d4l/cat-' + tile.slug + '.webp') %>" alt="<%= tile.label %>" loading="lazy">
-            <span><%= tile.label %></span>
-        </a>
-    <% }); %>
-</section>
-
-<!-- 4. Customer Testimonials Carousel -->
-<section class="d4l-testimonials" aria-label="Customer testimonials">
-    <div class="d4l-testimonials-track" id="d4l-testimonials-track">
-        <% quotes.forEach(function (item) { %>
-            <blockquote class="d4l-quote">
-                <div class="stars" aria-hidden="true">★★★★★</div>
-                <p><%= item.quote %></p>
-                <cite><strong><%= item.name %></strong> - Happy Customer</cite>
-            </blockquote>
-        <% }); %>
-    </div>
-    <div class="d4l-feat-dots d4l-testimonial-dots" id="d4l-testimonial-dots">
-        <button type="button" class="active" data-t="0" aria-label="Testimonials page 1"></button>
-        <button type="button" data-t="1" aria-label="Testimonials page 2"></button>
-        <button type="button" data-t="2" aria-label="Testimonials page 3"></button>
-    </div>
-</section>
-
-<!-- 5. Editorial / Blog Alternating Chess Section (Real Migrated Blog Posts) -->
-<section class="d4l-editorial" aria-label="From our blog">
-    <% editorialPosts.forEach(function (post, idx) {
-         const postImg = post.pageImage || post.page_image || '/images/d4l/editorial-whisky.webp';
-         const postExcerpt = post.description || post.metaDescription || '';
-    %>
-        <article class="d4l-editorial-row<%= idx % 2 === 1 ? ' reverse' : '' %>">
-            <a class="d4l-editorial-media" href="/blog/<%= post.slug %>">
-                <img src="<%= postImg %>" alt="<%= post.title %>" loading="lazy">
-            </a>
-            <div class="d4l-editorial-copy">
-                <h3><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
-                <% if (postExcerpt) { %>
-                    <p><%= postExcerpt %></p>
-                <% } %>
-                <a class="d4l-continue" href="/blog/<%= post.slug %>">CONTINUE READING</a>
-            </div>
-        </article>
-    <% }); %>
-</section>
+<% }); %>
 
 <script>
 (function () {
-    var hero = document.getElementById('d4l-hero');
-    if (hero) {
+    document.querySelectorAll('.d4l-hero').forEach(function (hero) {
         var slides = hero.querySelectorAll('.d4l-hero-slide');
         var dots = hero.querySelectorAll('.d4l-hero-dots button');
         var i = 0;
@@ -180,13 +38,14 @@
             var first = Number(slides[0] && slides[0].getAttribute('data-duration')) || 5;
             setTimeout(tick, Math.max(1, first) * 1000);
         }
-    }
+    });
 
-    var track = document.getElementById('d4l-featured-track');
-    var prev = document.getElementById('d4l-feat-prev');
-    var next = document.getElementById('d4l-feat-next');
-    var dotsWrap = document.getElementById('d4l-feat-dots');
-    if (track) {
+    document.querySelectorAll('.d4l-featured').forEach(function (block) {
+        var track = block.querySelector('.d4l-featured-track');
+        var prev = block.querySelector('.d4l-feat-arrow.prev');
+        var next = block.querySelector('.d4l-feat-arrow.next');
+        var dotsWrap = block.querySelector('.d4l-feat-dots');
+        if (!track) return;
         function cardStep() {
             var card = track.querySelector('.d4l-product-card');
             return card ? card.getBoundingClientRect().width + 20 : 250;
@@ -199,7 +58,7 @@
             for (var p = 0; p < pages; p++) {
                 var b = document.createElement('button');
                 b.type = 'button';
-                b.setAttribute('aria-label', 'Featured page ' + (p + 1));
+                b.setAttribute('aria-label', 'Products page ' + (p + 1));
                 if (p === 0) b.className = 'active';
                 b.dataset.page = String(p);
                 b.addEventListener('click', function (ev) {
@@ -213,15 +72,17 @@
                 Array.from(dotsWrap.children).forEach(function (d, idx) { d.classList.toggle('active', idx === page); });
             }, { passive: true });
         }
-    }
+    });
 
-    var tTrack = document.getElementById('d4l-testimonials-track');
-    document.querySelectorAll('#d4l-testimonial-dots button').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var n = Number(btn.getAttribute('data-t') || 0);
-            if (tTrack) tTrack.scrollTo({ left: n * tTrack.clientWidth, behavior: 'smooth' });
-            document.querySelectorAll('#d4l-testimonial-dots button').forEach(function (b) { b.classList.remove('active'); });
-            btn.classList.add('active');
+    document.querySelectorAll('.d4l-testimonials').forEach(function (block) {
+        var tTrack = block.querySelector('.d4l-testimonials-track');
+        block.querySelectorAll('.d4l-testimonial-dots button').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var n = Number(btn.getAttribute('data-t') || 0);
+                if (tTrack) tTrack.scrollTo({ left: n * tTrack.clientWidth, behavior: 'smooth' });
+                block.querySelectorAll('.d4l-testimonial-dots button').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+            });
         });
     });
 })();

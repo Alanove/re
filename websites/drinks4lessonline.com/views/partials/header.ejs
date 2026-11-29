@@ -200,18 +200,15 @@
                 <button type="button" class="d4l-btn-outline-full" id="headerLogoutBtn">Logout</button>
             <% } else { %>
                 <h3 class="d4l-drawer-subhead">FOR EXISTING USERS</h3>
-                <form id="headerLoginForm" class="d4l-drawer-form">
+                <form id="headerLoginForm" class="d4l-drawer-form" data-captcha="customer-login" data-captcha-mode="manual">
                     <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                     <label for="d4l-login-email">Email address *</label>
                     <input id="d4l-login-email" type="email" name="email" required placeholder="Ex: email@email.com">
                     <label for="d4l-login-pass">Password *</label>
                     <input id="d4l-login-pass" type="password" name="password" required placeholder="***********">
-                    <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-                        <div class="cf-turnstile" data-sitekey="<%= turnstileSiteKey %>" data-callback="onHeaderLoginTurnstileSuccess" data-error-callback="onHeaderLoginTurnstileError" data-expired-callback="onHeaderLoginTurnstileExpired" data-size="compact"></div>
-                        <div id="header-login-turnstile-error" class="d4l-error" style="display:none;">Please complete the security verification.</div>
-                    <% } %>
+                    <%- include('captcha', { captchaId: 'header-login' }) %>
                     <div id="headerLoginError" class="d4l-error" hidden></div>
-                    <button type="submit" class="d4l-btn-yellow-full" id="headerLoginSubmit" <%= (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) ? 'disabled' : '' %>>LOG IN</button>
+                    <button type="submit" class="d4l-btn-yellow-full" id="headerLoginSubmit">LOG IN</button>
                 </form>
                 <div class="d4l-drawer-links-row">
                     <a href="/customer/forgot-password">Lost your password?</a>

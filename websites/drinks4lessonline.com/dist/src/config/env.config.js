@@ -93,8 +93,21 @@ const useHttps = process.env.USE_HTTPS === 'true' || process.env.HTTPS === 'true
 const httpsKeyPath = process.env.HTTPS_KEY_PATH || process.env.SSL_KEY_PATH || undefined;
 const httpsCertPath = process.env.HTTPS_CERT_PATH || process.env.SSL_CERT_PATH || undefined;
 const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
-const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || undefined;
-const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY || undefined;
+function getCaptchaSecret() {
+    const secret = process.env.CAPTCHA_SECRET || '';
+    if (secret.length < 32) {
+        throw new Error('CAPTCHA_SECRET must be at least 32 characters. Run: node scripts/captcha/add-secret.mjs websites/drinks4lessonline.com');
+    }
+    return secret;
+}
+function getCaptchaDifficulty() {
+    const raw = process.env.CAPTCHA_DIFFICULTY;
+    const value = raw ? parseInt(raw, 10) : 100000;
+    if (!Number.isFinite(value) || value < 1000 || value > 10000000) {
+        return 100000;
+    }
+    return value;
+}
 exports.envConfig = {
     nodeEnv: environment,
     port: getPort(),
@@ -104,8 +117,8 @@ exports.envConfig = {
     ...(httpsKeyPath && httpsKeyPath.trim() !== '' && { httpsKeyPath }),
     ...(httpsCertPath && httpsCertPath.trim() !== '' && { httpsCertPath }),
     ...(cookieDomain && cookieDomain.trim() !== '' && { cookieDomain }),
-    ...(turnstileSiteKey && { turnstileSiteKey }),
-    ...(turnstileSecretKey && { turnstileSecretKey }),
+    captchaSecret: getCaptchaSecret(),
+    captchaDifficulty: getCaptchaDifficulty(),
     netcommerce: {
         merchantId: process.env.NETCOMMERCE_MERCHANT_ID || '',
         apiPassword: process.env.NETCOMMERCE_API_PASSWORD || '',

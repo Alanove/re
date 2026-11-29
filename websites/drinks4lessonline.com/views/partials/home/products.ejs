@@ -1,0 +1,29 @@
+<% const carouselProducts = section.products || []; %>
+<% if (carouselProducts.length) { %>
+<section class="d4l-featured" id="d4l-featured-<%= section.id %>">
+    <div class="d4l-featured-inner">
+        <div class="d4l-featured-intro">
+            <% if (section.config.eyebrow) { %><div class="eyebrow"><%= section.config.eyebrow %></div><% } %>
+            <h2><%= section.config.title || 'PRODUCTS' %></h2>
+            <% if (section.config.buttonLabel) { %>
+                <a class="d4l-pill d4l-pill-light" href="<%= section.config.buttonLink || '/our-categories' %>"><%= section.config.buttonLabel %></a>
+            <% } %>
+        </div>
+        <div class="d4l-featured-slider">
+            <button type="button" class="d4l-feat-arrow prev" aria-label="Previous"><i class="fa fa-angle-left"></i></button>
+            <div class="d4l-featured-track">
+                <% carouselProducts.forEach(function (product) { %>
+                    <%- include('../d4l-product-card', { product }) %>
+                <% }); %>
+            </div>
+            <button type="button" class="d4l-feat-arrow next" aria-label="Next"><i class="fa fa-angle-right"></i></button>
+            <div class="d4l-feat-dots"></div>
+        </div>
+        <% if (section.config.buttonLabel) { %>
+        <div class="d4l-featured-mobile-cta">
+            <a class="d4l-pill d4l-pill-light" href="<%= section.config.buttonLink || '/our-categories' %>"><%= section.config.buttonLabel %></a>
+        </div>
+        <% } %>
+    </div>
+</section>
+<% } %>

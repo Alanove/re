@@ -3,6 +3,7 @@ import { AdminMenuService } from '../services/adminMenuService';
 import { usersService } from '../services/usersService';
 import { SiteSettingsService } from '../services/siteSettingsService';
 import { envConfig } from '../../src/config/env.config';
+import { CAPTCHA_FAILED_MESSAGE, captchaService } from '../../src/services/captchaService';
 
 const menuService = AdminMenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
@@ -45,8 +46,7 @@ export class AdminController {
       res.render('auth/login', {
         title: 'Admin Login',
         siteTitle: siteTitle,
-        turnstileSiteKey: envConfig.nodeEnv === 'production' ? envConfig.turnstileSiteKey : undefined,
-        isDevelopment: envConfig.nodeEnv !== 'production',
+isDevelopment: envConfig.nodeEnv !== 'production',
         error: error || undefined,
         csrfToken: csrfToken, // Explicitly pass CSRF token
         layout: false
@@ -54,62 +54,6 @@ export class AdminController {
     } catch (error) {
       console.error('Error rendering login page:', error);
       res.status(500).send('Internal Server Error');
-    }
-  }
-
-  /**
-   * Verify Turnstile token with Cloudflare
-   */
-  private static async verifyTurnstileToken(token: string, remoteip?: string): Promise<boolean> {
-    if (!envConfig.turnstileSecretKey) {
-      // If Turnstile is not configured, skip verification
-      console.log(`[TURNSTILE] Turnstile not configured, skipping verification`);
-      return true;
-    }
-
-    if (!token) {
-      console.log(`[TURNSTILE] ❌ No token provided`);
-      return false;
-    }
-
-    try {
-      const formData = new URLSearchParams();
-      formData.append('secret', envConfig.turnstileSecretKey);
-      formData.append('response', token);
-      if (remoteip) {
-        formData.append('remoteip', remoteip);
-      }
-
-      console.log(`[TURNSTILE] Verifying token with Cloudflare...`, {
-        tokenLength: token.length,
-        remoteip: remoteip || 'not provided',
-        secretKeySet: !!envConfig.turnstileSecretKey
-      });
-
-      const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
-      });
-
-      const data = await response.json();
-      console.log(`[TURNSTILE] Cloudflare response:`, {
-        success: data.success,
-        'error-codes': data['error-codes'] || [],
-        challenge_ts: data.challenge_ts,
-        hostname: data.hostname
-      });
-
-      if (!data.success && data['error-codes']) {
-        console.error(`[TURNSTILE] ❌ Validation failed with errors:`, data['error-codes']);
-      }
-
-      return data.success === true;
-    } catch (error) {
-      console.error('[TURNSTILE] ❌ Error verifying Turnstile token:', error);
-      return false;
     }
   }
 
@@ -127,12 +71,10 @@ export class AdminController {
         'Expires': '0'
       });
       
-      const { email, password, 'cf-turnstile-response': turnstileToken } = req.body;
-      
-      console.log(`[LOGIN POST] Email: ${email ? email.substring(0, 5) + '...' : 'missing'}, Password: ${password ? 'provided' : 'missing'}, Turnstile: ${turnstileToken ? `provided (length: ${turnstileToken.length})` : 'missing'}`);
-      if (turnstileToken && turnstileToken.length < 10) {
-        console.warn(`[LOGIN POST] ⚠️ WARNING: Turnstile token is suspiciously short (${turnstileToken.length} chars). Expected 100+ characters. Token value: ${turnstileToken}`);
-      }
+      const { email, password } = req.body;
+      const captchaToken = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+
+      console.log(`[LOGIN POST] Email: ${email ? email.substring(0, 5) + '...' : 'missing'}, Password: ${password ? 'provided' : 'missing'}`);
       
       // Validation
       if (!email || !password) {
@@ -143,53 +85,24 @@ export class AdminController {
         return res.render('auth/login', {
           title: 'Admin Login',
           siteTitle: siteTitle,
-          turnstileSiteKey: envConfig.nodeEnv === 'production' ? envConfig.turnstileSiteKey : undefined,
-          isDevelopment: envConfig.nodeEnv !== 'production',
+  isDevelopment: envConfig.nodeEnv !== 'production',
           error: 'Email and password are required.',
           layout: false
         });
       }
 
-      // Verify Turnstile token if configured and in production
-      // Skip Turnstile validation in development mode
-      if (envConfig.nodeEnv === 'production' && envConfig.turnstileSecretKey) {
-        console.log(`[LOGIN POST] Production mode: Verifying Turnstile token...`);
-        // Check if token is valid length (Turnstile tokens are typically 100+ characters)
-        if (!turnstileToken || turnstileToken.length < 10) {
-          console.warn(`[LOGIN POST] ⚠️ Turnstile token is missing or too short (${turnstileToken?.length || 0} chars). This usually means the Turnstile widget didn't load properly.`);
-          console.warn(`[LOGIN POST] ⚠️ Possible causes: CSP blocking scripts, network issues, or Turnstile widget not initialized.`);
-          console.warn(`[LOGIN POST] ⚠️ For now, skipping Turnstile validation to allow login. Please fix the Turnstile widget issue.`);
-          // For now, allow login to proceed if Turnstile widget isn't working
-          // TODO: Fix Turnstile widget loading issue
-        } else {
-          console.log(`[LOGIN POST] Verifying Turnstile token...`);
-          const remoteip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-          const isTurnstileValid = await AdminController.verifyTurnstileToken(turnstileToken, remoteip as string);
-          
-          console.log(`[LOGIN POST] Turnstile validation result: ${isTurnstileValid ? 'PASSED' : 'FAILED'}`);
-          
-          if (!isTurnstileValid) {
-            console.log(`[LOGIN POST] Turnstile validation failed, returning error`);
-            // Get site settings
-            const siteTitle = await siteSettingsService.getSiteTitle();
-            
-            return res.render('auth/login', {
-              title: 'Admin Login',
-              siteTitle: siteTitle,
-              turnstileSiteKey: envConfig.nodeEnv === 'production' ? envConfig.turnstileSiteKey : undefined,
-              isDevelopment: envConfig.nodeEnv !== 'production',
-              error: 'Security verification failed. Please try again.',
-              layout: false
-            });
-          }
-        }
-      } else {
-        // Development mode: Skip Turnstile verification
-        if (envConfig.nodeEnv !== 'production') {
-          console.log(`[LOGIN POST] Development mode: Skipping Turnstile verification`);
-        }
+      if (!captchaService.isValid(captchaToken, 'admin-login', typeof req.ip === 'string' ? req.ip : '')) {
+        const siteTitle = await siteSettingsService.getSiteTitle();
+        return res.render('auth/login', {
+          title: 'Admin Login',
+          siteTitle,
+          isDevelopment: envConfig.nodeEnv !== 'production',
+          error: CAPTCHA_FAILED_MESSAGE,
+          csrfToken: (res.locals as any).csrfToken || '',
+          layout: false
+        });
       }
-      
+
       // Authenticate user
       console.log(`[LOGIN POST] Authenticating user...`);
       const user = await usersService.authenticateUser(email, password);
@@ -212,8 +125,7 @@ export class AdminController {
               res.render('auth/login', {
                 title: 'Admin Login',
                 siteTitle,
-                turnstileSiteKey: envConfig.nodeEnv === 'production' ? envConfig.turnstileSiteKey : undefined,
-                isDevelopment: envConfig.nodeEnv !== 'production',
+        isDevelopment: envConfig.nodeEnv !== 'production',
                 error: 'Session error. Please try again.',
                 layout: false
               });
@@ -231,8 +143,7 @@ export class AdminController {
         res.render('auth/login', {
           title: 'Admin Login',
           siteTitle: siteTitle,
-          turnstileSiteKey: envConfig.nodeEnv === 'production' ? envConfig.turnstileSiteKey : undefined,
-          isDevelopment: envConfig.nodeEnv !== 'production',
+  isDevelopment: envConfig.nodeEnv !== 'production',
           error: 'Invalid email or password.',
           layout: false
         });
@@ -245,8 +156,7 @@ export class AdminController {
       res.render('auth/login', {
         title: 'Admin Login',
         siteTitle: siteTitle,
-        turnstileSiteKey: envConfig.nodeEnv === 'production' ? envConfig.turnstileSiteKey : undefined,
-        isDevelopment: envConfig.nodeEnv !== 'production',
+isDevelopment: envConfig.nodeEnv !== 'production',
         error: 'An error occurred during login.',
         layout: false
       });

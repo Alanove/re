@@ -1,0 +1,29 @@
+<section class="d4l-hero" id="d4l-hero-<%= section.id %>">
+    <% const heroSlides = (section.slides && section.slides.length) ? section.slides : [{
+        image: '/images/d4l/hero.webp',
+        title: 'A PUFF - A DRINK\nTHE RIGHT PRICE',
+        link: '/our-categories',
+        buttonText: 'SHOP NOW'
+    }]; %>
+    <% heroSlides.forEach(function (slide, index) {
+         const rawImage = slide.image || '/images/d4l/hero.webp';
+         const imgPath = (String(rawImage).indexOf('http') === 0 || String(rawImage).charAt(0) === '/')
+           ? rawImage
+           : ('/images/slide/' + rawImage);
+         const isBakedHeroArt = /\/images\/d4l\/hero\.webp/i.test(imgPath);
+         const duration = (slide.durationSeconds && slide.durationSeconds > 0) ? slide.durationSeconds : 5;
+    %>
+        <div class="d4l-hero-slide<%= index === 0 ? ' is-active' : '' %>" data-index="<%= index %>" data-duration="<%= duration %>" <%= index === 0 ? '' : 'hidden' %>>
+            <a class="d4l-hero-hit" href="<%= slide.link || '/our-categories' %>" aria-label="<%= slide.buttonText || slide.alt || 'SHOP NOW' %>">
+                <img src="<%= imgPath %><%= isBakedHeroArt ? ('?v=' + (typeof assetVersion !== 'undefined' ? assetVersion : '1')) : '' %>" alt="<%= slide.alt || 'A puff - a drink the right price' %>">
+            </a>
+        </div>
+    <% }); %>
+    <% if (heroSlides.length > 1) { %>
+        <div class="d4l-hero-dots">
+            <% heroSlides.forEach(function (_s, i) { %>
+                <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-goto="<%= i %>" aria-label="Slide <%= i + 1 %>"></button>
+            <% }); %>
+        </div>
+    <% } %>
+</section>

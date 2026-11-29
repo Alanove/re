@@ -79,9 +79,10 @@
             </div>
             <div class="d4l-footer-newsletter">
                 <h4>Subscribe To Our Newsletter</h4>
-                <form id="newsletter-form" action="/newsletter" method="post">
+                <form id="newsletter-form" action="/newsletter" method="post" data-captcha="newsletter" data-captcha-mode="manual">
                     <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                     <input type="email" name="email" id="newsletter-email" placeholder="Email" required autocomplete="email">
+                    <%- include('captcha', { captchaId: 'newsletter', captchaOnDark: true }) %>
                     <button type="submit" id="newsletter-submit">Subscribe</button>
                 </form>
                 <div id="newsletter-feedback" class="d4l-newsletter-feedback" aria-live="polite">

@@ -48,7 +48,7 @@ const emailService_1 = __importDefault(require("../services/emailService"));
 const crypto = __importStar(require("crypto"));
 const encryptionService_1 = __importDefault(require("../services/encryptionService"));
 const env_config_1 = require("../config/env.config");
-const turnstile_1 = require("../utils/turnstile");
+const captchaService_1 = require("../services/captchaService");
 const data_paths_1 = require("../constants/data-paths");
 const fs = __importStar(require("fs"));
 const aramex_1 = require("../aramex");
@@ -59,7 +59,10 @@ const storeColumns_1 = require("../utils/storeColumns");
 const customerFields_1 = require("../utils/customerFields");
 const shipmentService = orderShipmentService_1.OrderShipmentService.getInstance();
 const siteSettingsService = siteSettingsService_1.SiteSettingsService.getInstance();
-const authTurnstileSiteKey = (0, turnstile_1.getTurnstileSiteKey)();
+function captchaAccepted(req, scope) {
+    const token = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+    return captchaService_1.captchaService.isValid(token, scope, typeof req.ip === 'string' ? req.ip : '');
+}
 class CustomerController {
     static async account(req, res) {
         try {
@@ -291,7 +294,6 @@ class CustomerController {
                 t,
                 returnTo,
                 error,
-                turnstileSiteKey: authTurnstileSiteKey,
                 isDevelopment: env_config_1.envConfig.nodeEnv !== 'production'
             });
         }
@@ -318,7 +320,6 @@ class CustomerController {
                 t,
                 returnTo,
                 orderNumber: typeof orderNumber === 'string' ? orderNumber : undefined,
-                turnstileSiteKey: authTurnstileSiteKey,
                 isDevelopment: env_config_1.envConfig.nodeEnv !== 'production'
             });
         }
@@ -329,17 +330,10 @@ class CustomerController {
     }
     static async register(req, res) {
         try {
-            const { email, password, confirmPassword, name, phone, dateOfBirth, cf_turnstile_response, orderNumber: orderNumberFromBody, returnTo } = req.body;
-            if (env_config_1.envConfig.turnstileSecretKey && !cf_turnstile_response) {
-                res.status(400).json({ error: 'Please complete the security verification' });
+            const { email, password, confirmPassword, name, phone, dateOfBirth, orderNumber: orderNumberFromBody, returnTo } = req.body;
+            if (!captchaAccepted(req, 'customer-register')) {
+                res.status(400).json({ error: captchaService_1.CAPTCHA_FAILED_MESSAGE });
                 return;
-            }
-            if (env_config_1.envConfig.turnstileSecretKey && cf_turnstile_response) {
-                const valid = await (0, turnstile_1.verifyTurnstileToken)(cf_turnstile_response, req.ip || req.socket?.remoteAddress);
-                if (!valid) {
-                    res.status(400).json({ error: 'Security verification failed. Please try again.' });
-                    return;
-                }
             }
             const trimmedName = typeof name === 'string' ? name.trim() : '';
             const trimmedPhone = typeof phone === 'string' ? phone.trim() : '';
@@ -442,8 +436,7 @@ class CustomerController {
             res.render('customer/forgot-password', {
                 title: typeof t !== 'undefined' ? t('ecommerce.customer.forgotPassword') : 'Forgot Password',
                 siteTitle,
-                t,
-                turnstileSiteKey: authTurnstileSiteKey
+                t
             });
         }
         catch (error) {
@@ -453,17 +446,10 @@ class CustomerController {
     }
     static async forgotPassword(req, res) {
         try {
-            const { email, cf_turnstile_response } = req.body;
-            if (env_config_1.envConfig.turnstileSecretKey && !cf_turnstile_response) {
-                res.status(400).json({ error: 'Please complete the security verification' });
+            const { email } = req.body;
+            if (!captchaAccepted(req, 'customer-forgot-password')) {
+                res.status(400).json({ error: captchaService_1.CAPTCHA_FAILED_MESSAGE });
                 return;
-            }
-            if (env_config_1.envConfig.turnstileSecretKey && cf_turnstile_response) {
-                const valid = await (0, turnstile_1.verifyTurnstileToken)(cf_turnstile_response, req.ip || req.socket?.remoteAddress);
-                if (!valid) {
-                    res.status(400).json({ error: 'Security verification failed. Please try again.' });
-                    return;
-                }
             }
             if (!email) {
                 res.status(400).json({ error: 'Email is required' });
@@ -505,7 +491,6 @@ class CustomerController {
                     title: typeof t !== 'undefined' ? t('ecommerce.customer.login') : 'Login',
                     siteTitle,
                     t,
-                    turnstileSiteKey: authTurnstileSiteKey,
                     isDevelopment: env_config_1.envConfig.nodeEnv !== 'production',
                     error: 'Password reset link is invalid or has expired.'
                 });
@@ -554,17 +539,10 @@ class CustomerController {
     }
     static async login(req, res) {
         try {
-            const { email, password, cf_turnstile_response } = req.body;
-            if (env_config_1.envConfig.turnstileSecretKey && !cf_turnstile_response) {
-                res.status(400).json({ error: 'Please complete the security verification' });
+            const { email, password } = req.body;
+            if (!captchaAccepted(req, 'customer-login')) {
+                res.status(400).json({ error: captchaService_1.CAPTCHA_FAILED_MESSAGE });
                 return;
-            }
-            if (env_config_1.envConfig.turnstileSecretKey && cf_turnstile_response) {
-                const valid = await (0, turnstile_1.verifyTurnstileToken)(cf_turnstile_response, req.ip || req.socket?.remoteAddress);
-                if (!valid) {
-                    res.status(400).json({ error: 'Security verification failed. Please try again.' });
-                    return;
-                }
             }
             const user = await usersService_1.usersService.authenticateUser(email, password);
             if (user) {

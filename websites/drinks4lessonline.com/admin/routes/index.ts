@@ -7,7 +7,7 @@ import { DashboardController } from '../controllers/dashboardController';
 import { UsersController } from '../controllers/usersController';
 import { PagesController } from '../controllers/pagesController';
 import { SliderController } from '../controllers/sliderController';
-import { HomepageController } from '../controllers/homepageController';
+import { HomePageSectionController } from '../controllers/homePageSectionController';
 import { ProjectsController } from '../controllers/projectsController';
 import { ProfileController } from '../controllers/profileController';
 import { ThemeController } from '../controllers/themeController';
@@ -93,23 +93,31 @@ router.delete('/pages/:key/photos/:photoId', AdminController.requireAuth, requir
 router.post('/pages/:key/photos/reorder', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), PagesController.reorderPagePhotos);
 router.post('/pages/:key/upload-file', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ...PagesController.uploadPageFile);
 
-// Home page slider lives at /admin/homepage. Older /admin/slider links redirect here.
+// Homepage sections. Slides live under /admin/homepage/slides. Older /admin/slider links redirect there.
 const homepageRoles = requireRole(['Super Admin', 'Admin', 'Content Manager']);
-router.get('/homepage', AdminController.requireAuth, homepageRoles, SliderController.slider);
-router.get('/homepage/create', AdminController.requireAuth, homepageRoles, SliderController.createSlide);
-router.post('/homepage/create', AdminController.requireAuth, homepageRoles, SliderController.handleSliderUpload, SliderController.createSlidePost);
-router.get('/homepage/:id/edit', AdminController.requireAuth, homepageRoles, SliderController.editSlide);
-router.post('/homepage/:id/edit', AdminController.requireAuth, homepageRoles, SliderController.handleSliderUpload, SliderController.editSlidePost);
-router.delete('/homepage/:id', AdminController.requireAuth, homepageRoles, SliderController.deleteSlide);
-router.get('/homepage/:id/move-up', AdminController.requireAuth, homepageRoles, SliderController.moveSlideUp);
-router.get('/homepage/:id/move-down', AdminController.requireAuth, homepageRoles, SliderController.moveSlideDown);
-router.get('/homepage/:id/toggle-active', AdminController.requireAuth, homepageRoles, SliderController.toggleSlideActive);
-router.post('/homepage', AdminController.requireAuth, homepageRoles, HomepageController.handleBannerUpload, HomepageController.update);
+router.get('/homepage', AdminController.requireAuth, homepageRoles, HomePageSectionController.index);
+router.post('/homepage/sections', AdminController.requireAuth, homepageRoles, HomePageSectionController.add);
+router.post('/homepage/sections/reorder', AdminController.requireAuth, homepageRoles, HomePageSectionController.reorder);
+router.post('/homepage/sale-page', AdminController.requireAuth, homepageRoles, HomePageSectionController.updateSalePage);
+router.get('/homepage/sections/:id/edit', AdminController.requireAuth, homepageRoles, HomePageSectionController.edit);
+router.post('/homepage/sections/:id/edit', AdminController.requireAuth, homepageRoles, HomePageSectionController.update);
+router.post('/homepage/sections/:id/toggle', AdminController.requireAuth, homepageRoles, HomePageSectionController.toggle);
+router.post('/homepage/sections/:id/delete', AdminController.requireAuth, homepageRoles, HomePageSectionController.remove);
+router.get('/homepage/slides', AdminController.requireAuth, homepageRoles, SliderController.slider);
+router.get('/homepage/slides/create', AdminController.requireAuth, homepageRoles, SliderController.createSlide);
+router.post('/homepage/slides/create', AdminController.requireAuth, homepageRoles, SliderController.handleSliderUpload, SliderController.createSlidePost);
+router.get('/homepage/slides/:id/edit', AdminController.requireAuth, homepageRoles, SliderController.editSlide);
+router.post('/homepage/slides/:id/edit', AdminController.requireAuth, homepageRoles, SliderController.handleSliderUpload, SliderController.editSlidePost);
+router.delete('/homepage/slides/:id', AdminController.requireAuth, homepageRoles, SliderController.deleteSlide);
+router.get('/homepage/slides/:id/move-up', AdminController.requireAuth, homepageRoles, SliderController.moveSlideUp);
+router.get('/homepage/slides/:id/move-down', AdminController.requireAuth, homepageRoles, SliderController.moveSlideDown);
+router.get('/homepage/slides/:id/toggle-active', AdminController.requireAuth, homepageRoles, SliderController.toggleSlideActive);
 router.post('/api/slider/upload-image', AdminController.requireAuth, homepageRoles, SliderController.uploadImage);
 router.use('/slider', (req, res) => {
   const tail = req.url && req.url !== '/' ? req.url : '';
-  res.redirect(302, '/admin/homepage' + tail);
+  res.redirect(302, '/admin/homepage/slides' + tail);
 });
+router.get('/homepage/create', (_req, res) => res.redirect(302, '/admin/homepage/slides/create'));
 
 // Projects management - Super Admin, Admin, Content Manager
 router.get('/projects', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ProjectsController.projects);

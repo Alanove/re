@@ -51,7 +51,7 @@
     <section class="d4l-panel">
       <h2 class="d4l-panel-title">MESSAGE US</h2>
 
-      <form id="contactForm" action="/contact-us" method="POST" novalidate>
+      <form id="contactForm" action="/contact-us" method="POST" novalidate data-captcha="contact">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="d4l-form-grid">
           <div class="d4l-field">
@@ -80,12 +80,9 @@
           </div>
         </div>
 
-        <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-          <div style="margin-top:16px;">
-            <div class="cf-turnstile" data-sitekey="<%= turnstileSiteKey %>" data-callback="onContactTurnstileSuccess" data-error-callback="onContactTurnstileError" data-expired-callback="onContactTurnstileExpired"></div>
-            <div id="contact-turnstile-error" class="d4l-alert d4l-alert-error" style="display:none;margin-top:8px;">Please complete the security verification.</div>
-          </div>
-        <% } %>
+        <div style="margin-top:16px;">
+          <%- include('partials/captcha', { captchaId: 'contact' }) %>
+        </div>
 
         <% if (typeof successMessage !== 'undefined' && successMessage) { %>
           <div class="d4l-alert d4l-alert-success" role="status" style="margin-top:16px;margin-bottom:0;">
@@ -99,7 +96,7 @@
         <% } %>
 
         <div style="margin-top:18px;">
-          <button class="d4l-btn-yellow" type="submit" id="sendMessageButton" <%= (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) ? 'disabled' : '' %>>
+          <button class="d4l-btn-yellow" type="submit" id="sendMessageButton">
             SEND MESSAGE
           </button>
         </div>
@@ -108,20 +105,3 @@
   </div>
 </div>
 
-<% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-<script>
-window.onContactTurnstileSuccess = function () {
-  var btn = document.getElementById('sendMessageButton');
-  if (btn) btn.disabled = false;
-  var err = document.getElementById('contact-turnstile-error');
-  if (err) err.style.display = 'none';
-};
-window.onContactTurnstileError = function () {
-  var btn = document.getElementById('sendMessageButton');
-  if (btn) btn.disabled = true;
-  var err = document.getElementById('contact-turnstile-error');
-  if (err) err.style.display = 'block';
-};
-window.onContactTurnstileExpired = window.onContactTurnstileError;
-</script>
-<% } %>

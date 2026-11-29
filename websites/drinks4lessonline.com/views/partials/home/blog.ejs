@@ -1,0 +1,42 @@
+<%
+  const editorialPosts = (section.posts && section.posts.length) ? section.posts : [
+    {
+      slug: 'single-malt-vs-blended-whisky',
+      title: 'SINGLE MALT VS BLENDED WHISKY',
+      description: 'When exploring the world of whisky, two terms frequently come up: single malt and blended whisky. While both offer rich and complex flavours, each has its own craft and character.',
+      pageImage: '/images/d4l/editorial-whisky.webp'
+    },
+    {
+      slug: 'e-cigarettes-vs-classic-cigarettes',
+      title: 'E-CIGARETTES VS CLASSIC CIGARETTES',
+      description: 'As smoking habits evolve, many adult users are exploring alternatives to traditional cigarettes. Compare classic packs and modern e-cigarettes available across Lebanon.',
+      pageImage: '/images/d4l/editorial-ecig.webp'
+    },
+    {
+      slug: 'role-of-regie-in-regulating-the-lebanese-tobacco-industry',
+      title: 'THE REGULATORY ROLE OF REGIE IN LEBANON',
+      description: 'In Lebanon, the tobacco industry occupies a distinctive role both economically and culturally. At the heart of this sector is the Régie Libanaise des Tabacs et Tombacs.',
+      pageImage: '/images/d4l/editorial-regie.webp'
+    }
+  ];
+  const continueLabel = (section.config && section.config.continueLabel) || 'CONTINUE READING';
+%>
+<section class="d4l-editorial" aria-label="From our blog">
+    <% editorialPosts.forEach(function (post, idx) {
+         const postImg = post.pageImage || post.page_image || '/images/d4l/editorial-whisky.webp';
+         const postExcerpt = post.description || post.metaDescription || '';
+    %>
+        <article class="d4l-editorial-row<%= idx % 2 === 1 ? ' reverse' : '' %>">
+            <a class="d4l-editorial-media" href="/blog/<%= post.slug %>">
+                <img src="<%= postImg %>" alt="<%= post.title %>" loading="lazy">
+            </a>
+            <div class="d4l-editorial-copy">
+                <h3><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
+                <% if (postExcerpt) { %>
+                    <p><%= postExcerpt %></p>
+                <% } %>
+                <a class="d4l-continue" href="/blog/<%= post.slug %>"><%= continueLabel %></a>
+            </div>
+        </article>
+    <% }); %>
+</section>

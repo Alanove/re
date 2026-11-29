@@ -1,0 +1,8 @@
+<section class="d4l-mosaic" aria-label="Shop by category">
+    <% (section.tiles || []).forEach(function (tile) { %>
+        <a class="area-<%= tile.slug %>" href="<%= tile.href %>">
+            <img src="<%= tile.image %>" alt="<%= tile.label %>" loading="lazy">
+            <span><%= tile.label %></span>
+        </a>
+    <% }); %>
+</section>

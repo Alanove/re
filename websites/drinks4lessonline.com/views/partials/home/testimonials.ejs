@@ -1,0 +1,17 @@
+<section class="d4l-testimonials" id="d4l-testimonials-<%= section.id %>" aria-label="Customer testimonials">
+    <div class="d4l-testimonials-track">
+        <% (section.quotes || []).forEach(function (item) { %>
+            <blockquote class="d4l-quote">
+                <div class="stars" aria-hidden="true">★★★★★</div>
+                <p><%= item.quote %></p>
+                <cite><strong><%= item.name %></strong> - Happy Customer</cite>
+            </blockquote>
+        <% }); %>
+    </div>
+    <div class="d4l-feat-dots d4l-testimonial-dots">
+        <% const pages = Math.max(1, Math.ceil((section.quotes || []).length / 2)); %>
+        <% for (var i = 0; i < Math.min(pages, 3); i++) { %>
+            <button type="button" class="<%= i === 0 ? 'active' : '' %>" data-t="<%= i %>" aria-label="Testimonials page <%= i + 1 %>"></button>
+        <% } %>
+    </div>
+</section>

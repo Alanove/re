@@ -35,7 +35,7 @@
                     </li>
                 </ul>
 
-                <form id="loginForm">
+                <form id="loginForm" data-captcha="customer-login" data-captcha-mode="manual">
                             <div id="loginError" class="alert alert-danger <%= typeof error !== 'undefined' && error ? '' : 'd-none' %>"><%= typeof error !== 'undefined' && error ? (typeof error === 'string' ? error : '') : '' %></div>
                             <input type="hidden" name="_csrf"
                                 value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
@@ -53,14 +53,9 @@
                                         : 'Forgot Password?' %>
                                 </a>
                             </div>
-                            <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
                             <div class="form-group">
-                                <div class="cf-turnstile" data-sitekey="<%= turnstileSiteKey %>" data-callback="onLoginTurnstileSuccess" data-error-callback="onLoginTurnstileError" data-expired-callback="onLoginTurnstileExpired"></div>
-                                <div id="login-turnstile-error" class="alert alert-danger small mt-2 py-2" style="display: none;">
-                                    <%= typeof t !== 'undefined' ? t('ecommerce.turnstileRequired') : 'Please complete the security verification' %>
-                                </div>
+                                <%- include('../partials/captcha', { captchaId: 'customer-login' }) %>
                             </div>
-                            <% } %>
                             <div class="form-group">
                                 <button type="submit" class="btn btn-primary w-100">
                                     <%= typeof t !=='undefined' ? t('ecommerce.customer.login') : 'Login' %>
@@ -81,11 +76,7 @@
 </div>
 <!-- Login/Register End -->
 
-<% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<% } %>
 <script>
-    window.loginTurnstileToken = '';
     (function () {
         var params = new URLSearchParams(window.location.search);
         var returnTo = params.get('returnTo');
@@ -93,35 +84,12 @@
             ? (returnTo.charAt(0) === '/' ? returnTo : '/' + returnTo)
             : '';
     })();
-    <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-    window.onLoginTurnstileSuccess = function(token) {
-        window.loginTurnstileToken = token;
-        var el = document.getElementById('login-turnstile-error');
-        if (el) el.style.display = 'none';
-    };
-    window.onLoginTurnstileError = function() {
-        window.loginTurnstileToken = '';
-        var el = document.getElementById('login-turnstile-error');
-        if (el) el.style.display = 'block';
-    };
-    window.onLoginTurnstileExpired = function() {
-        window.loginTurnstileToken = '';
-        var el = document.getElementById('login-turnstile-error');
-        if (el) el.style.display = 'block';
-    };
-    <% } %>
     document.getElementById('loginForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        const formData = new FormData(e.target);
-
-        <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-        if (!window.loginTurnstileToken) {
-            var errEl = document.getElementById('login-turnstile-error');
-            if (errEl) { errEl.style.display = 'block'; errEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-            return;
-        }
-        <% } %>
-        fetch('/api/customer/login', {
+        var form = e.target;
+        var formData = new FormData(form);
+        window.SiteCaptcha.getToken(form).then(function (captcha) {
+        return fetch('/api/customer/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -131,8 +99,9 @@
                 email: formData.get('email'),
                 password: formData.get('password'),
                 _csrf: formData.get('_csrf'),
-                cf_turnstile_response: window.loginTurnstileToken || ''
+                captcha: captcha
             })
+        });
         })
             .then(response => response.json())
             .then(data => {

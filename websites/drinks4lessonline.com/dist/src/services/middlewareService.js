@@ -41,7 +41,6 @@ const pagesService_1 = __importDefault(require("./pagesService"));
 const siteSettingsService_1 = require("../../admin/services/siteSettingsService");
 const viewHelpers_1 = require("../utils/viewHelpers");
 const env_config_1 = require("../config/env.config");
-const turnstile_1 = require("../utils/turnstile");
 class MiddlewareService {
     constructor() {
         this.categoryCache = { data: null, expires: 0 };
@@ -68,7 +67,6 @@ class MiddlewareService {
                 res.locals.isHomePage = req.path === '/';
                 res.locals.assetVersion = env_config_1.envConfig.assetVersion;
                 res.locals.isProduction = env_config_1.envConfig.nodeEnv === 'production';
-                res.locals.turnstileSiteKey = (0, turnstile_1.getTurnstileSiteKey)();
                 res.locals.items = pagesService_1.default.getMenuItems();
                 res.locals.menus = {
                     main: pagesService_1.default.getMenu('Main Menu'),

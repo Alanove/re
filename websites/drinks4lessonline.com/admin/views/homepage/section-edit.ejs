@@ -1,0 +1,150 @@
+<%
+	const cfg = section.config || {};
+	const quotes = Array.isArray(cfg.quotes) && cfg.quotes.length ? cfg.quotes : [{ quote: '', name: '' }];
+	const tiles = Array.isArray(cfg.tiles) ? cfg.tiles : [];
+%>
+<div class="mb-3">
+	<a href="/admin/homepage" class="btn btn-sm btn-secondary"><i class="fa fa-arrow-left me-1"></i><%= typeof t !== 'undefined' ? t('homepage.title') : 'Homepage' %></a>
+</div>
+<% if (typeof success !== 'undefined' && success) { %>
+	<div class="alert alert-success"><%= success %></div>
+<% } %>
+<% if (typeof error !== 'undefined' && error) { %>
+	<div class="alert alert-danger"><%= error %></div>
+<% } %>
+<form method="POST" action="/admin/homepage/sections/<%= section.id %>/edit">
+	<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+	<div class="panel panel-inverse">
+		<div class="panel-heading"><h4 class="panel-title"><%= section.type %></h4></div>
+		<div class="panel-body">
+			<div class="form-check form-switch mb-3">
+				<input class="form-check-input" type="checkbox" id="is_enabled" name="is_enabled" value="1" <%= section.isEnabled ? 'checked' : '' %>>
+				<label class="form-check-label" for="is_enabled"><%= typeof t !== 'undefined' ? t('homepage.showSection') : 'Show this section on the home page' %></label>
+			</div>
+
+			<% if (section.type === 'slider') { %>
+				<p class="text-muted"><%= typeof t !== 'undefined' ? t('homepage.sliderHelp') : 'The hero at the top of the home page. One slide keeps the current banner. Extra slides add the yellow dots.' %></p>
+				<a class="btn btn-primary" href="/admin/homepage/slides"><%= typeof t !== 'undefined' ? t('homepage.editSlides') : 'Edit slides' %></a>
+			<% } %>
+
+			<% if (section.type === 'products') { %>
+				<div class="mb-3">
+					<label class="form-label" for="eyebrow"><%= typeof t !== 'undefined' ? t('homepage.eyebrow') : 'Small heading' %></label>
+					<input class="form-control" id="eyebrow" name="eyebrow" maxlength="80" value="<%= cfg.eyebrow || '' %>">
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="title"><%= typeof t !== 'undefined' ? t('homepage.sectionHeading') : 'Heading' %></label>
+					<input class="form-control" id="title" name="title" maxlength="120" required value="<%= cfg.title || '' %>">
+				</div>
+				<div class="row">
+					<div class="col-md-6 mb-3">
+						<label class="form-label" for="button_label"><%= typeof t !== 'undefined' ? t('homepage.buttonLabel') : 'Button label' %></label>
+						<input class="form-control" id="button_label" name="button_label" maxlength="80" value="<%= cfg.buttonLabel || '' %>">
+					</div>
+					<div class="col-md-6 mb-3">
+						<label class="form-label" for="button_link"><%= typeof t !== 'undefined' ? t('homepage.buttonLink') : 'Button link' %></label>
+						<input class="form-control" id="button_link" name="button_link" maxlength="500" value="<%= cfg.buttonLink || '' %>">
+					</div>
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="source"><%= typeof t !== 'undefined' ? t('homepage.productSource') : 'Which products' %></label>
+					<select class="form-select" id="source" name="source">
+						<option value="featured" <%= cfg.source === 'featured' ? 'selected' : '' %>><%= typeof t !== 'undefined' ? t('homepage.sourceFeatured') : 'Featured' %></option>
+						<option value="newest" <%= cfg.source === 'newest' ? 'selected' : '' %>><%= typeof t !== 'undefined' ? t('homepage.sourceNewest') : 'Newest' %></option>
+						<option value="on_sale" <%= cfg.source === 'on_sale' ? 'selected' : '' %>><%= typeof t !== 'undefined' ? t('homepage.sourceSale') : 'On sale' %></option>
+						<option value="category" <%= cfg.source === 'category' ? 'selected' : '' %>><%= typeof t !== 'undefined' ? t('homepage.sourceCategory') : 'One category' %></option>
+					</select>
+				</div>
+				<div class="mb-3" id="category-wrap">
+					<label class="form-label" for="category_id"><%= typeof t !== 'undefined' ? t('homepage.category') : 'Category' %></label>
+					<select class="form-select" id="category_id" name="category_id">
+						<option value=""><%= typeof t !== 'undefined' ? t('homepage.chooseCategory') : 'Choose a category' %></option>
+						<% (categories || []).forEach(function (category) { %>
+							<option value="<%= category.id %>" <%= Number(cfg.categoryId) === Number(category.id) ? 'selected' : '' %>><%= category.name %></option>
+						<% }) %>
+					</select>
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="limit"><%= typeof t !== 'undefined' ? t('homepage.productLimit') : 'How many' %></label>
+					<input class="form-control" id="limit" name="limit" type="number" min="1" max="24" value="<%= cfg.limit || 15 %>">
+				</div>
+			<% } %>
+
+			<% if (section.type === 'mosaic') { %>
+				<p class="text-muted"><%= typeof t !== 'undefined' ? t('homepage.mosaicHelp') : 'The six tiles stay in the same places. You can change each label. Pictures come from the category.' %></p>
+				<% tiles.forEach(function (tile) { %>
+					<div class="row g-2 mb-2">
+						<div class="col-md-4">
+							<input class="form-control" value="<%= tile.slug %>" disabled>
+							<input type="hidden" name="tile_slug" value="<%= tile.slug %>">
+						</div>
+						<div class="col-md-8">
+							<input class="form-control" name="tile_label" maxlength="40" required value="<%= tile.label || '' %>">
+						</div>
+					</div>
+				<% }) %>
+			<% } %>
+
+			<% if (section.type === 'testimonials') { %>
+				<div id="quote-rows">
+					<% quotes.forEach(function (item) { %>
+						<div class="border rounded p-3 mb-3 quote-row">
+							<div class="mb-2">
+								<label class="form-label"><%= typeof t !== 'undefined' ? t('homepage.quote') : 'Quote' %></label>
+								<textarea class="form-control" name="quote" rows="3" maxlength="1000"><%= item.quote || '' %></textarea>
+							</div>
+							<div class="mb-2">
+								<label class="form-label"><%= typeof t !== 'undefined' ? t('homepage.quoteName') : 'Name' %></label>
+								<input class="form-control" name="quote_name" maxlength="80" value="<%= item.name || '' %>">
+							</div>
+							<button type="button" class="btn btn-sm btn-outline-danger remove-quote"><%= typeof t !== 'undefined' ? t('common.remove') : 'Remove' %></button>
+						</div>
+					<% }) %>
+				</div>
+				<button type="button" class="btn btn-sm btn-secondary" id="add-quote"><i class="fa fa-plus me-1"></i><%= typeof t !== 'undefined' ? t('homepage.addQuote') : 'Add quote' %></button>
+			<% } %>
+
+			<% if (section.type === 'blog') { %>
+				<div class="mb-3">
+					<label class="form-label" for="limit"><%= typeof t !== 'undefined' ? t('homepage.blogCount') : 'How many posts' %></label>
+					<input class="form-control" id="limit" name="limit" type="number" min="1" max="6" value="<%= cfg.limit || 3 %>">
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="continue_label"><%= typeof t !== 'undefined' ? t('homepage.continueLabel') : 'Continue label' %></label>
+					<input class="form-control" id="continue_label" name="continue_label" maxlength="80" value="<%= cfg.continueLabel || 'CONTINUE READING' %>">
+				</div>
+			<% } %>
+		</div>
+	</div>
+	<button type="submit" class="btn btn-primary"><i class="fa fa-save me-1"></i><%= typeof t !== 'undefined' ? t('common.save') : 'Save' %></button>
+</form>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	var source = document.getElementById('source');
+	var wrap = document.getElementById('category-wrap');
+	function syncCategory() {
+		if (!source || !wrap) return;
+		wrap.style.display = source.value === 'category' ? '' : 'none';
+	}
+	if (source) source.addEventListener('change', syncCategory);
+	syncCategory();
+	var add = document.getElementById('add-quote');
+	var rows = document.getElementById('quote-rows');
+	if (add && rows) {
+		add.addEventListener('click', function () {
+			var row = rows.querySelector('.quote-row');
+			if (!row) return;
+			var copy = row.cloneNode(true);
+			copy.querySelectorAll('textarea, input').forEach(function (field) { field.value = ''; });
+			rows.appendChild(copy);
+		});
+		rows.addEventListener('click', function (event) {
+			var button = event.target.closest('.remove-quote');
+			if (!button) return;
+			var all = rows.querySelectorAll('.quote-row');
+			if (all.length < 2) return;
+			button.closest('.quote-row').remove();
+		});
+	}
+});
+</script>

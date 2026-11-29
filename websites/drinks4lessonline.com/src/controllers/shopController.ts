@@ -13,7 +13,7 @@ import emailService from '../services/emailService';
 import { EcommerceSettingsService } from '../../admin/services/ecommerceSettingsService';
 import { db } from '../config/database';
 import { envConfig } from '../config/env.config';
-import { getTurnstileSiteKey, verifyTurnstileToken } from '../utils/turnstile';
+import { CAPTCHA_FAILED_MESSAGE, captchaService } from '../services/captchaService';
 import { getDataFilePath } from '../constants/data-paths';
 import * as fs from 'fs';
 import encryptionService from '../services/encryptionService';
@@ -628,7 +628,6 @@ export class ShopController {
         volumeTierRows,
         volumeListPrice,
         currentFullUrl: req.protocol + '://' + req.get('host') + req.originalUrl,
-        turnstileSiteKey: getTurnstileSiteKey(),
         isDevelopment: envConfig.nodeEnv !== 'production'
       });
     } catch (error) {
@@ -2142,19 +2141,12 @@ export class ShopController {
   public static async submitReview(req: Request, res: Response): Promise<void> {
 
     try {
-      const { product_id, rating, review_text, reviewer_name, reviewer_email, title, cf_turnstile_response } = req.body;
+      const { product_id, rating, review_text, reviewer_name, reviewer_email, title } = req.body;
       const customerId = (req.session as any).user?.id;
-
-      if (envConfig.turnstileSecretKey && !cf_turnstile_response) {
-        res.status(400).json({ error: 'Please complete the security verification' });
+      const captchaToken = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+      if (!captchaService.isValid(captchaToken, 'product-review', typeof req.ip === 'string' ? req.ip : '')) {
+        res.status(400).json({ error: CAPTCHA_FAILED_MESSAGE });
         return;
-      }
-      if (envConfig.turnstileSecretKey && cf_turnstile_response) {
-        const valid = await verifyTurnstileToken(cf_turnstile_response, req.ip || req.socket?.remoteAddress);
-        if (!valid) {
-          res.status(400).json({ error: 'Security verification failed. Please try again.' });
-          return;
-        }
       }
 
       if (!product_id || !rating || !review_text || !reviewer_name) {

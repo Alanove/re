@@ -383,24 +383,6 @@
       }
     });
 
-    // Account Drawer Login Form (fixes #headerLoginError hidden bug)
-    window.headerLoginTurnstileToken = '';
-    window.onHeaderLoginTurnstileSuccess = function (token) {
-      window.headerLoginTurnstileToken = token || '';
-      var btn = document.getElementById('headerLoginSubmit');
-      if (btn) btn.disabled = false;
-      var err = document.getElementById('header-login-turnstile-error');
-      if (err) err.style.display = 'none';
-    };
-    window.onHeaderLoginTurnstileError = function () {
-      window.headerLoginTurnstileToken = '';
-      var btn = document.getElementById('headerLoginSubmit');
-      if (btn) btn.disabled = true;
-      var err = document.getElementById('header-login-turnstile-error');
-      if (err) err.style.display = 'block';
-    };
-    window.onHeaderLoginTurnstileExpired = window.onHeaderLoginTurnstileError;
-
     var loginForm = document.getElementById('headerLoginForm');
     if (loginForm) {
       loginForm.addEventListener('submit', function (e) {
@@ -408,26 +390,23 @@
         var fd = new FormData(loginForm);
         var errorDiv = document.getElementById('headerLoginError');
         var submitBtn = loginForm.querySelector('button[type="submit"]');
-        var turnstileWidget = loginForm.querySelector('.cf-turnstile');
 
         if (errorDiv) { errorDiv.hidden = true; errorDiv.textContent = ''; }
-        if (turnstileWidget && !window.headerLoginTurnstileToken) {
-          var te = document.getElementById('header-login-turnstile-error');
-          if (te) te.style.display = 'block';
-          return;
-        }
         if (submitBtn) submitBtn.disabled = true;
 
-        fetch('/api/customer/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'CSRF-Token': fd.get('_csrf') || getCsrfToken() },
-          body: JSON.stringify({
-            email: fd.get('email'),
-            password: fd.get('password'),
-            _csrf: fd.get('_csrf') || getCsrfToken(),
-            cf_turnstile_response: window.headerLoginTurnstileToken || ''
+        window.SiteCaptcha.getToken(loginForm)
+          .then(function (captcha) {
+            return fetch('/api/customer/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'CSRF-Token': fd.get('_csrf') || getCsrfToken() },
+              body: JSON.stringify({
+                email: fd.get('email'),
+                password: fd.get('password'),
+                _csrf: fd.get('_csrf') || getCsrfToken(),
+                captcha: captcha
+              })
+            });
           })
-        })
           .then(function (r) { return r.json(); })
           .then(function (data) {
             if (data.success) {
@@ -438,11 +417,6 @@
                 errorDiv.hidden = false;
               }
               if (submitBtn) submitBtn.disabled = false;
-              if (window.turnstile && turnstileWidget) {
-                window.turnstile.reset(turnstileWidget);
-                window.headerLoginTurnstileToken = '';
-                if (submitBtn) submitBtn.disabled = true;
-              }
             }
           })
           .catch(function () {
@@ -477,14 +451,16 @@
         var fb = document.getElementById('newsletter-feedback');
         var btn = document.getElementById('newsletter-submit');
         if (btn) btn.disabled = true;
-        fetch('/newsletter', {
+        window.SiteCaptcha.getToken(nlForm).then(function (captcha) {
+          return fetch('/newsletter', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
             'CSRF-Token': fd.get('_csrf') || getCsrfToken()
           },
-          body: JSON.stringify({ email: fd.get('email'), _csrf: fd.get('_csrf') || getCsrfToken() })
+          body: JSON.stringify({ email: fd.get('email'), _csrf: fd.get('_csrf') || getCsrfToken(), captcha: captcha })
+        });
         })
           .then(function (r) { return r.json(); })
           .then(function (data) {

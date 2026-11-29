@@ -52,7 +52,8 @@ const adminMenuService_1 = require("../../admin/services/adminMenuService");
 const usersService_1 = require("../../admin/services/usersService");
 const i18nService_1 = require("../../admin/services/i18nService");
 const themeService_1 = require("../../admin/services/themeService");
-const turnstile_1 = require("../utils/turnstile");
+const captchaController_1 = require("../controllers/captchaController");
+const captchaRateLimit_1 = require("../middleware/captchaRateLimit");
 const index_1 = __importDefault(require("../../admin/routes/index"));
 const adminPagesService = pagesService_2.PagesService.getInstance();
 const siteSettingsService = siteSettingsService_1.SiteSettingsService.getInstance();
@@ -65,6 +66,7 @@ function configureRoutes(app) {
         }
         next();
     });
+    app.get('/captcha/challenge', captchaRateLimit_1.captchaChallengeRateLimit, captchaController_1.CaptchaController.challenge);
     app.get('/product/:slug', (req, res) => {
         const slug = String(req.params.slug || '').replace(/\/$/, '');
         res.redirect(301, `/shop/product/${encodeURIComponent(slug)}`);
@@ -140,7 +142,6 @@ function configureRoutes(app) {
             else {
                 res.locals.newsletterError = null;
             }
-            res.locals.turnstileSiteKey = (0, turnstile_1.getTurnstileSiteKey)();
             res.locals.productAvailable = (product) => {
                 if (!product)
                     return false;

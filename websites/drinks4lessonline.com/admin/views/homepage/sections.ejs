@@ -1,0 +1,102 @@
+<div class="row">
+	<div class="col-xl-12">
+		<% if (typeof success !== 'undefined' && success) { %>
+			<div class="alert alert-success alert-dismissible fade show"><%= success %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+		<% } %>
+		<% if (typeof error !== 'undefined' && error) { %>
+			<div class="alert alert-danger alert-dismissible fade show"><%= error %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+		<% } %>
+
+		<div class="panel panel-inverse">
+			<div class="panel-heading d-flex align-items-center justify-content-between flex-wrap gap-2">
+				<h4 class="panel-title mb-0"><%= typeof t !== 'undefined' ? t('homepage.sectionsTitle') : 'Home page sections' %></h4>
+				<form method="POST" action="/admin/homepage/sections" class="d-flex gap-2">
+					<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+					<select name="type" class="form-select form-select-sm" style="width:auto" required>
+						<% if (!hasSlider) { %>
+							<option value="slider"><%= typeof t !== 'undefined' ? t('homepage.sliderSection') : 'Slider' %></option>
+						<% } %>
+						<option value="products"><%= typeof t !== 'undefined' ? t('homepage.productsSection') : 'Products' %></option>
+						<option value="mosaic"><%= typeof t !== 'undefined' ? t('homepage.mosaicSection') : 'Category mosaic' %></option>
+						<option value="testimonials"><%= typeof t !== 'undefined' ? t('homepage.testimonialsSection') : 'Testimonials' %></option>
+						<option value="blog"><%= typeof t !== 'undefined' ? t('homepage.blogSection') : 'Blog' %></option>
+					</select>
+					<button type="submit" class="btn btn-sm btn-success"><i class="fa fa-plus me-1"></i><%= typeof t !== 'undefined' ? t('homepage.addSection') : 'Add section' %></button>
+				</form>
+			</div>
+			<div class="panel-body">
+				<p class="text-muted"><%= typeof t !== 'undefined' ? t('homepage.sectionsHelp') : 'Drag to reorder. Hidden sections stay off the home page. The design of each section stays as it is.' %></p>
+				<ul id="home-sections" class="list-group">
+					<% sections.forEach(function (section) { %>
+						<li class="list-group-item d-flex align-items-center gap-3" data-id="<%= section.id %>">
+							<span class="text-muted" style="cursor:grab" title="Drag"><i class="fa fa-grip-vertical"></i></span>
+							<div class="flex-grow-1">
+								<div class="fw-bold"><%= section.label %></div>
+								<div class="small text-muted"><%= section.isEnabled ? (typeof t !== 'undefined' ? t('homepage.visible') : 'Visible') : (typeof t !== 'undefined' ? t('homepage.hidden') : 'Hidden') %></div>
+							</div>
+							<% if (section.type === 'slider') { %>
+								<a class="btn btn-sm btn-outline-primary" href="/admin/homepage/slides"><%= typeof t !== 'undefined' ? t('homepage.editSlides') : 'Edit slides' %></a>
+							<% } %>
+							<a class="btn btn-sm btn-primary" href="/admin/homepage/sections/<%= section.id %>/edit"><i class="fa fa-edit me-1"></i><%= typeof t !== 'undefined' ? t('common.edit') : 'Edit' %></a>
+							<form method="POST" action="/admin/homepage/sections/<%= section.id %>/toggle" class="m-0">
+								<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+								<button type="submit" class="btn btn-sm btn-warning"><i class="fa <%= section.isEnabled ? 'fa-eye-slash' : 'fa-eye' %>"></i></button>
+							</form>
+							<form method="POST" action="/admin/homepage/sections/<%= section.id %>/delete" class="m-0" onsubmit="return confirm('<%= typeof t !== 'undefined' ? t('homepage.deleteSectionConfirm') : 'Remove this section from the home page?' %>');">
+								<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+								<button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>
+							</form>
+						</li>
+					<% }) %>
+				</ul>
+			</div>
+		</div>
+
+		<form method="POST" action="/admin/homepage/sale-page" class="panel panel-inverse">
+			<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+			<div class="panel-heading">
+				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('homepage.salePagePanel') : 'On sale page' %></h4>
+			</div>
+			<div class="panel-body">
+				<p class="text-muted"><%= typeof t !== 'undefined' ? t('homepage.salePageHelp') : 'Title and description for /on-sale. This is not a block on the home page.' %></p>
+				<div class="mb-3">
+					<label class="form-label" for="sale_title"><%= typeof t !== 'undefined' ? t('homepage.saleTitle') : 'Section title' %></label>
+					<input class="form-control" id="sale_title" name="sale_title" maxlength="255" value="<%= settings.saleTitle || '' %>">
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="sale_meta_title"><%= typeof t !== 'undefined' ? t('homepage.saleMetaTitle') : 'On Sale page title' %></label>
+					<input class="form-control" id="sale_meta_title" name="sale_meta_title" maxlength="255" value="<%= settings.saleMetaTitle || '' %>">
+				</div>
+				<div class="mb-3">
+					<label class="form-label" for="sale_meta_description"><%= typeof t !== 'undefined' ? t('homepage.saleMetaDescription') : 'On Sale page description' %></label>
+					<textarea class="form-control" id="sale_meta_description" name="sale_meta_description" rows="3" maxlength="500"><%= settings.saleMetaDescription || '' %></textarea>
+				</div>
+				<button type="submit" class="btn btn-primary"><i class="fa fa-save me-1"></i><%= typeof t !== 'undefined' ? t('common.save') : 'Save' %></button>
+			</div>
+		</form>
+	</div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	var list = document.getElementById('home-sections');
+	if (!list || typeof Sortable === 'undefined') return;
+	Sortable.create(list, {
+		animation: 150,
+		handle: '.fa-grip-vertical',
+		onEnd: function () {
+			var ids = Array.prototype.map.call(list.querySelectorAll('[data-id]'), function (item) {
+				return Number(item.getAttribute('data-id'));
+			});
+			var token = document.querySelector('meta[name="csrf-token"]');
+			fetch('/admin/homepage/sections/reorder', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-CSRF-Token': token ? token.getAttribute('content') : ''
+				},
+				body: JSON.stringify({ ids: ids })
+			});
+		}
+	});
+});
+</script>

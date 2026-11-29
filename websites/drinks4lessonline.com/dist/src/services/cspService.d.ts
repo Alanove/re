@@ -8,6 +8,7 @@ export declare function getCspConfig(isProduction: boolean): {
         baseUri: string[];
         imgSrc: string[];
         fontSrc: string[];
+        workerSrc: string[];
         connectSrc: string[];
         scriptSrcAttr: string[];
         upgradeInsecureRequests: never[] | null;

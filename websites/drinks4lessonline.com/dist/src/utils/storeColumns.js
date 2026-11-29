@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ensureStoreColumns = ensureStoreColumns;
 const database_1 = require("../config/database");
+const homePageSectionService_1 = require("../../admin/services/homePageSectionService");
 let ready = null;
 function ensureStoreColumns() {
     if (!ready) {
@@ -60,5 +61,6 @@ async function apply() {
       INDEX idx_ptr_tag (tag_id)
     )
   `);
+    await homePageSectionService_1.HomePageSectionService.getInstance().ensureTable();
 }
 //# sourceMappingURL=storeColumns.js.map

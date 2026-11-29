@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import { HomePageSectionService } from '../../admin/services/homePageSectionService';
 
 let ready: Promise<void> | null = null;
 
@@ -61,4 +62,5 @@ async function apply(): Promise<void> {
       INDEX idx_ptr_tag (tag_id)
     )
   `);
+  await HomePageSectionService.getInstance().ensureTable();
 }

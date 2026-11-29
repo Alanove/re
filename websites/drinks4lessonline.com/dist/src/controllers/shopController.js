@@ -51,7 +51,7 @@ const emailService_1 = __importDefault(require("../services/emailService"));
 const ecommerceSettingsService_1 = require("../../admin/services/ecommerceSettingsService");
 const database_1 = require("../config/database");
 const env_config_1 = require("../config/env.config");
-const turnstile_1 = require("../utils/turnstile");
+const captchaService_1 = require("../services/captchaService");
 const data_paths_1 = require("../constants/data-paths");
 const fs = __importStar(require("fs"));
 const encryptionService_1 = __importDefault(require("../services/encryptionService"));
@@ -526,7 +526,6 @@ class ShopController {
                 volumeTierRows,
                 volumeListPrice,
                 currentFullUrl: req.protocol + '://' + req.get('host') + req.originalUrl,
-                turnstileSiteKey: (0, turnstile_1.getTurnstileSiteKey)(),
                 isDevelopment: env_config_1.envConfig.nodeEnv !== 'production'
             });
         }
@@ -1692,18 +1691,12 @@ class ShopController {
     }
     static async submitReview(req, res) {
         try {
-            const { product_id, rating, review_text, reviewer_name, reviewer_email, title, cf_turnstile_response } = req.body;
+            const { product_id, rating, review_text, reviewer_name, reviewer_email, title } = req.body;
             const customerId = req.session.user?.id;
-            if (env_config_1.envConfig.turnstileSecretKey && !cf_turnstile_response) {
-                res.status(400).json({ error: 'Please complete the security verification' });
+            const captchaToken = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+            if (!captchaService_1.captchaService.isValid(captchaToken, 'product-review', typeof req.ip === 'string' ? req.ip : '')) {
+                res.status(400).json({ error: captchaService_1.CAPTCHA_FAILED_MESSAGE });
                 return;
-            }
-            if (env_config_1.envConfig.turnstileSecretKey && cf_turnstile_response) {
-                const valid = await (0, turnstile_1.verifyTurnstileToken)(cf_turnstile_response, req.ip || req.socket?.remoteAddress);
-                if (!valid) {
-                    res.status(400).json({ error: 'Security verification failed. Please try again.' });
-                    return;
-                }
             }
             if (!product_id || !rating || !review_text || !reviewer_name) {
                 res.status(400).json({ error: 'Missing required fields' });

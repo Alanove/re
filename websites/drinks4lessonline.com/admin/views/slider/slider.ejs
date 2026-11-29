@@ -12,14 +12,18 @@
 		<!-- BEGIN panel -->
 		<div class="panel panel-inverse">
 			<div class="panel-heading">
-				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('slider.pageTitle') : 'Home Page Slider' %></h4>
+				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('homepage.sliderSection') : 'Slider' %></h4>
 				<div class="panel-heading-btn">
-					<a href="/admin/homepage/create" class="btn btn-xs btn-success">
+					<a href="/admin/homepage" class="btn btn-xs btn-secondary me-1">
+						<i class="fa fa-arrow-left"></i> <%= typeof t !== 'undefined' ? t('homepage.title') : 'Homepage' %>
+					</a>
+					<a href="/admin/homepage/slides/create" class="btn btn-xs btn-success">
 						<i class="fa fa-plus"></i> <%= typeof t !== 'undefined' ? t('slider.addNewSlide') : 'Add New Slide' %>
 					</a>
 				</div>
 			</div>
 			<div class="panel-body">
+				<p class="text-muted"><%= typeof t !== 'undefined' ? t('homepage.sliderHelp') : 'The hero at the top of the home page. One slide keeps the current banner. Extra slides add the yellow dots.' %></p>
 				<% if (typeof success !== 'undefined' && success) { %>
 					<div class="alert alert-success alert-dismissible fade show" role="alert">
 						<strong><%= typeof t !== 'undefined' ? t('messages.success') : 'Success!' %></strong> <%= success %>
@@ -165,19 +169,19 @@
 										</td>
 										<td>
 											<div class="btn-group" role="group">
-												<a href="/admin/homepage/<%= slide.id %>/edit" class="btn btn-xs btn-primary" title="<%= typeof t !== 'undefined' ? t('common.edit') : 'Edit' %>">
+												<a href="/admin/homepage/slides/<%= slide.id %>/edit" class="btn btn-xs btn-primary" title="<%= typeof t !== 'undefined' ? t('common.edit') : 'Edit' %>">
 													<i class="fa fa-edit"></i>
 												</a>
-												<a href="/admin/homepage/create?copyFrom=<%= slide.id %>" class="btn btn-xs btn-secondary" title="<%= typeof t !== 'undefined' ? t('slider.copySlideTitle') : 'Create new slide with same text; add new media' %>">
+												<a href="/admin/homepage/slides/create?copyFrom=<%= slide.id %>" class="btn btn-xs btn-secondary" title="<%= typeof t !== 'undefined' ? t('slider.copySlideTitle') : 'Create new slide with same text; add new media' %>">
 													<i class="fa fa-copy"></i>
 												</a>
-												<a href="/admin/homepage/<%= slide.id %>/move-up" class="btn btn-xs btn-info" title="<%= typeof t !== 'undefined' ? t('slider.moveUp') : 'Move Up' %>">
+												<a href="/admin/homepage/slides/<%= slide.id %>/move-up" class="btn btn-xs btn-info" title="<%= typeof t !== 'undefined' ? t('slider.moveUp') : 'Move Up' %>">
 													<i class="fa fa-arrow-up"></i>
 												</a>
-												<a href="/admin/homepage/<%= slide.id %>/move-down" class="btn btn-xs btn-info" title="<%= typeof t !== 'undefined' ? t('slider.moveDown') : 'Move Down' %>">
+												<a href="/admin/homepage/slides/<%= slide.id %>/move-down" class="btn btn-xs btn-info" title="<%= typeof t !== 'undefined' ? t('slider.moveDown') : 'Move Down' %>">
 													<i class="fa fa-arrow-down"></i>
 												</a>
-												<a href="/admin/homepage/<%= slide.id %>/toggle-active" class="btn btn-xs btn-warning" title="<%= typeof t !== 'undefined' ? t('slider.toggleStatus') : 'Toggle Status' %>">
+												<a href="/admin/homepage/slides/<%= slide.id %>/toggle-active" class="btn btn-xs btn-warning" title="<%= typeof t !== 'undefined' ? t('slider.toggleStatus') : 'Toggle Status' %>">
 													<i class="fa fa-toggle-on"></i>
 												</a>
 												<button type="button" class="btn btn-xs btn-danger delete-slide" data-slide-id="<%= slide.id %>" title="<%= typeof t !== 'undefined' ? t('common.delete') : 'Delete' %>">
@@ -194,7 +198,7 @@
 											<i class="fa fa-images fa-3x mb-3"></i>
 											<h5><%= typeof t !== 'undefined' ? t('slider.noSlidesFound') : 'No slides found' %></h5>
 											<p><%= typeof t !== 'undefined' ? t('slider.getStarted') : 'Get started by adding your first slide to the home page slider.' %></p>
-											<a href="/admin/homepage/create" class="btn btn-primary">
+											<a href="/admin/homepage/slides/create" class="btn btn-primary">
 												<i class="fa fa-plus me-1"></i> <%= typeof t !== 'undefined' ? t('slider.addFirstSlide') : 'Add First Slide' %>
 											</a>
 										</div>
@@ -209,9 +213,6 @@
 		<!-- END panel -->
 	</div>
 </div>
-<% if (typeof settings !== 'undefined' && settings) { %>
-	<%- include('../homepage/homepage') %>
-<% } %>
 <!-- END content area -->
 
 <!-- Delete Confirmation Modal -->

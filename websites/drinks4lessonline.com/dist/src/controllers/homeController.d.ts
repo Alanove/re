@@ -1,8 +1,4 @@
 import { Request, Response } from 'express';
-export declare const DEFAULT_TESTIMONIALS: {
-    quote: string;
-    name: string;
-}[];
 export declare class HomeController {
     static index(req: Request, res: Response): Promise<void>;
     static contactSubmit(req: Request, res: Response): Promise<void>;

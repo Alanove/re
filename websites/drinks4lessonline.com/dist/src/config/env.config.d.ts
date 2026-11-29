@@ -7,8 +7,8 @@ export interface EnvConfig {
     httpsKeyPath?: string;
     httpsCertPath?: string;
     cookieDomain?: string;
-    turnstileSiteKey?: string;
-    turnstileSecretKey?: string;
+    captchaSecret: string;
+    captchaDifficulty: number;
     netcommerce: {
         merchantId: string;
         apiPassword: string;

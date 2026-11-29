@@ -19,7 +19,8 @@ import { AdminMenuService } from '../../admin/services/adminMenuService';
 import { usersService } from '../../admin/services/usersService';
 import { i18nService, SupportedLanguage } from '../../admin/services/i18nService';
 import { themeService } from '../../admin/services/themeService';
-import { getTurnstileSiteKey } from '../utils/turnstile';
+import { CaptchaController } from '../controllers/captchaController';
+import { captchaChallengeRateLimit } from '../middleware/captchaRateLimit';
 import adminRoutes from '../../admin/routes/index';
 
 const adminPagesService = AdminPagesService.getInstance();
@@ -38,6 +39,8 @@ export function configureRoutes(app: Express): void {
     }
     next();
   });
+
+  app.get('/captcha/challenge', captchaChallengeRateLimit, CaptchaController.challenge);
 
   // Legacy WordPress / WooCommerce 301 redirects
   app.get('/product/:slug', (req, res) => {
@@ -118,7 +121,6 @@ export function configureRoutes(app: Express): void {
         (res.locals as any).newsletterError = null;
       }
 
-      (res.locals as any).turnstileSiteKey = getTurnstileSiteKey();
       (res.locals as any).productAvailable = (product: { track_inventory?: boolean | number; stock_quantity?: number | null }) => {
         if (!product) return false;
         const tracked = Number(product.track_inventory) === 1;

@@ -43,8 +43,8 @@ export interface EnvConfig {
   /** Path to PEM certificate file (required when useHttps is true). */
   httpsCertPath?: string;
   cookieDomain?: string;
-  turnstileSiteKey?: string;
-  turnstileSecretKey?: string;
+  captchaSecret: string;
+  captchaDifficulty: number;
   netcommerce: {
     merchantId: string;
     apiPassword: string;
@@ -104,9 +104,22 @@ const httpsCertPath = process.env.HTTPS_CERT_PATH || process.env.SSL_CERT_PATH |
 
 const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
 
-// Turnstile configuration - read from environment variables
-const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || undefined;
-const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY || undefined;
+function getCaptchaSecret(): string {
+  const secret = process.env.CAPTCHA_SECRET || '';
+  if (secret.length < 32) {
+    throw new Error('CAPTCHA_SECRET must be at least 32 characters. Run: node scripts/captcha/add-secret.mjs websites/drinks4lessonline.com');
+  }
+  return secret;
+}
+
+function getCaptchaDifficulty(): number {
+  const raw = process.env.CAPTCHA_DIFFICULTY;
+  const value = raw ? parseInt(raw, 10) : 100_000;
+  if (!Number.isFinite(value) || value < 1_000 || value > 10_000_000) {
+    return 100_000;
+  }
+  return value;
+}
 
 // Build config object from environment variables
 export const envConfig: EnvConfig = {
@@ -118,8 +131,8 @@ export const envConfig: EnvConfig = {
   ...(httpsKeyPath && httpsKeyPath.trim() !== '' && { httpsKeyPath }),
   ...(httpsCertPath && httpsCertPath.trim() !== '' && { httpsCertPath }),
   ...(cookieDomain && cookieDomain.trim() !== '' && { cookieDomain }),
-  ...(turnstileSiteKey && { turnstileSiteKey }),
-  ...(turnstileSecretKey && { turnstileSecretKey }),
+  captchaSecret: getCaptchaSecret(),
+  captchaDifficulty: getCaptchaDifficulty(),
   netcommerce: {
     merchantId: process.env.NETCOMMERCE_MERCHANT_ID || '',
     apiPassword: process.env.NETCOMMERCE_API_PASSWORD || '',

@@ -57,6 +57,7 @@ function getCspConfig(isProduction) {
             baseUri: parseCspDirective(process.env.CSP_BASE_URI, defaultBaseUri),
             imgSrc: parseCspDirective(process.env.CSP_IMG_SRC, defaultImgSrc),
             fontSrc: parseCspDirective(process.env.CSP_FONT_SRC, defaultFontSrc),
+            workerSrc: ["'self'"],
             connectSrc: (() => {
                 const connectSrc = parseCspDirective(process.env.CSP_CONNECT_SRC, defaultConnectSrc);
                 if (!connectSrc.some((s) => s.includes('google-analytics.com'))) {

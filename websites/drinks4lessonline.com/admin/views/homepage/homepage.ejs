@@ -1,7 +1,42 @@
 <form method="POST" action="/admin/homepage" enctype="multipart/form-data">
 	<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
 	<div class="row">
-		<div class="col-xl-9">
+		<div class="col-xl-12">
+			<div class="panel panel-inverse">
+				<div class="panel-heading">
+					<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('homepage.bannerSection') : 'Shop banner' %></h4>
+				</div>
+				<div class="panel-body">
+					<p class="text-muted"><%= typeof t !== 'undefined' ? t('homepage.bannerHelp') : 'The picture under Shop by Category on the home page.' %></p>
+					<% if (settings.bannerImage) { %>
+						<div class="mb-3">
+							<img src="<%= settings.bannerImage %>" alt="" class="img-fluid rounded border" style="max-height: 180px; object-fit: cover;">
+							<div class="form-text"><%= typeof t !== 'undefined' ? t('homepage.currentImage') : 'Current image' %></div>
+						</div>
+					<% } %>
+					<div class="mb-3">
+						<label for="banner_image" class="form-label"><%= typeof t !== 'undefined' ? t('homepage.bannerImage') : 'Banner image' %></label>
+						<input type="file" class="form-control" id="banner_image" name="banner_image" accept="image/jpeg,image/png,image/gif,image/webp">
+						<div class="form-text"><%= typeof t !== 'undefined' ? t('homepage.bannerImageHelp') : 'JPEG, PNG, GIF, or WebP. Max 10MB. Leave empty to keep the current image.' %></div>
+					</div>
+					<% if (settings.bannerImage && settings.bannerImage !== '/images/d4l/hero.webp' && settings.bannerImage !== '/images/Firefly-2.jpg') { %>
+						<div class="form-check mb-3">
+							<input class="form-check-input" type="checkbox" id="remove_banner_image" name="remove_banner_image" value="1">
+							<label class="form-check-label" for="remove_banner_image"><%= typeof t !== 'undefined' ? t('homepage.useDefaultImage') : 'Remove the custom image and use the default' %></label>
+						</div>
+					<% } %>
+					<div class="mb-3">
+						<label for="banner_text" class="form-label"><%= typeof t !== 'undefined' ? t('homepage.bannerText') : 'Button text' %></label>
+						<input type="text" class="form-control" id="banner_text" name="banner_text" maxlength="255" value="<%= settings.bannerText || '' %>">
+					</div>
+					<div class="mb-0">
+						<label for="banner_link" class="form-label"><%= typeof t !== 'undefined' ? t('homepage.bannerLink') : 'Button link' %></label>
+						<input type="text" class="form-control" id="banner_link" name="banner_link" maxlength="500" value="<%= settings.bannerLink || '' %>" placeholder="/our-categories">
+						<div class="form-text"><%= typeof t !== 'undefined' ? t('homepage.bannerLinkHelp') : 'A site path such as /products, or a full http(s) URL.' %></div>
+					</div>
+				</div>
+			</div>
+
 			<div class="panel panel-inverse">
 				<div class="panel-heading">
 					<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('homepage.newArrivalsSection') : 'New Arrivals' %></h4>
