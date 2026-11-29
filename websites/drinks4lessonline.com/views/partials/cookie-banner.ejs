@@ -1,0 +1,16 @@
+<div class="d4l-cookie" id="d4l-cookie" hidden>
+    <p>We use cookies to measure visits. Analytics stays off until you accept.</p>
+    <button type="button" id="d4l-cookie-accept">Accept</button>
+</div>
+<script>
+(function () {
+    var bar = document.getElementById('d4l-cookie');
+    if (!bar) return;
+    if (/(?:^|; )d4l_cookie=accepted(?:;|$)/.test(document.cookie)) return;
+    bar.hidden = false;
+    document.getElementById('d4l-cookie-accept').addEventListener('click', function () {
+        document.cookie = 'd4l_cookie=accepted; path=/; max-age=' + (60 * 60 * 24 * 180) + '; samesite=lax';
+        window.location.reload();
+    });
+})();
+</script>

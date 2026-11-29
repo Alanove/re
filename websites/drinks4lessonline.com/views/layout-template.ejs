@@ -67,7 +67,7 @@
   <meta name="revisit-after" content="7 days">
   <meta name="distribution" content="global">
   <meta name="rating" content="general">
-  <meta name="theme-color" content="#2E7D32">
+  <meta name="theme-color" content="#000000">
   
   <!-- Canonical URL -->
   <link rel="canonical" href="<%= typeof pageUrl !== 'undefined' ? pageUrl : '' %>">
@@ -139,7 +139,7 @@
   <%- include('partials/meta-pixel-base') %>
 
   <!-- Analytics (from Site Settings) -->
-  <% if (typeof siteSettings !== 'undefined' && siteSettings.analyticsScript && String(siteSettings.analyticsScript).trim()) { %>
+  <% if (typeof analyticsAllowed !== 'undefined' && analyticsAllowed && typeof siteSettings !== 'undefined' && siteSettings.analyticsScript && String(siteSettings.analyticsScript).trim()) { %>
   <%- siteSettings.analyticsScript %>
   <% } %>
 </head>
@@ -160,6 +160,7 @@
   </div>
 
   <%- include('partials/whatsapp-fab') %>
+  <%- include('partials/cookie-banner') %>
   <%- include('partials/age-gate') %>
 
   <!-- Back to Top (MultiShop) -->

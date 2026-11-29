@@ -1,0 +1,52 @@
+<div class="d4l-page-wrap">
+  <nav class="d4l-breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <a href="/blog">Blog</a>
+    <span class="sep">/</span>
+    <span class="current"><%= article.title %></span>
+  </nav>
+
+  <article class="d4l-cms-article">
+    <h1><%= article.title %></h1>
+
+    <% if (article.publishDate || article.createdAt) { %>
+      <div style="font-size:13px;color:#9d9d9d;margin:-14px 0 22px;">
+        Published <%= new Date(article.publishDate || article.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }) %>
+      </div>
+    <% } %>
+
+    <% if (article.pageImage) { %>
+      <div style="margin-bottom:28px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.14);">
+        <img src="<%= article.pageImage %>" alt="<%= article.title %>" style="width:100%;max-height:460px;object-fit:cover;display:block;">
+      </div>
+    <% } %>
+
+    <div class="d4l-panel d4l-cms-body">
+      <%- article.content %>
+    </div>
+
+    <div style="margin-top:26px;">
+      <a href="/blog" class="d4l-btn-outline">&larr; Back to Blog</a>
+    </div>
+  </article>
+
+  <% if (relatedArticles && relatedArticles.length > 0) { %>
+    <section style="margin-top:56px;">
+      <h2 class="d4l-section-heading">MORE ARTICLES</h2>
+      <div class="d4l-blog-grid">
+        <% relatedArticles.forEach(function (rel) { %>
+          <article class="d4l-blog-card">
+            <a href="/blog/<%= rel.slug %>">
+              <img src="<%= rel.pageImage || '/images/d4l/editorial-whisky.webp' %>" alt="<%= rel.title %>" loading="lazy">
+            </a>
+            <div class="d4l-blog-card-body">
+              <h2><a href="/blog/<%= rel.slug %>"><%= rel.title %></a></h2>
+              <a class="d4l-continue" href="/blog/<%= rel.slug %>">CONTINUE READING</a>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    </section>
+  <% } %>
+</div>

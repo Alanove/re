@@ -84,7 +84,9 @@
 											<%= customer.username %>
 										</td>
 										<td>
-											<%= customer.total_orders || 0 %>
+											<a href="/admin/orders?customer_id=<%= customer.id %>" title="<%= typeof t !== 'undefined' ? t('ecommerce.customers.viewOrders') : 'View orders' %>">
+												<%= customer.total_orders || 0 %>
+											</a>
 										</td>
 										<td>
 											$<%= parseFloat(customer.total_spent || 0).toFixed(2) %>
@@ -107,6 +109,9 @@
 											<% } %>
 										</td>
 										<td>
+											<a href="/admin/orders?customer_id=<%= customer.id %>" class="btn btn-xs btn-info" title="<%= typeof t !== 'undefined' ? t('ecommerce.customers.viewOrders') : 'View orders' %>">
+												<i class="fa fa-shopping-cart"></i>
+											</a>
 											<a href="/admin/customers/<%= customer.id %>" class="btn btn-xs btn-primary" title="<%= typeof t !== 'undefined' ? t('common.view') : 'View' %>">
 												<i class="fa fa-eye"></i>
 											</a>

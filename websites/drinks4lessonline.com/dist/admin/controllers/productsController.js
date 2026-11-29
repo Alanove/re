@@ -390,7 +390,28 @@ class ProductsController {
                 productData.meta_description = req.body.meta_description || null;
             if (req.body.meta_keywords !== undefined)
                 productData.meta_keywords = req.body.meta_keywords || null;
+            if (req.body.volume_tiers !== undefined) {
+                const raw = String(req.body.volume_tiers || '').trim();
+                if (!raw) {
+                    productData.volume_tiers = null;
+                }
+                else {
+                    try {
+                        JSON.parse(raw);
+                        productData.volume_tiers = raw;
+                    }
+                    catch {
+                        res.redirect(`/admin/products/${productId}/edit?error=${encodeURIComponent('Volume tiers must be valid JSON')}`);
+                        return;
+                    }
+                }
+            }
             await productService.updateProduct(productId, productData);
+            if (req.body.country_of_origin !== undefined || req.body.fabrication_type !== undefined) {
+                const countryVal = String(req.body.country_of_origin || '').trim() || null;
+                const fabVal = String(req.body.fabrication_type || '').trim() || null;
+                await database_1.db.query('UPDATE products SET country_of_origin = ?, fabrication_type = ? WHERE id = ?', [countryVal, fabVal, productId]);
+            }
             res.redirect(`/admin/products/${productId}/edit?success=Product updated successfully`);
         }
         catch (error) {

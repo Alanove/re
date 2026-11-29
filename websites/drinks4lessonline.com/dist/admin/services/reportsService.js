@@ -52,6 +52,95 @@ class ReportsService {
             throw error;
         }
     }
+    async getDailySales(from, to) {
+        const dayKey = (value) => {
+            const date = value instanceof Date ? value : new Date(value);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        };
+        const [orderRows] = await database_1.db.query(`SELECT created_at, total_amount
+       FROM orders
+       WHERE status != 'cancelled' AND created_at >= ? AND created_at < ?`, [from, to]);
+        const [unitRows] = await database_1.db.query(`SELECT o.created_at, oi.quantity
+       FROM order_items oi
+       INNER JOIN orders o ON o.id = oi.order_id
+       WHERE o.status != 'cancelled' AND o.created_at >= ? AND o.created_at < ?`, [from, to]);
+        const ordersByDay = new Map();
+        for (const row of orderRows) {
+            const key = dayKey(row.created_at);
+            const current = ordersByDay.get(key) || { orders: 0, revenue: 0 };
+            current.orders += 1;
+            current.revenue += parseFloat(row.total_amount) || 0;
+            ordersByDay.set(key, current);
+        }
+        const unitsByDay = new Map();
+        for (const row of unitRows) {
+            const key = dayKey(row.created_at);
+            unitsByDay.set(key, (unitsByDay.get(key) || 0) + (parseInt(row.quantity, 10) || 0));
+        }
+        const days = [];
+        const cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+        const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+        while (cursor < end) {
+            const key = dayKey(cursor);
+            const sales = ordersByDay.get(key);
+            days.push({
+                date: key,
+                revenue: sales ? sales.revenue : 0,
+                orders: sales ? sales.orders : 0,
+                units: unitsByDay.get(key) || 0
+            });
+            cursor.setDate(cursor.getDate() + 1);
+        }
+        const revenue = days.reduce((sum, day) => sum + day.revenue, 0);
+        const orders = days.reduce((sum, day) => sum + day.orders, 0);
+        const units = days.reduce((sum, day) => sum + day.units, 0);
+        return {
+            days,
+            revenue,
+            orders,
+            units,
+            averageOrderValue: orders > 0 ? revenue / orders : 0
+        };
+    }
+    async getBestSellingProductsBetween(from, to, limit = 8) {
+        const cap = Math.min(Math.max(Math.floor(limit), 1), 20);
+        const [rows] = await database_1.db.query(`SELECT oi.product_id, oi.product_name,
+              SUM(oi.quantity) AS total_sold,
+              SUM(oi.total_price) AS total_revenue,
+              COUNT(DISTINCT oi.order_id) AS order_count
+       FROM order_items oi
+       INNER JOIN orders o ON oi.order_id = o.id
+       WHERE o.status != 'cancelled' AND o.created_at >= ? AND o.created_at < ?
+       GROUP BY oi.product_id, oi.product_name
+       ORDER BY total_sold DESC
+       LIMIT ?`, [from, to, cap]);
+        return rows.map((row) => ({
+            product_id: row.product_id,
+            product_name: row.product_name,
+            total_sold: parseInt(row.total_sold, 10) || 0,
+            total_revenue: parseFloat(row.total_revenue) || 0,
+            order_count: parseInt(row.order_count, 10) || 0
+        }));
+    }
+    async getTopBuyers(from, to, limit = 8) {
+        const cap = Math.min(Math.max(Math.floor(limit), 1), 20);
+        const [rows] = await database_1.db.query(`SELECT customer_email AS email,
+              COUNT(*) AS total_orders,
+              COALESCE(SUM(total_amount), 0) AS total_spent
+       FROM orders
+       WHERE status != 'cancelled'
+         AND customer_email IS NOT NULL
+         AND customer_email <> ''
+         AND created_at >= ? AND created_at < ?
+       GROUP BY customer_email
+       ORDER BY total_spent DESC
+       LIMIT ?`, [from, to, cap]);
+        return rows.map((row) => ({
+            email: String(row.email),
+            total_orders: parseInt(row.total_orders, 10) || 0,
+            total_spent: parseFloat(row.total_spent) || 0
+        }));
+    }
     async getBestSellingProducts(limit = 10, dateFrom, dateTo) {
         try {
             let dateFilter = '';

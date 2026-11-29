@@ -213,34 +213,39 @@ export class EmailService {
       const { SiteSettingsService } = await import('../../admin/services/siteSettingsService');
       const settings = await SiteSettingsService.getInstance().getAllSettings();
 
+      const siteUrl = settings.siteUrl || process.env.SITE_URL || 'https://drinks4lessonline.com';
+      const logoPath = settings.logo || '/images/logo.png';
+      const resolvedLogo = logoPath.startsWith('http') ? logoPath : `${siteUrl.replace(/\/$/, '')}${logoPath.startsWith('/') ? logoPath : '/' + logoPath}`;
       const defaults = {
         siteTitle: 'Drinks4Less',
-        logoUrl: 'https://via.placeholder.com/200x50?text=Logo',
-        siteUrl: process.env.SITE_URL || 'http://localhost:3000',
+        logoUrl: resolvedLogo,
+        siteUrl,
         currentYear: new Date().getFullYear(),
-        primaryColor: '#008e77',
-        secondaryColor: '#F5F5F5',
-        darkColor: '#012a2c',
-        textColor: '#6C757D',
+        primaryColor: '#FFED00',
+        secondaryColor: '#272727',
+        darkColor: '#1A1A1A',
+        textColor: '#3C3C3C',
         lightColor: '#FFFFFF'
       };
 
       return {
         ...defaults,
         ...settings,
-        // Ensure critical fallback if settings has nulls
+        logoUrl: resolvedLogo,
         siteTitle: settings.siteTitle || defaults.siteTitle,
-        siteUrl: settings.siteUrl || defaults.siteUrl
+        siteUrl
       };
     } catch (error) {
       console.error('Error fetching branding settings:', error);
       return {
         siteTitle: 'Drinks4Less',
+        logoUrl: 'https://drinks4lessonline.com/images/logo.png',
+        siteUrl: process.env.SITE_URL || 'https://drinks4lessonline.com',
         currentYear: new Date().getFullYear(),
-        primaryColor: '#008e77',
-        secondaryColor: '#F5F5F5',
-        darkColor: '#012a2c',
-        textColor: '#6C757D',
+        primaryColor: '#FFED00',
+        secondaryColor: '#272727',
+        darkColor: '#1A1A1A',
+        textColor: '#3C3C3C',
         lightColor: '#FFFFFF'
       };
     }
@@ -276,11 +281,11 @@ export class EmailService {
       }));
       const itemsTableHtml = items.length
         ? items.map(item =>
-            `<tr><td><div style="font-weight: bold;">${this.escapeHtml(item.name)}</div></td><td style="text-align: center;">${item.quantity}</td><td style="text-align: right;">$${item.price}</td><td style="text-align: right;">$${item.total}</td></tr>`
+            `<tr><td><div style="font-weight: bold;">${this.escapeHtml(item.name)}</div></td><td style="text-align: center;">${item.quantity}</td><td style="text-align: right;">${item.price}$</td><td style="text-align: right;">${item.total}$</td></tr>`
           ).join('')
         : '<tr><td colspan="4" style="text-align: center; color: #666;">No items</td></tr>';
       const itemsList = items.length
-        ? items.map(item => `${item.name} x${item.quantity} - $${item.price}`).join('<br>')
+        ? items.map(item => `${item.name} x${item.quantity} - ${item.price}$`).join('<br>')
         : 'No items';
 
       const template = await this.loadTemplate('admin-new-order', {
@@ -325,12 +330,13 @@ export class EmailService {
       discount: number;
       total: number;
       shippingAddress: any;
+      shippingMethod?: string;
+      whishInstructions?: string;
     }
   ): Promise<boolean> {
     try {
       const branding = await this.getBrandingSettings();
 
-      // Coerce to number (DB may return DECIMAL as string)
       const n = (v: unknown) => Number(v) || 0;
       const template = await this.loadTemplate('order-confirmation', {
         ...branding,
@@ -344,21 +350,28 @@ export class EmailService {
         })),
         rawItems: orderData.items,
         itemsList: orderData.items.map(item =>
-          `${item.name} x${item.quantity} - $${n(item.price).toFixed(2)}`
+          `${item.name} x${item.quantity} - ${n(item.price).toFixed(2)}$`
         ).join('<br>'),
         subtotal: n(orderData.subtotal).toFixed(2),
         tax: n(orderData.tax).toFixed(2),
         shipping: n(orderData.shipping).toFixed(2),
+        shippingMethod: orderData.shippingMethod || '',
         discount: n(orderData.discount) > 0 ? n(orderData.discount).toFixed(2) : null,
         hasDiscount: n(orderData.discount) > 0,
         total: n(orderData.total).toFixed(2),
         shippingAddress: this.formatAddress(orderData.shippingAddress)
       });
 
+      const whishBanner = orderData.whishInstructions
+        ? `<div style="max-width:600px;margin:16px auto;padding:16px 20px;background:#1A1A1A;color:#FFFFFF;border-left:4px solid #FFED00;font-family:Helvetica,Arial,sans-serif;">
+             <p style="margin:0;font-size:15px;line-height:1.5;"><strong>${this.escapeHtml(orderData.whishInstructions)}</strong></p>
+           </div>`
+        : '';
+
       return await this.sendEmail({
         to: customerEmail,
         subject: template.subject,
-        html: template.html,
+        html: `${whishBanner}${template.html}`,
         ...(template.text ? { text: template.text } : {})
       });
     } catch (error) {
@@ -367,7 +380,7 @@ export class EmailService {
       return this.sendEmail({
         to: customerEmail,
         subject: `Order Confirmation - ${orderNumber}`,
-        html: `<h2>Order ${orderNumber} Confirmed</h2><p>Total: $${total.toFixed(2)}</p>`
+        html: `<h2>Order ${orderNumber} Confirmed</h2>${orderData.whishInstructions ? `<p><strong>${this.escapeHtml(orderData.whishInstructions)}</strong></p>` : ''}<p>Total: ${total.toFixed(2)}$</p>`
       });
     }
   }
@@ -390,10 +403,19 @@ export class EmailService {
         trackingNumber: trackingNumber || 'N/A'
       });
 
+      const branding = await this.getBrandingSettings();
+      const reviewLink = String(status || '').toLowerCase() === 'completed'
+        ? `<div style="text-align:center;margin:24px 0;">
+             <a href="${branding.siteUrl || ''}/customer/orders/${encodeURIComponent(orderNumber)}#review"
+                style="display:inline-block;background:#FFED00;color:#111111;font-weight:bold;text-decoration:none;padding:12px 28px;border-radius:25px;font-family:Helvetica,Arial,sans-serif;">
+               Rate Your Order
+             </a>
+           </div>`
+        : '';
       return await this.sendEmail({
         to: customerEmail,
         subject: template.subject,
-        html: template.html,
+        html: `${template.html}${reviewLink}`,
         ...(template.text ? { text: template.text } : {})
       });
     } catch (error) {
@@ -435,10 +457,10 @@ export class EmailService {
         siteUrl: settings.siteUrl,
         currentYear: new Date().getFullYear(),
         // Brand colors
-        primaryColor: '#008e77',
-        secondaryColor: '#F5F5F5',
-        darkColor: '#012a2c',
-        textColor: '#6C757D',
+        primaryColor: '#FFED00',
+        secondaryColor: '#272727',
+        darkColor: '#1A1A1A',
+        textColor: '#3C3C3C',
         lightColor: '#FFFFFF'
       });
 

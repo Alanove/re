@@ -1,0 +1,49 @@
+<%
+  const activeFilters = (typeof filters !== 'undefined' && filters) ? filters : {};
+  let catalogFilterCount = 0;
+  if (activeFilters.in_stock === '0') catalogFilterCount += 1;
+  if (activeFilters.country) catalogFilterCount += 1;
+  if (activeFilters.fabrication) catalogFilterCount += 1;
+  if (activeFilters.featured === 'true') catalogFilterCount += 1;
+  const clearHref = (typeof currentCategory !== 'undefined' && currentCategory)
+    ? '/shop/category/' + currentCategory
+    : '/our-categories';
+%>
+<div class="bg-light p-4 mb-30">
+    <p class="mb-2"><%= catalogFilterCount %> selected</p>
+    <div class="custom-control custom-checkbox mb-3">
+        <input type="checkbox" class="custom-control-input" id="instock-<%= side %>" <%= activeFilters.in_stock !== '0' ? 'checked' : '' %> onchange="setCatalogFilter('in_stock', this.checked ? '1' : '0')">
+        <label class="custom-control-label" for="instock-<%= side %>">In stock</label>
+    </div>
+    <% if (typeof countryOptions !== 'undefined' && countryOptions && countryOptions.length) { %>
+        <label for="country-<%= side %>">Country</label>
+        <select class="form-control mb-3" id="country-<%= side %>" onchange="setCatalogFilter('country', this.value)">
+            <option value="">All</option>
+            <% countryOptions.forEach(function (name) { %>
+                <option value="<%= name %>" <%= activeFilters.country === name ? 'selected' : '' %>><%= name %></option>
+            <% }); %>
+        </select>
+    <% } %>
+    <% if (typeof fabricationOptions !== 'undefined' && fabricationOptions && fabricationOptions.length) { %>
+        <label for="fabrication-<%= side %>">Fabrication</label>
+        <select class="form-control mb-3" id="fabrication-<%= side %>" onchange="setCatalogFilter('fabrication', this.value)">
+            <option value="">All</option>
+            <% fabricationOptions.forEach(function (name) { %>
+                <option value="<%= name %>" <%= activeFilters.fabrication === name ? 'selected' : '' %>><%= name %></option>
+            <% }); %>
+        </select>
+    <% } %>
+    <button type="button" class="btn btn-sm btn-primary mr-2" onclick="setCatalogFilter('in_stock', document.getElementById('instock-<%= side %>').checked ? '1' : '0')">Show results</button>
+    <a href="<%= clearHref %>">Clear all</a>
+</div>
+<% if (side === 'desktop') { %>
+<script>
+function setCatalogFilter(key, value) {
+    var params = new URLSearchParams(window.location.search);
+    if (value) params.set(key, value);
+    else params.delete(key);
+    params.delete('page');
+    window.location.search = params.toString();
+}
+</script>
+<% } %>

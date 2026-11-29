@@ -39,6 +39,10 @@ router.post('/login', AdminController.loginPost);
 
 // Dashboard - accessible by all admin roles except Member
 router.get('/dashboard', AdminController.requireAuth, requireAdminAccess(), DashboardController.dashboardEcommerce);
+router.post('/dashboard/brains-sync', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), DashboardController.runBrainsSync);
+router.post('/dashboard/brains-schedule', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), DashboardController.saveBrainsSchedule);
+router.get('/dashboard/brains-sync/log', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), DashboardController.downloadBrainsLog);
+router.get('/dashboard/logs', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), DashboardController.dashboardLogs);
 router.get('/dashboard/cms', AdminController.requireAuth, requireAdminAccess(), DashboardController.dashboardCms);
 router.get('/dashboard/cms/data', AdminController.requireAuth, requireAdminAccess(), DashboardController.dashboardData);
 
@@ -89,20 +93,23 @@ router.delete('/pages/:key/photos/:photoId', AdminController.requireAuth, requir
 router.post('/pages/:key/photos/reorder', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), PagesController.reorderPagePhotos);
 router.post('/pages/:key/upload-file', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ...PagesController.uploadPageFile);
 
-// Slider management - Super Admin, Admin, Content Manager
-router.get('/slider', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.slider);
-router.get('/slider/create', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.createSlide);
-router.post('/slider/create', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.handleSliderUpload, SliderController.createSlidePost);
-router.get('/slider/:id/edit', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.editSlide);
-router.post('/slider/:id/edit', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.handleSliderUpload, SliderController.editSlidePost);
-router.delete('/slider/:id', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.deleteSlide);
-router.get('/slider/:id/move-up', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.moveSlideUp);
-router.get('/slider/:id/move-down', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.moveSlideDown);
-router.get('/slider/:id/toggle-active', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.toggleSlideActive);
-router.post('/api/slider/upload-image', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), SliderController.uploadImage);
-
-router.get('/homepage', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), HomepageController.index);
-router.post('/homepage', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), HomepageController.handleBannerUpload, HomepageController.update);
+// Home page slider lives at /admin/homepage. Older /admin/slider links redirect here.
+const homepageRoles = requireRole(['Super Admin', 'Admin', 'Content Manager']);
+router.get('/homepage', AdminController.requireAuth, homepageRoles, SliderController.slider);
+router.get('/homepage/create', AdminController.requireAuth, homepageRoles, SliderController.createSlide);
+router.post('/homepage/create', AdminController.requireAuth, homepageRoles, SliderController.handleSliderUpload, SliderController.createSlidePost);
+router.get('/homepage/:id/edit', AdminController.requireAuth, homepageRoles, SliderController.editSlide);
+router.post('/homepage/:id/edit', AdminController.requireAuth, homepageRoles, SliderController.handleSliderUpload, SliderController.editSlidePost);
+router.delete('/homepage/:id', AdminController.requireAuth, homepageRoles, SliderController.deleteSlide);
+router.get('/homepage/:id/move-up', AdminController.requireAuth, homepageRoles, SliderController.moveSlideUp);
+router.get('/homepage/:id/move-down', AdminController.requireAuth, homepageRoles, SliderController.moveSlideDown);
+router.get('/homepage/:id/toggle-active', AdminController.requireAuth, homepageRoles, SliderController.toggleSlideActive);
+router.post('/homepage', AdminController.requireAuth, homepageRoles, HomepageController.handleBannerUpload, HomepageController.update);
+router.post('/api/slider/upload-image', AdminController.requireAuth, homepageRoles, SliderController.uploadImage);
+router.use('/slider', (req, res) => {
+  const tail = req.url && req.url !== '/' ? req.url : '';
+  res.redirect(302, '/admin/homepage' + tail);
+});
 
 // Projects management - Super Admin, Admin, Content Manager
 router.get('/projects', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ProjectsController.projects);
@@ -257,6 +264,11 @@ router.put('/ecommerce-settings/payment-methods/:id', AdminController.requireAut
 // Reports & Analytics - Super Admin, Admin
 router.get('/reports', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ReportsController.index);
 router.get('/reports/low-stock', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ReportsController.lowStock);
+
+// Reviews moderation - Super Admin, Admin
+router.post('/reviews/:id/approve', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ReviewsController.approve);
+router.post('/reviews/:id/reject', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ReviewsController.reject);
+router.post('/reviews/:id/delete', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ReviewsController.remove);
 
 // Language change route (no auth required - can change language on login page)
 router.post('/change-language', (req: any, res: any) => {

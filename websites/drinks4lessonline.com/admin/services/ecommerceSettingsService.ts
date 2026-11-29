@@ -21,6 +21,10 @@ export interface EcommerceSettings {
   store_address?: string;
   currency?: string;
   currency_symbol?: string;
+  gift_wrap_fee?: number;
+  gift_wrap_enabled?: boolean;
+  admin_order_emails?: string;
+  whish_instructions?: string;
   tax_enabled?: boolean;
   tax_rate?: number;
   default_shipping_zone?: number | null;
@@ -93,7 +97,7 @@ export class EcommerceSettingsService {
         if (value === 'undefined') return; // Skip undefined values
 
         // Convert numbers
-        if (key === 'tax_rate' && value !== null) {
+        if ((key === 'tax_rate' || key === 'gift_wrap_fee') && value !== null && value !== '') {
           value = parseFloat(value);
         }
         if (key === 'default_shipping_zone' && value !== null && value !== '') {

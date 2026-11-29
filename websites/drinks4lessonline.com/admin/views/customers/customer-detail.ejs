@@ -52,7 +52,7 @@
 								</div>
 								<div class="mb-3">
 									<strong>Total Orders:</strong><br>
-									<span class="fw-bold"><%= customer.total_orders || 0 %></span>
+									<a class="fw-bold" href="/admin/orders?customer_id=<%= customer.id %>"><%= customer.total_orders || 0 %></a>
 								</div>
 								<div class="mb-3">
 									<strong>Total Spent:</strong><br>
@@ -74,8 +74,11 @@
 					<!-- Orders -->
 					<div class="col-md-8">
 						<div class="card mb-3">
-							<div class="card-header">
+							<div class="card-header d-flex justify-content-between align-items-center">
 								<h5 class="mb-0">Order History</h5>
+								<a href="/admin/orders?customer_id=<%= customer.id %>" class="btn btn-xs btn-primary">
+									<i class="fa fa-shopping-cart me-1"></i><%= typeof t !== 'undefined' ? t('ecommerce.customers.viewOrders') : 'View orders' %>
+								</a>
 							</div>
 							<div class="card-body">
 								<% if (orders && orders.length > 0) { %>

@@ -17,6 +17,10 @@ export interface EcommerceSettings {
     store_address?: string;
     currency?: string;
     currency_symbol?: string;
+    gift_wrap_fee?: number;
+    gift_wrap_enabled?: boolean;
+    admin_order_emails?: string;
+    whish_instructions?: string;
     tax_enabled?: boolean;
     tax_rate?: number;
     default_shipping_zone?: number | null;

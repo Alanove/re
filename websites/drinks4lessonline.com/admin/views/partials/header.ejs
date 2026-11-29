@@ -2,9 +2,15 @@
 <div id="header" class="app-header">
 	<!-- BEGIN navbar-header -->
 	<div class="navbar-header">
-		<a href="/admin/dashboard" class="navbar-brand">
-			<b class="me-3px"><%- typeof siteTitle !== 'undefined' && siteTitle ? siteTitle + ' <span class="text-muted fs-12px fw-normal">Admin Panel</span>' : 'Admin Panel' %></b>
-		</a>
+		<div class="admin-header-brand-group">
+			<a href="/admin/dashboard" class="navbar-brand">
+				<b class="me-3px"><%- typeof siteTitle !== 'undefined' && siteTitle ? siteTitle + ' <span class="text-muted fs-12px fw-normal">Admin Panel</span>' : 'Admin Panel' %></b>
+			</a>
+			<a href="/" class="admin-open-website" target="_blank" rel="noopener noreferrer" title="<%= typeof t !== 'undefined' ? t('common.openWebsite') : 'Open website' %>" aria-label="<%= typeof t !== 'undefined' ? t('common.openWebsite') : 'Open website' %>">
+				<span class="admin-open-website__label"><%= typeof t !== 'undefined' ? t('common.openWebsite') : 'Open website' %></span>
+				<i class="fa fa-external-link-alt" aria-hidden="true"></i>
+			</a>
+		</div>
 		<button type="button" class="navbar-mobile-toggler" data-toggle="app-sidebar-mobile">
 			<span class="icon-bar"></span>
 			<span class="icon-bar"></span>

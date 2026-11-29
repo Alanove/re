@@ -1,6 +1,25 @@
-<!-- Dashboard switcher -->
-<div class="mb-4">
-	<ul class="nav nav-pills nav-pills-lg">
+<%
+  const money = function (amount) {
+    const value = Number(amount);
+    return (Number.isFinite(value) ? value.toFixed(2) : '0.00') + (typeof currencySymbol !== 'undefined' ? currencySymbol : '$');
+  };
+  const hasSales = dailySales && (dailySales.orders > 0 || dailySales.units > 0);
+  const selectedRange = typeof rangeKey !== 'undefined' ? rangeKey : '30';
+  const rangeLabel = function (key, fallback) {
+    return typeof t !== 'undefined' ? t(key) : fallback;
+  };
+  const extraRanges = [
+    { key: 'this-week', label: rangeLabel('dashboard.rangeThisWeek', 'This week') },
+    { key: 'last-week', label: rangeLabel('dashboard.rangeLastWeek', 'Last week') },
+    { key: 'this-month', label: rangeLabel('dashboard.rangeThisMonth', 'This month') },
+    { key: 'last-month', label: rangeLabel('dashboard.rangeLastMonth', 'Last month') },
+    { key: 'this-year', label: rangeLabel('dashboard.rangeThisYear', 'This year') },
+    { key: 'last-year', label: rangeLabel('dashboard.rangeLastYear', 'Last year') }
+  ];
+  const activeExtra = extraRanges.find(function (item) { return item.key === selectedRange; });
+%>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+	<ul class="nav nav-pills nav-pills-lg mb-0">
 		<li class="nav-item">
 			<a class="nav-link active" href="/admin/dashboard">
 				<i class="fa fa-shopping-cart me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.ecommerce') : 'E-commerce' %>
@@ -11,110 +30,188 @@
 				<i class="fa fa-file-text me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.cms') : 'CMS Dashboard' %>
 			</a>
 		</li>
+		<% if (typeof canManageBrains !== 'undefined' && canManageBrains) { %>
+		<li class="nav-item">
+			<a class="nav-link" href="/admin/dashboard/logs">
+				<i class="fa fa-file-text me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.logs') : 'Logs' %>
+			</a>
+		</li>
+		<% } %>
 	</ul>
+	<div class="d-flex flex-wrap align-items-center gap-2">
+	<% if (typeof canManageBrains !== 'undefined' && canManageBrains) { %>
+		<form method="POST" action="/admin/dashboard/brains-schedule" class="d-flex flex-wrap align-items-center gap-2 mb-0">
+			<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+			<input type="hidden" name="range" value="<%= selectedRange %>">
+			<label class="mb-0 small">
+				<input type="checkbox" name="enabled" value="1" <%= brainsSchedule.enabled ? 'checked' : '' %>>
+				<%= typeof t !== 'undefined' ? t('dashboard.brainsEnabled') : 'Daily Brains sync' %>
+			</label>
+			<label class="mb-0 small">
+				<%= typeof t !== 'undefined' ? t('dashboard.brainsHour') : 'Beirut hour' %>
+				<select name="hour" class="form-select form-select-sm d-inline-block" style="width:auto">
+					<% for (var hour = 0; hour < 24; hour++) { %>
+						<option value="<%= hour %>" <%= brainsSchedule.hour === hour ? 'selected' : '' %>><%= String(hour).padStart(2, '0') %>:00</option>
+					<% } %>
+				</select>
+			</label>
+			<button type="submit" class="btn btn-sm btn-outline-secondary"><%= typeof t !== 'undefined' ? t('common.save') : 'Save' %></button>
+		</form>
+		<form method="POST" action="/admin/dashboard/brains-sync" class="mb-0">
+			<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+			<input type="hidden" name="range" value="<%= selectedRange %>">
+			<button type="submit" class="btn btn-sm btn-dark" <%= brainsRunning ? 'disabled' : '' %>>
+				<i class="fa fa-sync me-1"></i><%= brainsRunning ? (typeof t !== 'undefined' ? t('dashboard.brainsRunning') : 'Sync running') : (typeof t !== 'undefined' ? t('dashboard.brainsRun') : 'Sync from Brains') %>
+			</button>
+		</form>
+	<% } %>
+	<div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="<%= typeof t !== 'undefined' ? t('dashboard.range') : 'Range' %>">
+		<div class="btn-group">
+			<a class="btn btn-sm <%= selectedRange === '7' ? 'btn-primary' : 'btn-outline-primary' %>" href="/admin/dashboard?range=7"><%= rangeLabel('dashboard.range7', '7 days') %></a>
+			<a class="btn btn-sm <%= selectedRange === '30' ? 'btn-primary' : 'btn-outline-primary' %>" href="/admin/dashboard?range=30"><%= rangeLabel('dashboard.range30', '30 days') %></a>
+			<a class="btn btn-sm <%= selectedRange === '90' ? 'btn-primary' : 'btn-outline-primary' %>" href="/admin/dashboard?range=90"><%= rangeLabel('dashboard.range90', 'Last 3 months') %></a>
+		</div>
+		<div class="dropdown">
+			<button class="btn btn-sm dropdown-toggle <%= activeExtra ? 'btn-primary' : 'btn-outline-primary' %>" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+				<%= activeExtra ? activeExtra.label : rangeLabel('dashboard.moreRanges', 'More') %>
+			</button>
+			<ul class="dropdown-menu dropdown-menu-end">
+				<% extraRanges.forEach(function (item) { %>
+					<li>
+						<a class="dropdown-item <%= item.key === selectedRange ? 'active' : '' %>" href="/admin/dashboard?range=<%= item.key %>"><%= item.label %></a>
+					</li>
+				<% }); %>
+			</ul>
+		</div>
+		<% if (typeof rangeFrom !== 'undefined' && typeof rangeTo !== 'undefined') { %>
+			<span class="small text-muted text-nowrap"><%= rangeFrom %> – <%= rangeTo %></span>
+		<% } %>
+	</div>
+	</div>
 </div>
+<% if (typeof canManageBrains !== 'undefined' && canManageBrains) { %>
+	<% if (brainsNotice === 'saved') { %><div class="alert alert-success"><%= typeof t !== 'undefined' ? t('dashboard.brainsSaved') : 'Brains schedule saved' %></div><% } %>
+	<% if (brainsNotice === 'started') { %><div class="alert alert-info"><%= typeof t !== 'undefined' ? t('dashboard.brainsRunning') : 'Sync running' %></div><% } %>
+	<% if (brainsNotice === 'running') { %><div class="alert alert-warning"><%= typeof t !== 'undefined' ? t('dashboard.brainsAlready') : 'A sync is already running' %></div><% } %>
+	<% if (brainsNotice === 'invalid' || brainsNotice === 'error') { %><div class="alert alert-danger"><%= typeof t !== 'undefined' ? t('dashboard.brainsError') : 'Could not update the Brains schedule' %></div><% } %>
+	<p class="small text-muted">
+		<% if (brainsStatus && brainsStatus.finishedAt) { %>
+			<%= typeof t !== 'undefined' ? t('dashboard.brainsLastRun') : 'Last run' %>:
+			<%= new Date(brainsStatus.finishedAt).toLocaleString() %>
+			— <%= brainsStatus.ok ? (typeof t !== 'undefined' ? t('dashboard.brainsOk') : 'Finished') : (typeof t !== 'undefined' ? t('dashboard.brainsFailed') : 'Failed') %>
+			<% if (brainsStatus.message) { %>(<%= brainsStatus.message %>)<% } %>
+		<% } else { %>
+			<%= typeof t !== 'undefined' ? t('dashboard.brainsNever') : 'No Brains sync has finished in this app yet' %>
+		<% } %>
+	</p>
+<% } %>
 
-<!-- Stats row (last 30 days) -->
 <div class="row mb-4">
 	<div class="col-xl-3 col-md-6">
 		<div class="card mb-3 dashboard-stats-card">
 			<div class="card-body">
-				<div class="d-flex fw-bold">
-					<div class="flex-grow-1">
-						<div class="stats-label">Orders (30 days)</div>
-						<div class="stats-number text-dark"><%= salesReport ? salesReport.totalOrders : 0 %></div>
-					</div>
-					<div class="flex-shrink-0 ms-3">
-						<div class="stats-icon bg-primary bg-opacity-10">
-							<i class="fa fa-shopping-bag text-primary"></i>
-						</div>
-					</div>
-				</div>
+				<div class="stats-label"><%= typeof t !== 'undefined' ? t('dashboard.revenue') : 'Revenue' %></div>
+				<div class="stats-number text-success"><%= money(dailySales.revenue) %></div>
 			</div>
 		</div>
 	</div>
 	<div class="col-xl-3 col-md-6">
 		<div class="card mb-3 dashboard-stats-card">
 			<div class="card-body">
-				<div class="d-flex fw-bold">
-					<div class="flex-grow-1">
-						<div class="stats-label">Revenue (30 days)</div>
-						<div class="stats-number text-success">$<%= salesReport ? salesReport.totalRevenue.toFixed(2) : '0.00' %></div>
-					</div>
-					<div class="flex-shrink-0 ms-3">
-						<div class="stats-icon bg-success bg-opacity-10">
-							<i class="fa fa-dollar-sign text-success"></i>
-						</div>
-					</div>
-				</div>
+				<div class="stats-label"><%= typeof t !== 'undefined' ? t('dashboard.orders') : 'Orders' %></div>
+				<div class="stats-number text-dark"><%= dailySales.orders %></div>
 			</div>
 		</div>
 	</div>
 	<div class="col-xl-3 col-md-6">
 		<div class="card mb-3 dashboard-stats-card">
 			<div class="card-body">
-				<div class="d-flex fw-bold">
-					<div class="flex-grow-1">
-						<div class="stats-label">Customers</div>
-						<div class="stats-number text-info"><%= customerAnalytics ? customerAnalytics.totalCustomers : 0 %></div>
-					</div>
-					<div class="flex-shrink-0 ms-3">
-						<div class="stats-icon bg-info bg-opacity-10">
-							<i class="fa fa-users text-info"></i>
-						</div>
-					</div>
-				</div>
+				<div class="stats-label"><%= typeof t !== 'undefined' ? t('dashboard.unitsSold') : 'Units sold' %></div>
+				<div class="stats-number text-info"><%= dailySales.units %></div>
 			</div>
 		</div>
 	</div>
 	<div class="col-xl-3 col-md-6">
 		<div class="card mb-3 dashboard-stats-card">
 			<div class="card-body">
-				<div class="d-flex fw-bold">
-					<div class="flex-grow-1">
-						<div class="stats-label">Low stock items</div>
-						<div class="stats-number text-warning"><%= lowStock ? lowStock.length : 0 %></div>
-					</div>
-					<div class="flex-shrink-0 ms-3">
-						<div class="stats-icon bg-warning bg-opacity-10">
-							<i class="fa fa-exclamation-triangle text-warning"></i>
-						</div>
-					</div>
-				</div>
+				<div class="stats-label"><%= typeof t !== 'undefined' ? t('dashboard.averageOrder') : 'Average order' %></div>
+				<div class="stats-number text-dark"><%= money(dailySales.averageOrderValue) %></div>
 			</div>
 		</div>
 	</div>
 </div>
 
-<!-- Quick links -->
 <div class="row mb-4">
-	<div class="col-12">
-		<div class="d-flex flex-wrap gap-2">
-			<a href="/admin/orders" class="btn btn-primary">
-				<i class="fa fa-list me-2"></i><%= typeof t !== 'undefined' ? t('ecommerce.orders.title') : 'Orders' %>
-			</a>
-			<a href="/admin/shipments" class="btn btn-outline-primary">
-				<i class="fa fa-truck me-2"></i><%= typeof t !== 'undefined' ? t('ecommerce.shipments.title') : 'Shipments' %>
-			</a>
-			<a href="/admin/shipments" class="btn btn-outline-success">
-				<i class="fa fa-truck-loading me-2"></i><%= typeof t !== 'undefined' ? t('ecommerce.shipments.schedulePickup') : 'Create Pickup' %>
-			</a>
-			<a href="/admin/products" class="btn btn-outline-primary">
-				<i class="fa fa-box me-2"></i><%= typeof t !== 'undefined' ? t('menu.products') : 'Products' %>
-			</a>
-			<a href="/admin/customers" class="btn btn-outline-primary">
-				<i class="fa fa-users me-2"></i><%= typeof t !== 'undefined' ? t('menu.customers') : 'Customers' %>
-			</a>
-			<a href="/admin/reports" class="btn btn-outline-primary">
-				<i class="fa fa-chart-bar me-2"></i><%= typeof t !== 'undefined' ? t('menu.reports') : 'Reports' %>
-			</a>
+	<div class="col-xl-8">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.salesAndOrders') : 'Sales and orders' %></h4>
+			</div>
+			<div class="panel-body">
+				<% if (hasSales) { %>
+					<div class="dashboard-chart"><canvas id="salesOrdersChart"></canvas></div>
+				<% } else { %>
+					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('dashboard.noSales') : 'No sales in this period' %></p>
+				<% } %>
+			</div>
+		</div>
+	</div>
+	<div class="col-xl-4">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.unitsSold') : 'Units sold' %></h4>
+			</div>
+			<div class="panel-body">
+				<% if (hasSales) { %>
+					<div class="dashboard-chart"><canvas id="unitsChart"></canvas></div>
+				<% } else { %>
+					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('dashboard.noSales') : 'No sales in this period' %></p>
+				<% } %>
+			</div>
 		</div>
 	</div>
 </div>
 
-<!-- Latest Orders -->
+<div class="row mb-4">
+	<div class="col-xl-6">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.mostSold') : 'Most sold products' %></h4>
+			</div>
+			<div class="panel-body">
+				<% if (hasSales) { %>
+					<div class="dashboard-chart dashboard-chart-bar"><canvas id="productsChart"></canvas></div>
+				<% } else { %>
+					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('dashboard.noSales') : 'No sales in this period' %></p>
+				<% } %>
+			</div>
+		</div>
+	</div>
+	<div class="col-xl-6">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.topCustomers') : 'Top customers' %></h4>
+			</div>
+			<div class="panel-body">
+				<% if (hasSales) { %>
+					<div class="dashboard-chart dashboard-chart-bar"><canvas id="buyersChart"></canvas></div>
+				<% } else { %>
+					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('dashboard.noSales') : 'No sales in this period' %></p>
+				<% } %>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+	<a href="/admin/orders" class="btn btn-sm btn-primary"><i class="fa fa-list me-1"></i><%= typeof t !== 'undefined' ? t('ecommerce.orders.title') : 'Orders' %></a>
+	<a href="/admin/products" class="btn btn-sm btn-outline-primary"><i class="fa fa-box me-1"></i><%= typeof t !== 'undefined' ? t('menu.products') : 'Products' %></a>
+	<a href="/admin/customers" class="btn btn-sm btn-outline-primary"><i class="fa fa-users me-1"></i><%= typeof t !== 'undefined' ? t('menu.customers') : 'Customers' %></a>
+	<a href="/admin/reports" class="btn btn-sm btn-outline-primary"><i class="fa fa-chart-bar me-1"></i><%= typeof t !== 'undefined' ? t('menu.reports') : 'Reports' %></a>
+</div>
+
 <div class="row">
-	<div class="col-xl-12">
+	<div class="col-xl-7">
 		<div class="panel panel-inverse">
 			<div class="panel-heading">
 				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.latestOrders') : 'Latest Orders' %></h4>
@@ -125,41 +222,22 @@
 			<div class="panel-body">
 				<% if (recentOrders && recentOrders.length > 0) { %>
 					<div class="table-responsive recent-items-table">
-						<table class="table table-hover">
+						<table class="table table-sm table-hover mb-0">
 							<thead>
 								<tr>
 									<th><%= typeof t !== 'undefined' ? t('ecommerce.orders.orderNumber') : 'Order #' %></th>
 									<th><%= typeof t !== 'undefined' ? t('ecommerce.orders.customer') : 'Customer' %></th>
 									<th><%= typeof t !== 'undefined' ? t('ecommerce.orders.total') : 'Total' %></th>
 									<th><%= typeof t !== 'undefined' ? t('ecommerce.orders.status') : 'Status' %></th>
-									<th><%= typeof t !== 'undefined' ? t('ecommerce.orders.paymentStatus') : 'Payment Status' %></th>
-									<th>Date</th>
-									<th><%= typeof t !== 'undefined' ? t('common.actions') : 'Actions' %></th>
 								</tr>
 							</thead>
 							<tbody>
 								<% recentOrders.forEach(function(order) { %>
 									<tr>
-										<td>
-											<a href="/admin/orders/<%= order.id %>" class="fw-bold">#<%= order.order_number %></a>
-										</td>
-										<td>
-											<% if (order.customer_name) { %><div><%= order.customer_name %></div><% } %>
-											<% if (order.customer_email) { %><div class="text-muted small"><%= order.customer_email %></div><% } %>
-										</td>
-										<td>$<%= parseFloat(order.total_amount).toFixed(2) %></td>
-										<td>
-											<% const statusClass = { pending: 'bg-warning', processing: 'bg-info', shipped: 'bg-primary', delivered: 'bg-success', completed: 'bg-success', cancelled: 'bg-danger' }; %>
-											<span class="badge <%= statusClass[order.status] || 'bg-secondary' %>"><%= order.status %></span>
-										</td>
-										<td>
-											<% const paymentStatusClass = { pending: 'bg-warning', paid: 'bg-success', refunded: 'bg-danger', failed: 'bg-danger' }; %>
-											<span class="badge <%= paymentStatusClass[order.payment_status] || 'bg-secondary' %>"><%= order.payment_status ? order.payment_status.charAt(0).toUpperCase() + order.payment_status.slice(1) : 'N/A' %></span>
-										</td>
-										<td><small><%= new Date(order.created_at).toLocaleDateString() %></small></td>
-										<td>
-											<a href="/admin/orders/<%= order.id %>" class="btn btn-sm btn-outline-primary"><i class="fa fa-eye"></i></a>
-										</td>
+										<td><a href="/admin/orders/<%= order.id %>" class="fw-bold">#<%= order.order_number %></a></td>
+										<td><%= order.customer_email || order.customer_name || '' %></td>
+										<td><%= money(order.total_amount) %></td>
+										<td><span class="badge bg-secondary"><%= order.status %></span></td>
 									</tr>
 								<% }); %>
 							</tbody>
@@ -167,16 +245,11 @@
 					</div>
 				<% } else { %>
 					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('ecommerce.orders.noOrders') : 'No orders yet' %></p>
-					<a href="/admin/orders" class="btn btn-outline-primary mt-2"><%= typeof t !== 'undefined' ? t('ecommerce.orders.title') : 'Orders' %></a>
 				<% } %>
 			</div>
 		</div>
 	</div>
-</div>
-
-<!-- Low stock + Recent customers -->
-<div class="row">
-	<div class="col-xl-6">
+	<div class="col-xl-5">
 		<div class="panel panel-inverse">
 			<div class="panel-heading">
 				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.lowStock') : 'Low inventory' %></h4>
@@ -186,79 +259,99 @@
 			</div>
 			<div class="panel-body">
 				<% if (lowStock && lowStock.length > 0) { %>
-					<div class="table-responsive">
-						<table class="table table-sm">
-							<thead>
+					<table class="table table-sm mb-0">
+						<thead>
+							<tr>
+								<th><%= typeof t !== 'undefined' ? t('menu.products') : 'Product' %></th>
+								<th><%= typeof t !== 'undefined' ? t('dashboard.stock') : 'Stock' %></th>
+							</tr>
+						</thead>
+						<tbody>
+							<% lowStock.forEach(function(product) { %>
 								<tr>
-									<th>Product</th>
-									<th>SKU</th>
-									<th>Stock</th>
-									<th></th>
+									<td><a href="/admin/products/<%= product.id %>/edit"><%= product.name %></a></td>
+									<td><span class="badge bg-danger"><%= product.stock_quantity %></span></td>
 								</tr>
-							</thead>
-							<tbody>
-								<% lowStock.forEach(function(product) { %>
-									<tr>
-										<td>
-											<a href="/admin/products/<%= product.id %>/edit"><%= product.name %></a>
-										</td>
-										<td><%= product.sku || '–' %></td>
-										<td><span class="badge bg-danger"><%= product.stock_quantity %></span></td>
-										<td>
-											<a href="/admin/products/<%= product.id %>/edit" class="btn btn-xs btn-outline-primary"><i class="fa fa-edit"></i></a>
-										</td>
-									</tr>
-								<% }); %>
-							</tbody>
-						</table>
-					</div>
+							<% }); %>
+						</tbody>
+					</table>
 				<% } else { %>
 					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('dashboard.noLowStock') : 'No low stock products' %></p>
 				<% } %>
 			</div>
 		</div>
 	</div>
-	<div class="col-xl-6">
-		<div class="panel panel-inverse">
-			<div class="panel-heading">
-				<h4 class="panel-title"><%= typeof t !== 'undefined' ? t('dashboard.recentCustomers') : 'Recent customers' %></h4>
-				<div class="panel-heading-btn">
-					<a href="/admin/customers" class="btn btn-xs btn-outline-primary"><%= typeof t !== 'undefined' ? t('common.viewAll') : 'View all' %></a>
-				</div>
-			</div>
-			<div class="panel-body">
-				<% if (recentCustomers && recentCustomers.length > 0) { %>
-					<div class="table-responsive">
-						<table class="table table-sm">
-							<thead>
-								<tr>
-									<th>Email</th>
-									<th>Orders</th>
-									<th>Spent</th>
-									<th></th>
-								</tr>
-							</thead>
-							<tbody>
-								<% recentCustomers.forEach(function(c) { %>
-									<tr>
-										<td>
-											<a href="/admin/customers/<%= c.id %>"><%= c.email %></a>
-										</td>
-										<td><%= c.total_orders || 0 %></td>
-										<td>$<%= (c.total_spent != null) ? parseFloat(c.total_spent).toFixed(2) : '0.00' %></td>
-										<td>
-											<a href="/admin/customers/<%= c.id %>" class="btn btn-xs btn-outline-primary"><i class="fa fa-eye"></i></a>
-										</td>
-									</tr>
-								<% }); %>
-							</tbody>
-						</table>
-					</div>
-				<% } else { %>
-					<p class="text-muted mb-0"><%= typeof t !== 'undefined' ? t('dashboard.noCustomers') : 'No customers yet' %></p>
-					<a href="/admin/customers" class="btn btn-outline-primary mt-2"><%= typeof t !== 'undefined' ? t('menu.customers') : 'Customers' %></a>
-				<% } %>
-			</div>
-		</div>
-	</div>
 </div>
+
+<script type="application/json" id="dashboard-chart-data"><%- chartDataJson %></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+	var node = document.getElementById('dashboard-chart-data');
+	if (!node || typeof Chart === 'undefined') return;
+	var data = JSON.parse(node.textContent || '{}');
+	var currency = <%- JSON.stringify(typeof currencySymbol !== 'undefined' ? currencySymbol : '$') %>;
+	function moneyTip(value) {
+		var amount = Number(value);
+		return (Number.isFinite(amount) ? amount.toFixed(2) : '0.00') + currency;
+	}
+	var sales = document.getElementById('salesOrdersChart');
+	if (sales) {
+		new Chart(sales, {
+			data: {
+				labels: data.labels,
+				datasets: [
+					{ type: 'line', label: 'Revenue', data: data.revenue, yAxisID: 'y', borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.15)', fill: true, tension: 0.2 },
+					{ type: 'line', label: 'Orders', data: data.orders, yAxisID: 'y1', borderColor: '#0d6efd', backgroundColor: '#0d6efd', tension: 0.2 }
+				]
+			},
+			options: {
+				responsive: true,
+				maintainAspectRatio: false,
+				scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } },
+				plugins: { tooltip: { callbacks: { label: function (item) { return item.dataset.label + ': ' + (item.datasetIndex === 0 ? moneyTip(item.parsed.y) : item.parsed.y); } } } }
+			}
+		});
+	}
+	var units = document.getElementById('unitsChart');
+	if (units) {
+		new Chart(units, {
+			type: 'line',
+			data: { labels: data.labels, datasets: [{ label: 'Units', data: data.units, borderColor: '#0dcaf0', backgroundColor: 'rgba(13,202,240,0.15)', fill: true, tension: 0.2 }] },
+			options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+		});
+	}
+	var products = document.getElementById('productsChart');
+	if (products && data.products) {
+		new Chart(products, {
+			type: 'bar',
+			data: {
+				labels: data.products.map(function (row) { return row.name; }),
+				datasets: [{ label: 'Units', data: data.products.map(function (row) { return row.sold; }), backgroundColor: '#0d6efd' }]
+			},
+			options: {
+				indexAxis: 'y',
+				responsive: true,
+				maintainAspectRatio: false,
+				plugins: { tooltip: { callbacks: { afterLabel: function (item) { return moneyTip(data.products[item.dataIndex].revenue); } } } }
+			}
+		});
+	}
+	var buyers = document.getElementById('buyersChart');
+	if (buyers && data.buyers) {
+		new Chart(buyers, {
+			type: 'bar',
+			data: {
+				labels: data.buyers.map(function (row) { return row.email; }),
+				datasets: [{ label: 'Spent', data: data.buyers.map(function (row) { return row.spent; }), backgroundColor: '#198754' }]
+			},
+			options: {
+				indexAxis: 'y',
+				responsive: true,
+				maintainAspectRatio: false,
+				plugins: { tooltip: { callbacks: { label: function (item) { return moneyTip(item.parsed.x) + ' · ' + data.buyers[item.dataIndex].orders; } } } }
+			}
+		});
+	}
+})();
+</script>

@@ -7,12 +7,14 @@ exports.OrdersController = void 0;
 const adminMenuService_1 = require("../services/adminMenuService");
 const siteSettingsService_1 = require("../services/siteSettingsService");
 const orderManagementService_1 = require("../services/orderManagementService");
+const customerManagementService_1 = require("../services/customerManagementService");
 const orderShipmentService_1 = require("../services/orderShipmentService");
 const i18nService_1 = require("../services/i18nService");
 const shippingService_1 = __importDefault(require("../../src/services/shippingService"));
 const menuService = adminMenuService_1.AdminMenuService.getInstance();
 const siteSettingsService = siteSettingsService_1.SiteSettingsService.getInstance();
 const orderService = orderManagementService_1.OrderManagementService.getInstance();
+const customerService = customerManagementService_1.CustomerManagementService.getInstance();
 const shipmentService = orderShipmentService_1.OrderShipmentService.getInstance();
 class OrdersController {
     static async index(req, res) {
@@ -23,6 +25,8 @@ class OrdersController {
             const payment_status = req.query.payment_status;
             const payment_type = req.query.payment_type;
             const search = req.query.search;
+            const customerIdRaw = parseInt(req.query.customer_id, 10);
+            const customerId = Number.isInteger(customerIdRaw) && customerIdRaw > 0 ? customerIdRaw : undefined;
             const filters = {};
             if (status)
                 filters.status = status;
@@ -32,6 +36,14 @@ class OrdersController {
                 filters.payment_type = payment_type;
             if (search)
                 filters.search = search;
+            if (customerId)
+                filters.customer_id = customerId;
+            let customerFilter = null;
+            if (customerId) {
+                const customer = await customerService.getCustomerById(customerId);
+                if (customer)
+                    customerFilter = { id: customer.id, email: customer.email };
+            }
             const result = await orderService.getAllOrders(page, limit, filters);
             const siteTitle = await siteSettingsService.getSiteTitle();
             const t = await i18nService_1.i18nService.getTranslations(req);
@@ -51,8 +63,10 @@ class OrdersController {
                     status,
                     payment_status,
                     payment_type: req.query.payment_type || '',
-                    search
-                }
+                    search,
+                    customer_id: customerId || ''
+                },
+                customerFilter
             });
         }
         catch (error) {

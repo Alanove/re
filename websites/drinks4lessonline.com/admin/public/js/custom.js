@@ -624,7 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
 // Slider Management Functions
 document.addEventListener('DOMContentLoaded', function () {
   // Initialize slider functionality if we're on a slider page
-  if (window.location.pathname.includes('/admin/slider')) {
+  if (window.location.pathname.includes('/admin/homepage') || window.location.pathname.includes('/admin/slider')) {
     initializeSliderFunctionality();
   }
 });
@@ -645,7 +645,7 @@ function initializeSliderFunctionality() {
         if (csrfToken) {
           headers['X-CSRF-Token'] = csrfToken;
         }
-        fetch(`/admin/slider/${slideId}`, {
+        fetch(`/admin/homepage/${slideId}`, {
           method: 'DELETE',
           headers: headers
         })
@@ -668,7 +668,7 @@ function initializeSliderFunctionality() {
                           <i class="fa fa-images fa-3x mb-3"></i>
                           <h5>No slides found</h5>
                           <p>Get started by adding your first slide to the home page slider.</p>
-                          <a href="/admin/slider/create" class="btn btn-primary">
+                          <a href="/admin/homepage/create" class="btn btn-primary">
                             <i class="fa fa-plus me-1"></i> Add First Slide
                           </a>
                         </div>

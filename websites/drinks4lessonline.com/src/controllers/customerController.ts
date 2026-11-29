@@ -15,6 +15,10 @@ import { getDataFilePath } from '../constants/data-paths';
 import * as fs from 'fs';
 import { trackShipmentsJson } from '../aramex';
 import shippingService from '../services/shippingService';
+import pagesService from '../services/pagesService';
+import productService from '../services/productService';
+import { ensureStoreColumns } from '../utils/storeColumns';
+import { formatDob, lebanonPhoneDigits, parseAdultDob } from '../utils/customerFields';
 
 const shipmentService = OrderShipmentService.getInstance();
 
@@ -35,6 +39,7 @@ export class CustomerController {
         return;
       }
 
+      await ensureStoreColumns();
       const user = await usersService.getUserById(customerId);
       if (!user) {
         res.redirect('/customer/login');
@@ -70,6 +75,7 @@ export class CustomerController {
         siteTitle,
         t,
         user,
+        dobDisplay: formatDob(user.dateOfBirth),
         activePage: 'account',
         recentOrders: await orderService.getCustomerOrders(customerId, 2),
         defaultAddress
@@ -130,6 +136,12 @@ export class CustomerController {
       }
 
       const orderWithItems = await orderService.getOrderWithItems(order.id);
+      await ensureStoreColumns();
+      const [reviewRows] = await db.query<any[]>(
+        'SELECT rating, message FROM order_reviews WHERE order_id = ? LIMIT 1',
+        [order.id]
+      );
+      const orderReview = reviewRows[0] || null;
       const siteTitle = await siteSettingsService.getSiteTitle();
       const t = await i18nService.getTranslations(req);
       const shippingMethodLabel = await shippingService.getShippingMethodDisplayName(orderWithItems?.shipping_method ?? order.shipping_method);
@@ -152,7 +164,8 @@ export class CustomerController {
         t,
         activePage: 'orders',
         order: orderWithItems,
-        shippingMethodLabel
+        shippingMethodLabel,
+        orderReview
       });
     } catch (error) {
       console.error('Error rendering order detail page:', error);
@@ -351,7 +364,7 @@ export class CustomerController {
    */
   public static async register(req: Request, res: Response): Promise<void> {
     try {
-      const { email, password, confirmPassword, name, phone, cf_turnstile_response, orderNumber: orderNumberFromBody } = req.body;
+      const { email, password, confirmPassword, name, phone, dateOfBirth, cf_turnstile_response, orderNumber: orderNumberFromBody, returnTo } = req.body;
 
       if (envConfig.turnstileSecretKey && !cf_turnstile_response) {
         res.status(400).json({ error: 'Please complete the security verification' });
@@ -372,8 +385,14 @@ export class CustomerController {
         res.status(400).json({ error: 'Name is required' });
         return;
       }
-      if (!trimmedPhone) {
-        res.status(400).json({ error: 'Phone is required' });
+      const localPhone = lebanonPhoneDigits(trimmedPhone);
+      if (!localPhone) {
+        res.status(400).json({ error: 'Enter an 8-digit Lebanon phone number' });
+        return;
+      }
+      const dob = parseAdultDob(typeof dateOfBirth === 'string' ? dateOfBirth : '');
+      if (!dob) {
+        res.status(400).json({ error: 'Enter a date of birth in dd/mm/yyyy. You must be 18 or older.' });
         return;
       }
 
@@ -401,11 +420,22 @@ export class CustomerController {
 
       // Set password if provided
       if (password) {
-        await usersService.updateUser(insertId, { password } as any);
+        await usersService.updateUserPassword(insertId, password);
       }
 
       // Save phone only (username stays email for uniqueness; app shows username as display name)
-      await usersService.updateUser(insertId, { phone: trimmedPhone } as any);
+      await usersService.updateUser(insertId, { phone: localPhone, dateOfBirth: dob } as any);
+      try {
+        const siteData = pagesService.getSiteData();
+        const adminEmail = emailService.resolveNotificationEmail(siteData.email);
+        await emailService.sendEmail({
+          to: adminEmail,
+          subject: `New customer: ${trimmedName}`,
+          html: `<p>${trimmedName} (${email}) registered. Phone ${localPhone}.</p>`
+        });
+      } catch (mailError) {
+        console.error('Registration notice failed:', mailError);
+      }
 
       // Get created user
       const user = await usersService.getUserById(insertId);
@@ -453,7 +483,12 @@ export class CustomerController {
           await db.query('DELETE FROM wishlists WHERE session_id = ? AND customer_id IS NULL', [sessionId]);
         }
 
-        res.json({ success: true, user });
+        const next = typeof returnTo === 'string' && returnTo.startsWith('/checkout') ? returnTo : '';
+        res.json({
+          success: true,
+          user,
+          redirectTo: next ? `${next}${next.includes('?') ? '&' : '?'}registered=1` : '/customer/account'
+        });
       } else {
         res.status(500).json({ error: 'Failed to create user' });
       }
@@ -781,8 +816,38 @@ export class CustomerController {
         return;
       }
 
-      const { name, email, phone } = req.body;
-      await usersService.updateUser(customerId, { name, email, phone } as any);
+      const { name, email, phone, dateOfBirth, newsletter, password, confirmPassword } = req.body;
+      const localPhone = lebanonPhoneDigits(typeof phone === 'string' ? phone : '');
+      if (!localPhone) {
+        res.status(400).json({ error: 'Enter an 8-digit Lebanon phone number' });
+        return;
+      }
+      const dob = parseAdultDob(typeof dateOfBirth === 'string' ? dateOfBirth : '');
+      if (!dob) {
+        res.status(400).json({ error: 'Enter a date of birth in dd/mm/yyyy. You must be 18 or older.' });
+        return;
+      }
+      const nextPassword = typeof password === 'string' ? password : '';
+      if (nextPassword) {
+        if (nextPassword !== confirmPassword) {
+          res.status(400).json({ error: 'Passwords do not match' });
+          return;
+        }
+        if (nextPassword.length < 6) {
+          res.status(400).json({ error: 'Password must be at least 6 characters' });
+          return;
+        }
+      }
+      await usersService.updateUser(customerId, {
+        name,
+        email,
+        phone: localPhone,
+        dateOfBirth: dob,
+        newsletterOptIn: newsletter === '1' || newsletter === 'on' || newsletter === true ? 1 : 0
+      } as any);
+      if (nextPassword) {
+        await usersService.updateUserPassword(customerId, nextPassword);
+      }
 
       res.json({ success: true });
     } catch (error) {
@@ -1206,6 +1271,73 @@ export class CustomerController {
     } catch (error) {
       console.error('Error deleting old session wishlists:', error);
       return 0;
+    }
+  }
+
+  public static async orderAgain(req: Request, res: Response): Promise<void> {
+    try {
+      const customerId = (req.session as any).user?.id;
+      if (!customerId) {
+        res.redirect('/customer/login');
+        return;
+      }
+      const order = await orderService.getOrderByNumber(req.params.orderNumber);
+      if (!order || order.customer_id !== customerId) {
+        res.status(404).render('404');
+        return;
+      }
+      const orderWithItems = await orderService.getOrderWithItems(order.id);
+      const cart = await cartService.getOrCreateCustomerCart(customerId);
+      const skipped: string[] = [];
+      for (const item of orderWithItems?.items || []) {
+        try {
+          const price = await productService.getProductPrice(item.product_id, item.variant_id || undefined);
+          await cartService.addItemToCart(cart.id, item.product_id, item.variant_id || null, item.quantity, price);
+        } catch {
+          skipped.push(item.product_name || String(item.product_id));
+        }
+      }
+      const query = skipped.length ? `?skipped=${encodeURIComponent(skipped.join(', '))}` : '';
+      res.redirect(`/cart${query}`);
+    } catch (error) {
+      console.error('Error reordering:', error);
+      res.status(500).send('Could not copy this order into the cart');
+    }
+  }
+
+  public static async submitOrderReview(req: Request, res: Response): Promise<void> {
+    try {
+      const customerId = (req.session as any).user?.id;
+      if (!customerId) {
+        res.status(401).json({ error: 'Not authenticated' });
+        return;
+      }
+      const order = await orderService.getOrderByNumber(req.params.orderNumber);
+      if (!order || order.customer_id !== customerId) {
+        res.status(404).json({ error: 'Order not found' });
+        return;
+      }
+      if (String(order.status || '').toLowerCase() !== 'completed') {
+        res.status(400).json({ error: 'You can review a completed order' });
+        return;
+      }
+      const rating = Number(req.body.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        res.status(400).json({ error: 'Choose a star rating' });
+        return;
+      }
+      const message = String(req.body.message || '').trim().slice(0, 2000);
+      await ensureStoreColumns();
+      await db.query(
+        `INSERT INTO order_reviews (order_id, customer_id, rating, message)
+         VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE rating = VALUES(rating), message = VALUES(message)`,
+        [order.id, customerId, rating, message || null]
+      );
+      res.json({ success: true, message: 'Thank you. Your review was saved.' });
+    } catch (error) {
+      console.error('Error saving order review:', error);
+      res.status(500).json({ error: 'Could not save the review' });
     }
   }
 }

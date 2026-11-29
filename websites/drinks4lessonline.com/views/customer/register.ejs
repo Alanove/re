@@ -38,6 +38,7 @@
                                 <div id="registerError" class="alert alert-danger d-none" role="alert"></div>
                                 <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                                 <% if (typeof orderNumber !== 'undefined' && orderNumber) { %><input type="hidden" name="orderNumber" value="<%= orderNumber %>"><% } %>
+                                <% if (typeof returnTo !== 'undefined' && returnTo) { %><input type="hidden" name="returnTo" value="<%= returnTo %>"><% } %>
                                 <div class="form-group">
                                     <label>Email</label>
                                     <input class="form-control" type="email" name="email" required>
@@ -56,7 +57,12 @@
                                 </div>
                                 <div class="form-group">
                                     <label>Phone</label>
-                                    <input class="form-control" type="text" name="phone" required>
+                                    <input class="form-control" type="tel" name="phone" required inputmode="numeric" placeholder="8 digits" autocomplete="tel">
+                                </div>
+                                <div class="form-group">
+                                    <label>Date of birth</label>
+                                    <input class="form-control" type="date" id="register-dob" name="dateOfBirth" required>
+                                    <small class="text-muted">dd/mm/yyyy. You must be 18 or older.</small>
                                 </div>
                                 <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
                                 <div class="form-group turnstile-wrapper" style="min-height: 65px;">
@@ -98,6 +104,15 @@
             var r = document.getElementById('register-turnstile-error');
             if (r) r.style.display = 'block';
         };
+        (function () {
+            var dob = document.getElementById('register-dob');
+            if (!dob) return;
+            var adult = new Date();
+            adult.setFullYear(adult.getFullYear() - 18);
+            var iso = adult.toISOString().slice(0, 10);
+            dob.max = iso;
+            if (!dob.value) dob.value = iso;
+        })();
         document.getElementById('registerForm').addEventListener('submit', function (e) {
             e.preventDefault();
             const formData = new FormData(e.target);
@@ -122,8 +137,10 @@
                     confirmPassword: formData.get('confirmPassword'),
                     name: formData.get('name'),
                     phone: formData.get('phone'),
+                    dateOfBirth: formData.get('dateOfBirth'),
                     cf_turnstile_response: window.registerTurnstileToken || '',
-                    orderNumber: formData.get('orderNumber') || undefined
+                    orderNumber: formData.get('orderNumber') || undefined,
+                    returnTo: formData.get('returnTo') || undefined
                 })
             })
                 .then(response => response.json())
@@ -131,7 +148,7 @@
                     var errEl = document.getElementById('registerError');
                     if (data.success) {
                         if (errEl) { errEl.classList.add('d-none'); errEl.textContent = ''; }
-                        window.location.href = '/customer/account';
+                        window.location.href = data.redirectTo || '/customer/account';
                     } else {
                         if (errEl) {
                             var msg = data.error || 'Registration failed';

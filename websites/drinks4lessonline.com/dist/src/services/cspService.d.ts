@@ -10,6 +10,7 @@ export declare function getCspConfig(isProduction: boolean): {
         fontSrc: string[];
         connectSrc: string[];
         scriptSrcAttr: string[];
+        upgradeInsecureRequests: never[] | null;
     };
 };
 //# sourceMappingURL=cspService.d.ts.map

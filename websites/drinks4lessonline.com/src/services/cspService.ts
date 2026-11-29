@@ -161,7 +161,9 @@ export function getCspConfig(isProduction: boolean) {
         return connectSrc;
       })(),
       // Script attributes: Allow inline event handlers
-      scriptSrcAttr: ["'unsafe-inline'"]
+      scriptSrcAttr: ["'unsafe-inline'"],
+      // Disable upgrade-insecure-requests on local HTTP dev so localhost isn't upgraded to https://
+      upgradeInsecureRequests: isProduction ? [] : null
     }
   };
 }

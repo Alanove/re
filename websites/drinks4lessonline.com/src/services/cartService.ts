@@ -1,4 +1,6 @@
 import { db } from '../config/database';
+import productService from './productService';
+import { parseTiers, unitPriceAfterDiscount } from './volumeDiscountService';
 
 export interface CartItem {
   id?: number;
@@ -15,6 +17,10 @@ export interface CartItem {
   variant_name?: string;
   variant_attributes?: Record<string, string> | string | null;
   image_url?: string;
+  list_price?: number;
+  volume_tiers?: unknown;
+  unit_discount?: number;
+  discount_percent?: number;
 }
 
 export interface ShoppingCart {
@@ -137,6 +143,8 @@ export class CartService {
           ci.*,
           p.name as product_name,
           p.slug as product_slug,
+          p.volume_tiers,
+          COALESCE(pv.price, p.price) as list_price,
           pv.name as variant_name,
           pv.attributes as variant_attributes,
           (SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = TRUE LIMIT 1) as image_url
@@ -227,10 +235,45 @@ export class CartService {
         }
       }
 
+      for (const item of items) {
+        const listPrice = parseFloat(String((item as CartItem).list_price ?? item.price)) || 0;
+        item.list_price = listPrice;
+        const tiers = parseTiers((item as CartItem).volume_tiers);
+        const pricing = unitPriceAfterDiscount(listPrice, item.quantity, tiers);
+        item.unit_discount = pricing.unitDiscount;
+        item.discount_percent = pricing.discountPercent;
+      }
+
       return items;
     } catch (error) {
       console.error('Error getting cart items:', error);
       throw error;
+    }
+  }
+
+  private async repriceCartLine(
+    cartItemId: number,
+    productId: number,
+    variantId: number | null,
+    quantity: number
+  ): Promise<number> {
+    const listPrice = await productService.getProductPrice(productId, variantId ?? undefined);
+    const [rows] = await db.query<any>('SELECT volume_tiers FROM products WHERE id = ?', [productId]);
+    const tiers = parseTiers(rows.length > 0 ? rows[0].volume_tiers : null);
+    const { unitPrice } = unitPriceAfterDiscount(listPrice, quantity, tiers);
+    await db.query('UPDATE cart_items SET price = ?, updated_at = NOW() WHERE id = ?', [unitPrice, cartItemId]);
+    return unitPrice;
+  }
+
+  private async assertStock(productId: number, variantId: number | null, quantity: number): Promise<void> {
+    const sql = variantId
+      ? 'SELECT stock_quantity, track_inventory FROM product_variants WHERE id = ?'
+      : 'SELECT stock_quantity, track_inventory FROM products WHERE id = ?';
+    const [rows] = await db.query<any>(sql, [variantId || productId]);
+    if (rows.length === 0) throw new Error('Not enough stock');
+    const tracked = rows[0].track_inventory === 1 || rows[0].track_inventory === true;
+    if (tracked && Number(rows[0].stock_quantity) < quantity) {
+      throw new Error('Not enough stock');
     }
   }
 
@@ -247,15 +290,17 @@ export class CartService {
     try {
       // Check if item already exists
       const existingItem = await this.findCartItem(cartId, productId, variantId);
+      const nextQuantity = (existingItem ? existingItem.quantity : 0) + quantity;
+      await this.assertStock(productId, variantId, nextQuantity);
 
       if (existingItem) {
-        // Update quantity
         const newQuantity = existingItem.quantity + quantity;
         await db.query(
-          'UPDATE cart_items SET quantity = ?, price = ?, updated_at = NOW() WHERE id = ?',
-          [newQuantity, price, existingItem.id]
+          'UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE id = ?',
+          [newQuantity, existingItem.id]
         );
-        return { ...existingItem, quantity: newQuantity, price } as CartItem;
+        const unitPrice = await this.repriceCartLine(existingItem.id!, productId, variantId, newQuantity);
+        return { ...existingItem, quantity: newQuantity, price: unitPrice } as CartItem;
       } else {
         // Add new item
         const [result] = await db.query<any>(
@@ -273,7 +318,8 @@ export class CartService {
           throw new Error('Failed to create cart item');
         }
 
-        return rows[0] as unknown as CartItem;
+        const unitPrice = await this.repriceCartLine(itemId, productId, variantId, quantity);
+        return { ...(rows[0] as unknown as CartItem), price: unitPrice };
       }
     } catch (error) {
       console.error('Error adding item to cart:', error);
@@ -291,10 +337,18 @@ export class CartService {
         return;
       }
 
+      const [rows] = await db.query<any>(
+        'SELECT product_id, variant_id FROM cart_items WHERE id = ?',
+        [cartItemId]
+      );
+      if (rows.length === 0) return;
+      await this.assertStock(rows[0].product_id, rows[0].variant_id, quantity);
+
       await db.query(
         'UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE id = ?',
         [quantity, cartItemId]
       );
+      await this.repriceCartLine(cartItemId, rows[0].product_id, rows[0].variant_id, quantity);
     } catch (error) {
       console.error('Error updating cart item quantity:', error);
       throw error;
@@ -361,6 +415,31 @@ export class CartService {
       console.error('Error finding cart item:', error);
       return null;
     }
+  }
+
+  public async getCartDiscountBreakdown(cartId: number): Promise<{
+    totalBeforeDiscount: number;
+    volumeDiscount: number;
+    subtotal: number;
+  }> {
+    const items = await this.getCartItems(cartId);
+    let totalBeforeDiscount = 0;
+    let subtotal = 0;
+    for (const item of items) {
+      const qty = Number(item.quantity) || 0;
+      const listPrice = Number(item.list_price ?? item.price) || 0;
+      const unitPrice = Number(item.price) || 0;
+      totalBeforeDiscount += listPrice * qty;
+      subtotal += unitPrice * qty;
+    }
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    totalBeforeDiscount = round2(totalBeforeDiscount);
+    subtotal = round2(subtotal);
+    return {
+      totalBeforeDiscount,
+      volumeDiscount: round2(Math.max(0, totalBeforeDiscount - subtotal)),
+      subtotal
+    };
   }
 
   /**

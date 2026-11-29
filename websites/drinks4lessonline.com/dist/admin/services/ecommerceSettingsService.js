@@ -33,7 +33,7 @@ class EcommerceSettingsService {
                     value = null;
                 if (value === 'undefined')
                     return;
-                if (key === 'tax_rate' && value !== null) {
+                if ((key === 'tax_rate' || key === 'gift_wrap_fee') && value !== null && value !== '') {
                     value = parseFloat(value);
                 }
                 if (key === 'default_shipping_zone' && value !== null && value !== '') {

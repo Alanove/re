@@ -383,39 +383,80 @@ class ProductService {
             throw error;
         }
     }
-    async getRelatedProducts(productId, categoryId, limit = 4) {
+    async getRelatedProducts(productId, categoryId, limit = 10) {
         try {
-            const safeLimit = Math.min(20, Math.max(1, Number(limit) || 4));
+            const safeLimit = Math.min(20, Math.max(1, Number(limit) || 10));
             let rows = [];
-            const [countRows] = await database_1.db.query('SELECT COUNT(*) as total FROM products WHERE id != ?', [productId]);
-            const totalOtherProducts = Number(Array.isArray(countRows) && countRows[0] ? countRows[0].total : 0);
-            const [activeCountRows] = await database_1.db.query("SELECT COUNT(*) as total FROM products WHERE id != ? AND is_active = 1 AND status = 'published'", [productId]);
-            const activeOtherProducts = Number(Array.isArray(activeCountRows) && activeCountRows[0] ? activeCountRows[0].total : 0);
-            console.log('[getRelatedProducts] productId=%s categoryId=%s totalOther=%s activePublished=%s', productId, categoryId, totalOtherProducts, activeOtherProducts);
-            const [categoryIdRows] = await database_1.db.query('SELECT category_id FROM product_category_relations WHERE product_id = ?', [productId]);
-            const categoryIds = categoryIdRows.map(r => r.category_id);
-            if (categoryId != null)
-                categoryIds.push(categoryId);
-            const uniqueCategoryIds = [...new Set(categoryIds)].filter((id) => id != null && id > 0);
-            if (uniqueCategoryIds.length > 0) {
-                const [relatedByCategory] = await database_1.db.query(`SELECT DISTINCT p.* FROM products p
-           LEFT JOIN product_category_relations pcr ON pcr.product_id = p.id AND pcr.category_id IN (?)
-           WHERE p.id != ? AND p.is_active = TRUE AND p.status = 'published'
-           AND (p.category_id IN (?) OR pcr.category_id IS NOT NULL)
-           ORDER BY RAND()
-           LIMIT ${safeLimit}`, [uniqueCategoryIds, productId, uniqueCategoryIds]);
-                rows = Array.isArray(relatedByCategory) ? relatedByCategory : [];
-                console.log('[getRelatedProducts] by category rows=%s', rows.length);
+            const seenIds = new Set([productId]);
+            try {
+                const [selfRows] = await database_1.db.query('SELECT tags FROM products WHERE id = ?', [productId]);
+                let selfTags = [];
+                if (selfRows.length > 0 && selfRows[0].tags) {
+                    const parsed = typeof selfRows[0].tags === 'string' ? JSON.parse(selfRows[0].tags) : selfRows[0].tags;
+                    if (Array.isArray(parsed))
+                        selfTags = parsed.map((t) => String(t).trim()).filter(Boolean);
+                }
+                if (selfTags.length > 0) {
+                    const conditions = selfTags.map(() => 'JSON_CONTAINS(p.tags, ?)').join(' OR ');
+                    const params = [productId, ...selfTags.map((t) => JSON.stringify(t))];
+                    const [relatedByTag] = await database_1.db.query(`SELECT p.* FROM products p
+             WHERE p.id != ? AND p.is_active = TRUE AND p.status = 'published'
+               AND p.tags IS NOT NULL AND (${conditions})
+             ORDER BY RAND()
+             LIMIT ${safeLimit}`, params);
+                    for (const item of Array.isArray(relatedByTag) ? relatedByTag : []) {
+                        if (!seenIds.has(item.id)) {
+                            seenIds.add(item.id);
+                            rows.push(item);
+                        }
+                    }
+                }
             }
-            if (rows.length === 0) {
-                const [anyProducts] = await database_1.db.query(`SELECT * FROM products WHERE id != ? AND is_active = 1 AND status = 'published' ORDER BY RAND() LIMIT ${safeLimit}`, [productId]);
-                rows = Array.isArray(anyProducts) ? anyProducts : [];
-                console.log('[getRelatedProducts] fallback any products rows=%s', rows.length);
+            catch {
+            }
+            if (rows.length < safeLimit) {
+                const remaining = safeLimit - rows.length;
+                const [categoryIdRows] = await database_1.db.query('SELECT category_id FROM product_category_relations WHERE product_id = ?', [productId]);
+                const categoryIds = categoryIdRows.map(r => r.category_id);
+                if (categoryId != null)
+                    categoryIds.push(categoryId);
+                const uniqueCategoryIds = [...new Set(categoryIds)].filter((id) => id != null && id > 0);
+                if (uniqueCategoryIds.length > 0) {
+                    const excludeIds = Array.from(seenIds);
+                    const [relatedByCategory] = await database_1.db.query(`SELECT DISTINCT p.* FROM products p
+             LEFT JOIN product_category_relations pcr ON pcr.product_id = p.id AND pcr.category_id IN (?)
+             WHERE p.id NOT IN (?) AND p.is_active = TRUE AND p.status = 'published'
+             AND (p.category_id IN (?) OR pcr.category_id IS NOT NULL)
+             ORDER BY RAND()
+             LIMIT ${remaining}`, [uniqueCategoryIds, excludeIds, uniqueCategoryIds]);
+                    for (const item of Array.isArray(relatedByCategory) ? relatedByCategory : []) {
+                        if (!seenIds.has(item.id)) {
+                            seenIds.add(item.id);
+                            rows.push(item);
+                        }
+                    }
+                }
+            }
+            if (rows.length < safeLimit) {
+                const remaining = safeLimit - rows.length;
+                const excludeIds = Array.from(seenIds);
+                const [anyProducts] = await database_1.db.query(`SELECT * FROM products WHERE id NOT IN (?) AND is_active = 1 AND status = 'published' ORDER BY RAND() LIMIT ${remaining}`, [excludeIds]);
+                for (const item of Array.isArray(anyProducts) ? anyProducts : []) {
+                    if (!seenIds.has(item.id)) {
+                        seenIds.add(item.id);
+                        rows.push(item);
+                    }
+                }
             }
             if (rows.length > 0) {
                 const productIds = rows.map(p => p.id);
                 const [imageRows] = await database_1.db.query(`SELECT * FROM product_images WHERE product_id IN (?) ORDER BY product_id, is_primary DESC, order_index ASC`, [productIds]);
+                const [catRows] = await database_1.db.query(`SELECT pcr.product_id, pc.id, pc.name, pc.slug
+           FROM product_category_relations pcr
+           JOIN product_categories pc ON pc.id = pcr.category_id
+           WHERE pcr.product_id IN (?)`, [productIds]);
                 rows.forEach((product) => {
+                    product.categories = catRows.filter((c) => c.product_id === product.id);
                     product.images = imageRows.filter((img) => img.product_id === product.id).map((img) => {
                         const normalized = (0, productImageUrlService_1.normalizeProductImageRow)(product.id, img);
                         let imageUrl = normalized.image_url || '';
@@ -472,6 +513,40 @@ class ProductService {
             console.error('Error checking stock:', error);
             return false;
         }
+    }
+    async suggestProducts(search, limit = 8) {
+        const term = search.trim().slice(0, 80).replace(/[%_\\]/g, '');
+        if (term.length < 2)
+            return [];
+        const cap = Math.min(Math.max(Math.floor(limit), 1), 8);
+        const like = `%${term}%`;
+        const [rows] = await database_1.db.query(`SELECT p.id, p.name, p.slug, p.price, pi.image_url, pi.thumb_url
+       FROM products p
+       LEFT JOIN product_images pi ON pi.id = (
+         SELECT id FROM product_images
+         WHERE product_id = p.id
+         ORDER BY is_primary DESC, order_index ASC, id ASC
+         LIMIT 1
+       )
+       WHERE p.is_active = 1 AND p.status = 'published'
+         AND (p.name LIKE ? OR p.sku LIKE ?)
+       ORDER BY p.name ASC
+       LIMIT ?`, [like, like, cap]);
+        return rows.map((row) => {
+            const normalized = (0, productImageUrlService_1.normalizeProductImageRow)(row.id, {
+                image_url: row.image_url,
+                thumb_url: row.thumb_url
+            });
+            const imageUrl = String(normalized.image_url || '').trim().replace(/\\/g, '/');
+            const image = (0, imageThumbService_1.resolveListingThumbUrl)(imageUrl, normalized.thumb_url ?? null) || imageUrl;
+            const amount = Number(row.price);
+            return {
+                name: String(row.name || ''),
+                slug: String(row.slug || ''),
+                price: Number.isFinite(amount) ? amount.toFixed(2) : '0.00',
+                image
+            };
+        });
     }
     async getProductPrice(productId, variantId) {
         try {

@@ -115,6 +115,126 @@ export class ReportsService {
   }
 
   /**
+   * Day-by-day sales for a half-open range. Revenue is summed on orders alone
+   * so joining line items cannot multiply order totals.
+   */
+  public async getDailySales(from: Date, to: Date): Promise<{
+    days: Array<{ date: string; revenue: number; orders: number; units: number }>;
+    revenue: number;
+    orders: number;
+    units: number;
+    averageOrderValue: number;
+  }> {
+    const dayKey = (value: Date | string): string => {
+      const date = value instanceof Date ? value : new Date(value);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    };
+    const [orderRows] = await db.query<any>(
+      `SELECT created_at, total_amount
+       FROM orders
+       WHERE status != 'cancelled' AND created_at >= ? AND created_at < ?`,
+      [from, to]
+    );
+    const [unitRows] = await db.query<any>(
+      `SELECT o.created_at, oi.quantity
+       FROM order_items oi
+       INNER JOIN orders o ON o.id = oi.order_id
+       WHERE o.status != 'cancelled' AND o.created_at >= ? AND o.created_at < ?`,
+      [from, to]
+    );
+    const ordersByDay = new Map<string, { orders: number; revenue: number }>();
+    for (const row of orderRows) {
+      const key = dayKey(row.created_at);
+      const current = ordersByDay.get(key) || { orders: 0, revenue: 0 };
+      current.orders += 1;
+      current.revenue += parseFloat(row.total_amount) || 0;
+      ordersByDay.set(key, current);
+    }
+    const unitsByDay = new Map<string, number>();
+    for (const row of unitRows) {
+      const key = dayKey(row.created_at);
+      unitsByDay.set(key, (unitsByDay.get(key) || 0) + (parseInt(row.quantity, 10) || 0));
+    }
+    const days: Array<{ date: string; revenue: number; orders: number; units: number }> = [];
+    const cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+    while (cursor < end) {
+      const key = dayKey(cursor);
+      const sales = ordersByDay.get(key);
+      days.push({
+        date: key,
+        revenue: sales ? sales.revenue : 0,
+        orders: sales ? sales.orders : 0,
+        units: unitsByDay.get(key) || 0
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    const revenue = days.reduce((sum, day) => sum + day.revenue, 0);
+    const orders = days.reduce((sum, day) => sum + day.orders, 0);
+    const units = days.reduce((sum, day) => sum + day.units, 0);
+    return {
+      days,
+      revenue,
+      orders,
+      units,
+      averageOrderValue: orders > 0 ? revenue / orders : 0
+    };
+  }
+
+  /**
+   * Best sellers inside a half-open datetime range.
+   */
+  public async getBestSellingProductsBetween(from: Date, to: Date, limit: number = 8): Promise<ProductPerformance[]> {
+    const cap = Math.min(Math.max(Math.floor(limit), 1), 20);
+    const [rows] = await db.query<any>(
+      `SELECT oi.product_id, oi.product_name,
+              SUM(oi.quantity) AS total_sold,
+              SUM(oi.total_price) AS total_revenue,
+              COUNT(DISTINCT oi.order_id) AS order_count
+       FROM order_items oi
+       INNER JOIN orders o ON oi.order_id = o.id
+       WHERE o.status != 'cancelled' AND o.created_at >= ? AND o.created_at < ?
+       GROUP BY oi.product_id, oi.product_name
+       ORDER BY total_sold DESC
+       LIMIT ?`,
+      [from, to, cap]
+    );
+    return rows.map((row: any) => ({
+      product_id: row.product_id,
+      product_name: row.product_name,
+      total_sold: parseInt(row.total_sold, 10) || 0,
+      total_revenue: parseFloat(row.total_revenue) || 0,
+      order_count: parseInt(row.order_count, 10) || 0
+    }));
+  }
+
+  /**
+   * Buyers grouped by the email stored on the order, so guest checkout counts.
+   */
+  public async getTopBuyers(from: Date, to: Date, limit: number = 8): Promise<Array<{ email: string; total_orders: number; total_spent: number }>> {
+    const cap = Math.min(Math.max(Math.floor(limit), 1), 20);
+    const [rows] = await db.query<any>(
+      `SELECT customer_email AS email,
+              COUNT(*) AS total_orders,
+              COALESCE(SUM(total_amount), 0) AS total_spent
+       FROM orders
+       WHERE status != 'cancelled'
+         AND customer_email IS NOT NULL
+         AND customer_email <> ''
+         AND created_at >= ? AND created_at < ?
+       GROUP BY customer_email
+       ORDER BY total_spent DESC
+       LIMIT ?`,
+      [from, to, cap]
+    );
+    return rows.map((row: any) => ({
+      email: String(row.email),
+      total_orders: parseInt(row.total_orders, 10) || 0,
+      total_spent: parseFloat(row.total_spent) || 0
+    }));
+  }
+
+  /**
    * Get best selling products
    */
   public async getBestSellingProducts(

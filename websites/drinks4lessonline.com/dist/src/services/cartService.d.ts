@@ -12,6 +12,10 @@ export interface CartItem {
     variant_name?: string;
     variant_attributes?: Record<string, string> | string | null;
     image_url?: string;
+    list_price?: number;
+    volume_tiers?: unknown;
+    unit_discount?: number;
+    discount_percent?: number;
 }
 export interface ShoppingCart {
     id: number;
@@ -30,6 +34,8 @@ export declare class CartService {
     getOrCreateCustomerCart(customerId: number): Promise<ShoppingCart>;
     getCartById(cartId: number): Promise<ShoppingCart | null>;
     getCartItems(cartId: number): Promise<CartItem[]>;
+    private repriceCartLine;
+    private assertStock;
     addItemToCart(cartId: number, productId: number, variantId: number | null, quantity: number, price: number): Promise<CartItem>;
     updateCartItemQuantity(cartItemId: number, quantity: number): Promise<void>;
     removeCartItem(cartItemId: number): Promise<void>;
@@ -41,6 +47,11 @@ export declare class CartService {
         unit_price: number;
     }>): Promise<void>;
     private findCartItem;
+    getCartDiscountBreakdown(cartId: number): Promise<{
+        totalBeforeDiscount: number;
+        volumeDiscount: number;
+        subtotal: number;
+    }>;
     getCartTotals(cartId: number): Promise<{
         itemCount: number;
         subtotal: number;

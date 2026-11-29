@@ -3,6 +3,8 @@ export interface User {
     name: string;
     email?: string;
     phone?: string;
+    dateOfBirth?: string | null;
+    newsletterOptIn?: number;
     password?: string;
     salt?: string;
     status: 'Active' | 'Inactive';
@@ -12,6 +14,8 @@ export interface User {
     language?: string;
 }
 export declare class UsersService {
+    private columnsReady;
+    private ensureReady;
     private generateSalt;
     private hashPassword;
     private verifyPassword;

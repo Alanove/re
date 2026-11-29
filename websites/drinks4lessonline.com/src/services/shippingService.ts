@@ -234,8 +234,8 @@ export class ShippingService {
         }
       }
 
-      // 2. Aramex Rates (new JSON API) – ClientInfo from .env only; origin from shipper settings
-      if (countryCode) {
+      // 2. Aramex Rates – skip for Lebanon domestic (handled by Lebanon elevation zones & pickup)
+      if (countryCode && countryCode !== 'LB') {
         try {
           const destCity = (cartData.city || '').trim();
           const destinationCity = destCity || this.getDefaultCityForRate(countryCode);
@@ -625,6 +625,11 @@ export class ShippingService {
       }
 
       cost += cartData.itemCount * rate.per_item_rate;
+      const weight = Number(cartData.totalWeight) || 0;
+      const isPickup = /pickup/i.test(rate.name || '');
+      if (!isPickup && weight > 20) {
+        cost += (weight - 20) * 0.15;
+      }
 
       return Math.max(0, cost);
     } catch (error) {

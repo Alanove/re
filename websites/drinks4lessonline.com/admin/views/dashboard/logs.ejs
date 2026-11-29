@@ -1,0 +1,41 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+	<ul class="nav nav-pills nav-pills-lg mb-0">
+		<li class="nav-item">
+			<a class="nav-link" href="/admin/dashboard">
+				<i class="fa fa-shopping-cart me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.ecommerce') : 'E-commerce' %>
+			</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link" href="/admin/dashboard/cms">
+				<i class="fa fa-file-text me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.cms') : 'CMS Dashboard' %>
+			</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link active" href="/admin/dashboard/logs">
+				<i class="fa fa-file-text me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.logs') : 'Logs' %>
+			</a>
+		</li>
+	</ul>
+	<a class="btn btn-sm btn-outline-secondary" href="/admin/dashboard/brains-sync/log">
+		<i class="fa fa-download me-1"></i><%= typeof t !== 'undefined' ? t('dashboard.brainsDownload') : 'Download log' %>
+	</a>
+</div>
+<p class="small text-muted">
+	<% if (brainsStatus && brainsStatus.finishedAt) { %>
+		<%= typeof t !== 'undefined' ? t('dashboard.brainsLastRun') : 'Last run' %>:
+		<%= new Date(brainsStatus.finishedAt).toLocaleString() %>
+		— <%= brainsStatus.ok ? (typeof t !== 'undefined' ? t('dashboard.brainsOk') : 'Finished') : (typeof t !== 'undefined' ? t('dashboard.brainsFailed') : 'Failed') %>
+		<% if (brainsStatus.message) { %>(<%= brainsStatus.message %>)<% } %>
+	<% } else { %>
+		<%= typeof t !== 'undefined' ? t('dashboard.brainsNever') : 'No Brains sync has finished yet' %>
+	<% } %>
+	<% if (brainsRunning) { %>
+		<span class="ms-2"><%= typeof t !== 'undefined' ? t('dashboard.brainsRunning') : 'Sync running' %></span>
+	<% } %>
+</p>
+<p class="small text-muted mb-2"><%= typeof t !== 'undefined' ? t('dashboard.brainsLogTail') : 'Last 500 lines' %></p>
+<% if (brainsLog) { %>
+	<pre class="small bg-light border rounded p-3 mb-0" style="max-height:70vh;overflow:auto;white-space:pre-wrap"><%= brainsLog %></pre>
+<% } else { %>
+	<div class="alert alert-light border mb-0"><%= typeof t !== 'undefined' ? t('dashboard.brainsLogEmpty') : 'No Brains log yet' %></div>
+<% } %>

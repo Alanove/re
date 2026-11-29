@@ -449,6 +449,60 @@
 			</div>
 			<!-- END panel -->
 
+			<!-- BEGIN panel - Storefront Age Gate & Top Bar -->
+			<div class="panel panel-inverse" data-sortable-id="form-stuff-d4l">
+				<div class="panel-heading">
+					<h4 class="panel-title">Storefront: Age Verification, Top Bar &amp; Testimonials</h4>
+				</div>
+				<div class="panel-body">
+					<div class="row mb-15px">
+						<label class="form-label col-form-label col-md-3">Age Verification Gate</label>
+						<div class="col-md-9 pt-2">
+							<div class="form-check">
+								<input class="form-check-input" type="checkbox" id="age_gate_enabled" name="age_gate_enabled" value="true"
+									<%= settings.age_gate_enabled !== 'false' && settings.age_gate_enabled !== false ? 'checked' : '' %> />
+								<label class="form-check-label" for="age_gate_enabled">Require 18+ age verification popup on first visit</label>
+							</div>
+						</div>
+					</div>
+					<div class="row mb-15px">
+						<label class="form-label col-form-label col-md-3">Age Gate Title</label>
+						<div class="col-md-9">
+							<input type="text" class="form-control" name="age_gate_title" value="<%= settings.age_gate_title || 'AGE VERIFICATION' %>" />
+						</div>
+					</div>
+					<div class="row mb-15px">
+						<label class="form-label col-form-label col-md-3">Age Gate Copy</label>
+						<div class="col-md-9">
+							<textarea class="form-control" name="age_gate_body" rows="3"><%= settings.age_gate_body || 'This website contains information on tobacco and alcoholic products which are intended for adults. You must be at least 18 years old to enter. By entering, you verify that you meet the legal age requirements for purchasing tobacco and alcoholic products in your location.' %></textarea>
+						</div>
+					</div>
+					<div class="row mb-15px">
+						<label class="form-label col-form-label col-md-3">Age Gate Button Labels</label>
+						<div class="col-md-4">
+							<input type="text" class="form-control" name="age_gate_no_label" placeholder="Under 18 button" value="<%= settings.age_gate_no_label || 'I AM UNDER 18' %>" />
+						</div>
+						<div class="col-md-5">
+							<input type="text" class="form-control" name="age_gate_yes_label" placeholder="18+ button" value="<%= settings.age_gate_yes_label || 'I AM 18 OR OLDER' %>" />
+						</div>
+					</div>
+					<hr />
+					<div class="row mb-15px">
+						<label class="form-label col-form-label col-md-3">Top Bar Announcement</label>
+						<div class="col-md-4">
+							<input type="text" class="form-control" name="topbar_text" placeholder="DELIVERY ACROSS LEBANON" value="<%= settings.topbar_text || 'DELIVERY ACROSS LEBANON' %>" />
+						</div>
+						<div class="col-md-2">
+							<input type="text" class="form-control" name="topbar_link_label" placeholder="Details" value="<%= settings.topbar_link_label || 'Details' %>" />
+						</div>
+						<div class="col-md-3">
+							<input type="text" class="form-control" name="topbar_link_url" placeholder="/faqs#shipment" value="<%= settings.topbar_link_url || '/faqs#shipment' %>" />
+						</div>
+					</div>
+				</div>
+			</div>
+			<!-- END panel -->
+
 			<!-- BEGIN panel - Analytics -->
 			<div class="panel panel-inverse" data-sortable-id="form-stuff-analytics">
 				<!-- BEGIN panel-heading -->

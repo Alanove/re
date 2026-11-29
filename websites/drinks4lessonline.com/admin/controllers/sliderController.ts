@@ -3,11 +3,13 @@ import { AdminMenuService } from '../services/adminMenuService';
 import { SliderService } from '../services/sliderService';
 import { SiteSettingsService } from '../services/siteSettingsService';
 import { StorageService } from '../services/storageService';
+import { HomepageSettingsService } from '../services/homepageSettingsService';
 
 const menuService = AdminMenuService.getInstance();
 const sliderService = SliderService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
 const storageService = StorageService.getInstance();
+const homepageSettingsService = HomepageSettingsService.getInstance();
 
 // Get multer configurations from StorageService
 const upload = storageService.createSliderUploadConfig();
@@ -73,8 +75,8 @@ export class SliderController {
         
         // Determine redirect URL based on route
         const redirectUrl = req.params.id 
-          ? `/admin/slider/${req.params.id}/edit?error=${encodeURIComponent(errorMessage)}`
-          : '/admin/slider/create?error=' + encodeURIComponent(errorMessage);
+          ? `/admin/homepage/${req.params.id}/edit?error=${encodeURIComponent(errorMessage)}`
+          : '/admin/homepage/create?error=' + encodeURIComponent(errorMessage);
         
         res.redirect(redirectUrl);
         return;
@@ -93,6 +95,7 @@ export class SliderController {
       
       // Get site settings
       const siteTitle = await siteSettingsService.getSiteTitle();
+      const settings = await homepageSettingsService.getSettings();
       
       const t = (res.locals as any).t || ((key: string) => key);
       
@@ -101,6 +104,7 @@ export class SliderController {
         pageTitle: t('slider.pageTitle'),
         pageSubtitle: t('slider.pageSubtitle'),
         slides: slides,
+        settings,
         siteTitle: siteTitle,
         success: req.query['success'],
         error: req.query['error']
@@ -191,7 +195,7 @@ export class SliderController {
       // Validate required fields
       if (!alt || alt.trim() === '') {
         console.log('Validation failed: Alt text is required');
-        res.redirect('/admin/slider/create?error=Alt text is required');
+        res.redirect('/admin/homepage/create?error=Alt text is required');
         return;
       }
 
@@ -203,7 +207,7 @@ export class SliderController {
       
       if (!imageFile && !videoFile) {
         console.log('No files uploaded');
-        res.redirect('/admin/slider/create?error=Please upload at least an image or video');
+        res.redirect('/admin/homepage/create?error=Please upload at least an image or video');
         return;
       }
 
@@ -230,7 +234,7 @@ export class SliderController {
         
         // Validate that if buttonText is provided, link must also be provided
         if (cleanButtonText && !cleanLink) {
-          res.redirect('/admin/slider/create?error=Link URL is required when button text is provided');
+          res.redirect('/admin/homepage/create?error=Link URL is required when button text is provided');
           return;
         }
         
@@ -251,14 +255,14 @@ export class SliderController {
         );
         console.log('Slide created successfully:', newSlide);
         
-        res.redirect('/admin/slider?success=Slide added successfully');
+        res.redirect('/admin/homepage?success=Slide added successfully');
       } catch (error) {
         console.error('Error creating slide:', error);
-        res.redirect('/admin/slider/create?error=Failed to create slide');
+        res.redirect('/admin/homepage/create?error=Failed to create slide');
       }
     } catch (error) {
       console.error('Error in create slide post:', error);
-      res.redirect('/admin/slider/create?error=Internal server error');
+      res.redirect('/admin/homepage/create?error=Internal server error');
     }
   }
 
@@ -272,7 +276,7 @@ export class SliderController {
       // Get slide by ID
       const slide = await sliderService.getSlideById(id);
       if (!slide) {
-        res.redirect('/admin/slider?error=Slide not found');
+        res.redirect('/admin/homepage?error=Slide not found');
         return;
       }
       
@@ -306,14 +310,14 @@ export class SliderController {
       
       // Validate required fields
       if (!alt || alt.trim() === '') {
-        res.redirect(`/admin/slider/${id}/edit?error=Alt text is required`);
+        res.redirect(`/admin/homepage/${id}/edit?error=Alt text is required`);
         return;
       }
 
       try {
         const existingSlide = await sliderService.getSlideById(id);
         if (!existingSlide) {
-          res.redirect('/admin/slider?error=Slide not found');
+          res.redirect('/admin/homepage?error=Slide not found');
           return;
         }
 
@@ -336,7 +340,7 @@ export class SliderController {
         
         // Validate that if buttonText is provided, link must also be provided
         if (cleanButtonText && !cleanLink) {
-          res.redirect(`/admin/slider/${id}/edit?error=Link URL is required when button text is provided`);
+          res.redirect(`/admin/homepage/${id}/edit?error=Link URL is required when button text is provided`);
           return;
         }
         
@@ -403,18 +407,18 @@ export class SliderController {
         // Update slide
         const updatedSlide = await sliderService.updateSlide(id, updates);
         if (!updatedSlide) {
-          res.redirect('/admin/slider?error=Slide not found');
+          res.redirect('/admin/homepage?error=Slide not found');
           return;
         }
         
-        res.redirect('/admin/slider?success=Slide updated successfully');
+        res.redirect('/admin/homepage?success=Slide updated successfully');
       } catch (error) {
         console.error('Error updating slide:', error);
-        res.redirect(`/admin/slider/${id}/edit?error=Failed to update slide`);
+        res.redirect(`/admin/homepage/${id}/edit?error=Failed to update slide`);
       }
     } catch (error) {
       console.error('Error in edit slide post:', error);
-      res.redirect(`/admin/slider/${req.params.id}/edit?error=Internal server error`);
+      res.redirect(`/admin/homepage/${req.params.id}/edit?error=Internal server error`);
     }
   }
 
@@ -444,13 +448,13 @@ export class SliderController {
       const { id } = req.params;
       const success = await sliderService.moveSlideUp(id);
       if (success) {
-        res.redirect('/admin/slider?success=Slide moved up successfully');
+        res.redirect('/admin/homepage?success=Slide moved up successfully');
       } else {
-        res.redirect('/admin/slider?error=Cannot move slide up');
+        res.redirect('/admin/homepage?error=Cannot move slide up');
       }
     } catch (error) {
       console.error('Error moving slide up:', error);
-      res.redirect('/admin/slider?error=Failed to move slide');
+      res.redirect('/admin/homepage?error=Failed to move slide');
     }
   }
 
@@ -462,13 +466,13 @@ export class SliderController {
       const { id } = req.params;
       const success = await sliderService.moveSlideDown(id);
       if (success) {
-        res.redirect('/admin/slider?success=Slide moved down successfully');
+        res.redirect('/admin/homepage?success=Slide moved down successfully');
       } else {
-        res.redirect('/admin/slider?error=Cannot move slide down');
+        res.redirect('/admin/homepage?error=Cannot move slide down');
       }
     } catch (error) {
       console.error('Error moving slide down:', error);
-      res.redirect('/admin/slider?error=Failed to move slide');
+      res.redirect('/admin/homepage?error=Failed to move slide');
     }
   }
 
@@ -480,13 +484,13 @@ export class SliderController {
       const { id } = req.params;
       const success = await sliderService.toggleSlideActive(id);
       if (success) {
-        res.redirect('/admin/slider?success=Slide status updated successfully');
+        res.redirect('/admin/homepage?success=Slide status updated successfully');
       } else {
-        res.redirect('/admin/slider?error=Slide not found');
+        res.redirect('/admin/homepage?error=Slide not found');
       }
     } catch (error) {
       console.error('Error toggling slide active:', error);
-      res.redirect('/admin/slider?error=Failed to update slide status');
+      res.redirect('/admin/homepage?error=Failed to update slide status');
     }
   }
 

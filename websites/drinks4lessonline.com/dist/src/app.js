@@ -88,6 +88,7 @@ const currentUrlProviderService_1 = require("./services/currentUrlProviderServic
 const index_1 = require("./routes/index");
 const env_config_1 = require("./config/env.config");
 const cleanupService_1 = __importDefault(require("./services/cleanupService"));
+const storeColumns_1 = require("./utils/storeColumns");
 const app = (0, express_1.default)();
 app.set('trust proxy', 2);
 const canonicalRedirectUrl = process.env.APP_URL?.trim();
@@ -134,10 +135,12 @@ function setPublicStaticHeaders(res, filePath) {
     }
 }
 app.use(express_1.default.static(path.join(projectRoot, 'public'), {
+    redirect: false,
     maxAge: STATIC_CACHE_MS,
     setHeaders: setPublicStaticHeaders,
 }));
 app.use('/admin', express_1.default.static(path.join(projectRoot, 'admin/public'), {
+    redirect: false,
     maxAge: STATIC_CACHE_MS,
     setHeaders(res, filePath) {
         res.setHeader('Cache-Control', 'public, max-age=31536000');
@@ -169,6 +172,13 @@ async function startServer() {
         await pagesService_1.default.initialize();
         console.log('✅ Database and cache initialized');
         try {
+            await (0, storeColumns_1.ensureStoreColumns)();
+            console.log('✅ Storefront columns ready');
+        }
+        catch (error) {
+            console.warn('⚠️  Warning: Could not ensure storefront columns:', error);
+        }
+        try {
             await paymentService_1.default.initializeDefaultPaymentMethods();
             console.log('✅ Payment methods initialized');
         }
@@ -197,13 +207,6 @@ async function startServer() {
         else {
             app.listen(PORT, () => {
                 console.log(`✅ Server running on port ${PORT}`);
-                if (process.env.BRAINS_SYNC_ENABLED === 'true') {
-                    const dayMs = 24 * 60 * 60 * 1000;
-                    setInterval(() => {
-                        Promise.resolve().then(() => __importStar(require('./services/brainsSyncService'))).then((mod) => mod.syncBrainsStock())
-                            .catch((error) => console.error('Brains sync failed', error));
-                    }, dayMs);
-                }
             });
         }
     }

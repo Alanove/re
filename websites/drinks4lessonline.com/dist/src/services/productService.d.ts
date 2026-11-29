@@ -1,3 +1,4 @@
+import type { VolumeTier } from './volumeDiscountService';
 export type { VariantDisplayModel } from './variantDisplayService';
 export declare function attachMultiPriceListingFieldsForProduct(product: any, variants: any[]): void;
 export interface Product {
@@ -33,6 +34,7 @@ export interface Product {
     created_at: Date;
     updated_at: Date;
     has_variants?: boolean;
+    volume_tiers?: string | VolumeTier[] | null;
 }
 export interface ProductWithDetails extends Product {
     category?: {
@@ -108,6 +110,12 @@ export declare class ProductService {
     getRelatedProducts(productId: number, categoryId: number | null, limit?: number): Promise<Product[]>;
     incrementViewCount(productId: number): Promise<void>;
     isInStock(productId: number, variantId?: number, quantity?: number): Promise<boolean>;
+    suggestProducts(search: string, limit?: number): Promise<Array<{
+        name: string;
+        slug: string;
+        price: string;
+        image: string;
+    }>>;
     getProductPrice(productId: number, variantId?: number): Promise<number>;
 }
 declare const _default: ProductService;

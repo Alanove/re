@@ -63,6 +63,8 @@ class MiddlewareService {
                 const seoData = pagesService_1.default.getSeoData(pageKey, {
                     pageUrl: `${pagesService_1.default.getSiteData().domain}${req.path}`
                 });
+                const cookieHeader = req.headers.cookie || '';
+                res.locals.analyticsAllowed = /(?:^|;\s*)d4l_cookie=accepted(?:;|$)/.test(cookieHeader);
                 res.locals.isHomePage = req.path === '/';
                 res.locals.assetVersion = env_config_1.envConfig.assetVersion;
                 res.locals.isProduction = env_config_1.envConfig.nodeEnv === 'production';
@@ -77,13 +79,26 @@ class MiddlewareService {
                 res.locals.siteData = pagesService_1.default.getSiteData();
                 try {
                     res.locals.siteSettings = await this.siteSettingsService.getAllSettings();
-                    res.locals.siteImage = res.locals.siteSettings.siteImage || '/MultiShop/img/product-1.jpg';
+                    res.locals.siteImage = res.locals.siteSettings.siteImage || '/images/logo.png';
                 }
                 catch (error) {
                     console.error('Error loading site settings:', error);
                     res.locals.siteSettings = {};
-                    res.locals.siteImage = '/MultiShop/img/product-1.jpg';
+                    res.locals.siteImage = '/images/logo.png';
                 }
+                const ss = res.locals.siteSettings || {};
+                res.locals.ageGate = {
+                    enabled: ss.age_gate_enabled !== 'false' && ss.age_gate_enabled !== false,
+                    title: ss.age_gate_title || 'AGE VERIFICATION',
+                    body: ss.age_gate_body || 'This website contains information on tobacco and alcoholic products which are intended for adults. You must be at least 18 years old to enter. By entering, you verify that you meet the legal age requirements for purchasing tobacco and alcoholic products in your location.',
+                    yesLabel: ss.age_gate_yes_label || 'I AM 18 OR OLDER',
+                    noLabel: ss.age_gate_no_label || 'I AM UNDER 18'
+                };
+                res.locals.topBar = {
+                    text: ss.topbar_text || 'DELIVERY ACROSS LEBANON',
+                    linkLabel: ss.topbar_link_label || 'Details',
+                    linkUrl: ss.topbar_link_url || '/faqs#shipment'
+                };
                 try {
                     const { EcommerceSettingsService } = await Promise.resolve().then(() => __importStar(require('../../admin/services/ecommerceSettingsService')));
                     const s = await EcommerceSettingsService.getInstance().getSettings();
@@ -185,19 +200,21 @@ class MiddlewareService {
                     const db = (await Promise.resolve().then(() => __importStar(require('../config/database')))).default;
                     const userId = req.session && req.session.user ? req.session.user.id : null;
                     const sessionId = req.sessionID;
-                    let wishlistCount = 0;
+                    let wishlistProductIds = [];
                     if (userId) {
-                        const [rows] = await db.query('SELECT COUNT(*) as count FROM wishlists WHERE customer_id = ?', [userId]);
-                        wishlistCount = rows && rows.length > 0 && rows[0].count ? rows[0].count : 0;
+                        const [rows] = await db.query('SELECT product_id FROM wishlists WHERE customer_id = ?', [userId]);
+                        wishlistProductIds = Array.isArray(rows) ? rows.map((r) => Number(r.product_id)) : [];
                     }
                     else if (sessionId) {
-                        const [rows] = await db.query('SELECT COUNT(*) as count FROM wishlists WHERE session_id = ? AND customer_id IS NULL', [sessionId]);
-                        wishlistCount = rows && rows.length > 0 && rows[0].count ? rows[0].count : 0;
+                        const [rows] = await db.query('SELECT product_id FROM wishlists WHERE session_id = ? AND customer_id IS NULL', [sessionId]);
+                        wishlistProductIds = Array.isArray(rows) ? rows.map((r) => Number(r.product_id)) : [];
                     }
-                    res.locals.wishlistCount = wishlistCount;
+                    res.locals.wishlistProductIds = wishlistProductIds;
+                    res.locals.wishlistCount = wishlistProductIds.length;
                 }
                 catch (error) {
                     console.error('Error loading wishlist count:', error);
+                    res.locals.wishlistProductIds = [];
                     res.locals.wishlistCount = 0;
                 }
                 let bodyClass = req.path === '/' ? 'home' : req.path.slice(1).replace(/\//g, '-');

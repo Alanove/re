@@ -28,5 +28,7 @@ export declare class CustomerController {
     static addToWishlist(req: Request, res: Response): Promise<void>;
     static removeFromWishlist(req: Request, res: Response): Promise<void>;
     static deleteOldSessionWishlists(daysOld?: number): Promise<number>;
+    static orderAgain(req: Request, res: Response): Promise<void>;
+    static submitOrderReview(req: Request, res: Response): Promise<void>;
 }
 //# sourceMappingURL=customerController.d.ts.map

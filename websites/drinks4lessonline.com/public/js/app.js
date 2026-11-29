@@ -1,1090 +1,513 @@
 /**
- * Modern JavaScript for Russian Orthodox Church Website
- * No Mootools dependencies - using vanilla JavaScript and jQuery
+ * Drinks4Less Storefront JavaScript
+ * Handles cart drawer, add-to-cart, wishlist toggles, quick view modal,
+ * account login/logout, newsletter AJAX, and Fancybox gallery.
  */
-
-(function() {
+(function () {
   'use strict';
 
-  // Wait for DOM to be ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  function getCsrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.getAttribute('content')) return meta.getAttribute('content');
+    var input = document.querySelector('input[name="_csrf"]');
+    return input ? input.value : '';
   }
 
-  function init() {
-    initSmoothScrolling();
-    initScrollAnimations();
-    initPageLoader();
-    initMobileMenu();
-    initBackToTop();
-    initFancybox();
-    initCustomHeaderMenu(); // Added for custom header logic
+  function escapeHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  /**
-   * Smooth Scrolling for anchor links
-   */
-  function initSmoothScrolling() {
-    // Smooth scroll for anchor links
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-      anchor.addEventListener('click', function(e) {
-        const href = this.getAttribute('href');
+  function formatMoney(val) {
+    var n = Number(val);
+    if (!Number.isFinite(n)) n = 0;
+    return n.toFixed(2) + '$';
+  }
 
-        // Action links (cart, wishlist, etc.) use href="#"; let app.js / page scripts handle them.
-        if (this.classList.contains('add-to-cart-btn') || this.classList.contains('add-to-wishlist-btn')) {
+  var toastTimer = null;
+  window.d4lToast = function (message, isError) {
+    var el = document.getElementById('d4l-toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle('is-error', !!isError);
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.hidden = true;
+    }, 3000);
+  };
+
+  window.updateCartBadge = function (count) {
+    var n = Math.max(0, parseInt(count, 10) || 0);
+    document.querySelectorAll('.d4l-cart-count, .cart-badge, #cartBadge').forEach(function (badge) {
+      badge.textContent = String(n);
+      badge.classList.remove('d-none');
+    });
+  };
+
+  window.updateWishlistBadge = function (count) {
+    var n = Math.max(0, parseInt(count, 10) || 0);
+    document.querySelectorAll('.d4l-wishlist-count, .wishlist-badge').forEach(function (badge) {
+      badge.textContent = String(n);
+      badge.classList.toggle('d-none', n <= 0);
+    });
+  };
+
+  /* —— Mini-Cart Side Drawer —— */
+  window.d4lRefreshMiniCart = function () {
+    var body = document.getElementById('d4l-minicart-body');
+    var foot = document.getElementById('d4l-minicart-foot');
+    var subVal = document.getElementById('d4l-minicart-subtotal-val');
+    if (!body) return;
+    body.innerHTML = '<p class="d4l-minicart-loading">Loading cart...</p>';
+
+    fetch('/api/cart', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.success) throw new Error('Cart fetch failed');
+        window.updateCartBadge(data.count || 0);
+        var items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) {
+          body.innerHTML =
+            '<div class="d4l-minicart-empty">' +
+            '<i class="fas fa-shopping-bag"></i>' +
+            '<p>No products in the cart.</p>' +
+            '<a class="d4l-btn-yellow" href="/our-categories">RETURN TO SHOP</a>' +
+            '</div>';
+          if (foot) foot.hidden = true;
           return;
         }
-        if (this.getAttribute('data-no-smooth-scroll') === 'true') {
-          return;
-        }
-        
-        // Skip if it's just "#"
-        if (href === '#' || href === '#!') {
-          e.preventDefault();
-          return;
+        body.innerHTML = items.map(function (item) {
+          return (
+            '<div class="d4l-minicart-item" data-item-id="' + item.id + '">' +
+            '<img src="' + escapeHtml(item.image || '/images/logo.png') + '" alt="' + escapeHtml(item.name) + '">' +
+            '<div class="d4l-minicart-info">' +
+            '<a class="d4l-minicart-name" href="/shop/product/' + encodeURIComponent(item.slug) + '">' + escapeHtml(item.name) + '</a>' +
+            '<div class="d4l-minicart-meta">' + item.quantity + ' &times; ' + formatMoney(item.price) +
+            (item.discount_percent > 0 ? ' <small style="color:#7ae582">(-' + item.discount_percent + '%)</small>' : '') +
+            '</div>' +
+            '</div>' +
+            '<button type="button" class="d4l-minicart-remove" data-minicart-remove="' + item.id + '" aria-label="Remove item">&times;</button>' +
+            '</div>'
+          );
+        }).join('');
+        if (subVal) subVal.textContent = formatMoney(data.subtotal || 0);
+        if (foot) foot.hidden = false;
+      })
+      .catch(function () {
+        body.innerHTML = '<div class="d4l-minicart-empty"><p>Unable to load cart.</p></div>';
+      });
+  };
+
+  /* —— Quick View Modal —— */
+  window.d4lOpenQuickView = function (productId) {
+    var overlay = document.getElementById('d4l-qv-overlay');
+    var content = document.getElementById('d4l-qv-content');
+    if (!overlay || !content || !productId) return;
+    overlay.hidden = false;
+    document.body.classList.add('d4l-drawer-open');
+    content.innerHTML = '<div class="d4l-qv-loading">Loading product...</div>';
+
+    fetch('/api/product/' + encodeURIComponent(productId), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.success || !data.product) throw new Error('Product not found');
+        var p = data.product;
+        var tiers = Array.isArray(data.volumeTierRows) ? data.volumeTierRows : [];
+        var img = (p.images && p.images[0] && (p.images[0].image_url || p.images[0].thumb_url)) || '/images/logo.png';
+        var canBuy = Number(p.track_inventory) !== 1 || Number(p.stock_quantity) > 0;
+        var maxQty = Number(p.track_inventory) === 1 ? Math.max(1, Number(p.stock_quantity || 1)) : 99;
+        var cats = (p.categories && p.categories.length) ? p.categories : (p.category ? [p.category] : []);
+        var catHtml = cats.map(function (c) {
+          return '<a href="/shop/category/' + encodeURIComponent(c.slug) + '">' + escapeHtml(c.name) + '</a>';
+        }).join(', ');
+
+        var tierHtml = '';
+        if (tiers.length > 0) {
+          tierHtml =
+            '<div class="d4l-bmpl-box">' +
+            '<div class="d4l-bmpl-head"><img src="/images/d4l/crown.webp" alt=""> Buy More, Pay Less</div>' +
+            '<table class="d4l-bmpl-table"><thead><tr><th>Quantity</th><th>Price</th><th>Discount</th></tr></thead><tbody>' +
+            tiers.map(function (t) {
+              return '<tr class="d4l-bmpl-row" data-qv-tier-qty="' + t.from + '" data-product-id="' + p.id + '">' +
+                '<td>' + escapeHtml(t.rangeLabel) + '</td>' +
+                '<td><strong>' + formatMoney(t.unitPrice) + '</strong></td>' +
+                '<td><span class="d4l-bmpl-badge">' + t.discountPercent + '%</span></td></tr>';
+            }).join('') +
+            '</tbody></table></div>';
         }
 
-        const target = document.querySelector(href);
-        if (target) {
-          e.preventDefault();
-          const offsetTop = target.offsetTop - 80; // Account for fixed header
-          
-          window.scrollTo({
-            top: offsetTop,
-            behavior: 'smooth'
+        var actionHtml = canBuy
+          ? '<div class="d4l-qv-actions">' +
+          '<div class="d4l-qty-stepper">' +
+          '<button type="button" data-qv-qty-minus>-</button>' +
+          '<input type="number" id="d4l-qv-qty" value="1" min="1" max="' + maxQty + '">' +
+          '<button type="button" data-qv-qty-plus>+</button>' +
+          '</div>' +
+          '<button type="button" class="d4l-btn-yellow" id="d4l-qv-add" data-product-id="' + p.id + '">ADD TO CART</button>' +
+          '</div>'
+          : '<div class="d4l-alert d4l-alert-warn">Currently out of stock.</div>';
+
+        content.innerHTML =
+          '<div class="d4l-qv-grid">' +
+          '<div class="d4l-qv-media">' +
+          (tiers.length ? '<img class="crown" src="/images/d4l/crown.webp" alt="">' : '') +
+          '<img class="d4l-qv-img" src="' + escapeHtml(img) + '" alt="' + escapeHtml(p.name) + '">' +
+          '</div>' +
+          '<div class="d4l-qv-info">' +
+          '<h2 id="d4l-qv-title"><a href="/shop/product/' + encodeURIComponent(p.slug) + '">' + escapeHtml(p.name) + '</a></h2>' +
+          '<div class="d4l-qv-price">' + formatMoney(p.price) + '</div>' +
+          (p.short_description ? '<p class="d4l-qv-desc">' + escapeHtml(p.short_description) + '</p>' : '') +
+          tierHtml +
+          actionHtml +
+          '<div class="d4l-qv-meta">' +
+          (p.sku ? '<div><strong>SKU:</strong> ' + escapeHtml(p.sku) + '</div>' : '') +
+          (catHtml ? '<div><strong>Categories:</strong> ' + catHtml + '</div>' : '') +
+          (p.brand && p.brand.name ? '<div><strong>Brand:</strong> ' + escapeHtml(p.brand.name) + '</div>' : '') +
+          (p.country_of_origin ? '<div><strong>Country:</strong> ' + escapeHtml(p.country_of_origin) + '</div>' : '') +
+          (p.fabrication_type ? '<div><strong>Fabrication:</strong> ' + escapeHtml(p.fabrication_type) + '</div>' : '') +
+          '<div style="margin-top:8px"><a class="d4l-continue" href="/shop/product/' + encodeURIComponent(p.slug) + '">VIEW FULL DETAILS</a></div>' +
+          '</div>' +
+          '</div>' +
+          '</div>';
+      })
+      .catch(function () {
+        content.innerHTML = '<div class="d4l-qv-loading">Could not load product details.</div>';
+      });
+  };
+
+  function closeQuickView() {
+    var overlay = document.getElementById('d4l-qv-overlay');
+    if (overlay && !overlay.hidden) {
+      overlay.hidden = true;
+      document.body.classList.remove('d4l-drawer-open');
+    }
+  }
+
+  function postAddToCart(productId, quantity, variantId, triggerBtn) {
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.classList.add('disabled');
+    }
+    return fetch('/api/cart/add', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'CSRF-Token': getCsrfToken()
+      },
+      body: JSON.stringify({
+        product_id: parseInt(productId, 10),
+        quantity: Math.max(1, parseInt(quantity, 10) || 1),
+        variant_id: variantId ? parseInt(variantId, 10) : undefined
+      })
+    })
+      .then(function (r) {
+        return r.json().then(function (data) {
+          if (!r.ok || !data.success) throw new Error(data.error || data.message || 'Could not add to cart');
+          return data;
+        });
+      })
+      .then(function (data) {
+        if (data.meta && typeof window.MetaPixel !== 'undefined') {
+          window.MetaPixel.trackAddToCart(data.meta);
+        }
+        if (data.cartCount !== undefined) window.updateCartBadge(data.cartCount);
+        closeQuickView();
+        if (typeof window.d4lOpenCartDrawer === 'function') {
+          window.d4lOpenCartDrawer();
+        } else {
+          window.d4lToast('Added to cart');
+        }
+        return data;
+      })
+      .catch(function (err) {
+        window.d4lToast(err.message || 'Could not add to cart', true);
+      })
+      .finally(function () {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.classList.remove('disabled');
+        }
+      });
+  }
+  window.d4lAddToCart = postAddToCart;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    // Quick View close
+    var qvClose = document.getElementById('d4l-qv-close');
+    var qvOverlay = document.getElementById('d4l-qv-overlay');
+    if (qvClose) qvClose.addEventListener('click', closeQuickView);
+    if (qvOverlay) {
+      qvOverlay.addEventListener('click', function (e) {
+        if (e.target === qvOverlay) closeQuickView();
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeQuickView();
+    });
+
+    // Global delegated clicks
+    document.addEventListener('click', function (e) {
+      var target = e.target;
+      if (!(target instanceof Element)) return;
+
+      // Mini-cart remove item
+      var mcRemove = target.closest('[data-minicart-remove]');
+      if (mcRemove) {
+        e.preventDefault();
+        var itemId = mcRemove.getAttribute('data-minicart-remove');
+        fetch('/api/cart/remove', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CSRF-Token': getCsrfToken() },
+          body: JSON.stringify({ item_id: parseInt(itemId, 10) })
+        })
+          .then(function () { window.d4lRefreshMiniCart(); })
+          .catch(function () { window.d4lToast('Failed to remove item', true); });
+        return;
+      }
+
+      // Quick View trigger
+      var qvBtn = target.closest('[data-quickview-id]');
+      if (qvBtn) {
+        e.preventDefault();
+        window.d4lOpenQuickView(qvBtn.getAttribute('data-quickview-id'));
+        return;
+      }
+
+      // Quick View qty stepper & Add to Cart & tier row click
+      if (target.closest('[data-qv-qty-minus]')) {
+        var inp = document.getElementById('d4l-qv-qty');
+        if (inp) inp.value = String(Math.max(1, (parseInt(inp.value, 10) || 1) - 1));
+        return;
+      }
+      if (target.closest('[data-qv-qty-plus]')) {
+        var inp2 = document.getElementById('d4l-qv-qty');
+        if (inp2) {
+          var max = parseInt(inp2.getAttribute('max') || '99', 10);
+          inp2.value = String(Math.min(max, (parseInt(inp2.value, 10) || 1) + 1));
+        }
+        return;
+      }
+      var qvAdd = target.closest('#d4l-qv-add');
+      if (qvAdd) {
+        var qtyInput = document.getElementById('d4l-qv-qty');
+        postAddToCart(qvAdd.getAttribute('data-product-id'), qtyInput ? qtyInput.value : 1, null, qvAdd);
+        return;
+      }
+      var qvTier = target.closest('[data-qv-tier-qty]');
+      if (qvTier) {
+        postAddToCart(qvTier.getAttribute('data-product-id'), qvTier.getAttribute('data-qv-tier-qty'), null, null);
+        return;
+      }
+
+      // Product Card inline qty stepper
+      var cardMinus = target.closest('[data-card-qty-minus]');
+      if (cardMinus) {
+        e.preventDefault();
+        var wrap = cardMinus.closest('.d4l-card-qty');
+        var qInp = wrap && wrap.querySelector('input');
+        if (qInp) qInp.value = String(Math.max(1, (parseInt(qInp.value, 10) || 1) - 1));
+        return;
+      }
+      var cardPlus = target.closest('[data-card-qty-plus]');
+      if (cardPlus) {
+        e.preventDefault();
+        var wrap2 = cardPlus.closest('.d4l-card-qty');
+        var qInp2 = wrap2 && wrap2.querySelector('input');
+        if (qInp2) {
+          var maxVal = parseInt(qInp2.getAttribute('max') || '99', 10);
+          qInp2.value = String(Math.min(maxVal, (parseInt(qInp2.value, 10) || 1) + 1));
+        }
+        return;
+      }
+
+      // Product Card Add to Cart
+      var atcBtn = target.closest('.add-to-cart-btn');
+      if (atcBtn) {
+        e.preventDefault();
+        var pid = atcBtn.getAttribute('data-product-id');
+        var hasVariants = atcBtn.getAttribute('data-has-variants') === 'true';
+        var slug = atcBtn.getAttribute('data-slug');
+        if (!pid) return;
+        if (hasVariants && slug) {
+          window.location.href = '/shop/product/' + encodeURIComponent(slug);
+          return;
+        }
+        var card = atcBtn.closest('.d4l-product-card');
+        var cardQtyInput = card && card.querySelector('.d4l-card-qty input');
+        var qty = cardQtyInput ? parseInt(cardQtyInput.value, 10) || 1 : 1;
+        postAddToCart(pid, qty, null, atcBtn);
+        return;
+      }
+
+      // Seamless Wishlist Heart Toggle (outline <-> filled yellow, no disruptive modal)
+      var wishBtn = target.closest('.add-to-wishlist-btn');
+      if (wishBtn) {
+        e.preventDefault();
+        var wpId = wishBtn.getAttribute('data-product-id');
+        if (!wpId) return;
+        var isCurrentlySaved = wishBtn.classList.contains('is-active');
+        var endpoint = isCurrentlySaved ? '/api/customer/wishlist/remove' : '/api/customer/wishlist/add';
+
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CSRF-Token': getCsrfToken() },
+          body: JSON.stringify({ product_id: parseInt(wpId, 10) })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (!data || !data.success) throw new Error((data && data.error) || 'Could not update favorites');
+            var nowSaved = !isCurrentlySaved;
+            document.querySelectorAll('.add-to-wishlist-btn[data-product-id="' + wpId + '"]').forEach(function (el) {
+              el.classList.toggle('is-active', nowSaved);
+              el.setAttribute('aria-pressed', nowSaved ? 'true' : 'false');
+              var icon = el.querySelector('i');
+              if (icon) {
+                icon.classList.toggle('fas', nowSaved);
+                icon.classList.toggle('far', !nowSaved);
+              }
+              var lbl = el.querySelector('.d4l-fav-text');
+              if (lbl) lbl.textContent = nowSaved ? 'Saved in favorites' : 'Add to favorites';
+            });
+            if (typeof data.wishlistCount === 'number') {
+              window.updateWishlistBadge(data.wishlistCount);
+            }
+            window.d4lToast(nowSaved ? 'Added to favorites' : 'Removed from favorites');
+          })
+          .catch(function (err) {
+            window.d4lToast(err.message || 'Could not update favorites', true);
           });
-        }
-      });
-    });
-
-    // Add smooth scroll behavior to CSS
-    if (!document.querySelector('style[data-smooth-scroll]')) {
-      const style = document.createElement('style');
-      style.setAttribute('data-smooth-scroll', 'true');
-      style.textContent = `
-        html {
-          scroll-behavior: smooth;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-  }
-
-  /**
-   * Scroll Animations - Fade in elements on scroll
-   */
-  function initScrollAnimations() {
-    // Only run if IntersectionObserver is supported
-    if (typeof IntersectionObserver === 'undefined') {
-      return;
-    }
-
-    const observerOptions = {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver(function(entries) {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('fade-in');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    // Observe elements with animation class or specific sections
-    const animateElements = document.querySelectorAll(
-      '.module, .booking_btn, .photos, .content-section > .container > .row > div'
-    );
-
-    animateElements.forEach(el => {
-      observer.observe(el);
-    });
-  }
-
-  /**
-   * Page Loader - Hide loader when page is ready
-   */
-  function initPageLoader() {
-    const loader = document.getElementById('pageLoader');
-    if (!loader) return;
-
-    // Hide loader when page is fully loaded
-    if (document.readyState === 'complete') {
-      hideLoader();
-    } else {
-      window.addEventListener('load', hideLoader);
-    }
-
-    function hideLoader() {
-      setTimeout(() => {
-        if (loader) {
-          loader.classList.add('loaded');
-          // Remove from DOM after animation
-          setTimeout(() => {
-            if (loader.parentNode) {
-              loader.parentNode.removeChild(loader);
-            }
-          }, 500);
-        }
-      }, 300);
-    }
-  }
-
-  /**
-   * Mobile Menu Enhancements - Offcanvas slide-in menu
-   */
-  function initMobileMenu() {
-    const navbarToggler = document.querySelector('.navbar-toggler');
-    const mobileMenu = document.getElementById('mobileMenu');
-
-    if (!navbarToggler || !mobileMenu) return;
-
-    // Close mobile menu when clicking a link
-    const mobileMenuLinks = mobileMenu.querySelectorAll('.nav-link:not(.dropdown-toggle), .dropdown-item');
-    mobileMenuLinks.forEach(link => {
-      link.addEventListener('click', function() {
-        if (window.innerWidth < 992) { // Bootstrap lg breakpoint
-          const bsOffcanvas = bootstrap.Offcanvas.getInstance(mobileMenu);
-          if (bsOffcanvas) {
-            bsOffcanvas.hide();
-          }
-        }
-      });
-    });
-
-    // Handle backdrop click to close menu
-    mobileMenu.addEventListener('hidden.bs.offcanvas', function() {
-      // Menu is now closed
-    });
-  }
-
-  /**
-   * Back to Top Button (#footerTopButton in footer, .back-to-top in layout)
-   */
-  function initBackToTop() {
-    const backToTopButton = document.getElementById('footerTopButton');
-    if (backToTopButton) {
-      function toggleFooterBackToTop() {
-        if (window.pageYOffset > 300) {
-          backToTopButton.style.display = 'inline-flex';
-          backToTopButton.style.opacity = '1';
-        } else {
-          backToTopButton.style.opacity = '0';
-          setTimeout(() => {
-            if (window.pageYOffset <= 300) {
-              backToTopButton.style.display = 'none';
-            }
-          }, 300);
-        }
       }
-
-      backToTopButton.style.display = 'none';
-      backToTopButton.style.opacity = '0';
-      backToTopButton.style.transition = 'opacity 0.3s ease';
-
-      window.addEventListener('scroll', debounce(toggleFooterBackToTop, 100));
-
-      backToTopButton.addEventListener('click', function(e) {
-        e.preventDefault();
-        window.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-      });
-
-      toggleFooterBackToTop();
-    }
-
-    document.querySelectorAll('.back-to-top').forEach(function(btn) {
-      function toggleLayoutBackToTop() {
-        if (window.pageYOffset > 100) {
-          btn.style.display = 'block';
-        } else {
-          btn.style.display = 'none';
-        }
-      }
-
-      btn.style.display = 'none';
-
-      window.addEventListener('scroll', debounce(toggleLayoutBackToTop, 100));
-
-      btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        window.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-      });
-
-      toggleLayoutBackToTop();
     });
-  }
 
-  /**
-   * Utility: Debounce function
-   */
-  function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-      const later = () => {
-        clearTimeout(timeout);
-        func(...args);
-      };
-      clearTimeout(timeout);
-      timeout = setTimeout(later, wait);
+    // Account Drawer Login Form (fixes #headerLoginError hidden bug)
+    window.headerLoginTurnstileToken = '';
+    window.onHeaderLoginTurnstileSuccess = function (token) {
+      window.headerLoginTurnstileToken = token || '';
+      var btn = document.getElementById('headerLoginSubmit');
+      if (btn) btn.disabled = false;
+      var err = document.getElementById('header-login-turnstile-error');
+      if (err) err.style.display = 'none';
     };
-  }
+    window.onHeaderLoginTurnstileError = function () {
+      window.headerLoginTurnstileToken = '';
+      var btn = document.getElementById('headerLoginSubmit');
+      if (btn) btn.disabled = true;
+      var err = document.getElementById('header-login-turnstile-error');
+      if (err) err.style.display = 'block';
+    };
+    window.onHeaderLoginTurnstileExpired = window.onHeaderLoginTurnstileError;
 
-  /**
-   * Initialize Fancybox for gallery images
-   */
-  function initFancybox() {
-    // Wait for jQuery and Fancybox to be available
-    if (typeof jQuery !== 'undefined' && typeof jQuery.fn.fancybox !== 'undefined') {
-      jQuery(document).ready(function($) {
-        // Initialize Fancybox on gallery links
-        $('[data-fancybox="gallery"]').fancybox({
-          buttons: [
-            'slideShow',
-            'thumbs',
-            'zoom',
-            'fullScreen',
-            'close'
-          ],
-          loop: true,
-          protect: true,
-          transitionEffect: 'slide',
-          transitionDuration: 300
-        });
-      });
-    }
-  }
+    var loginForm = document.getElementById('headerLoginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var fd = new FormData(loginForm);
+        var errorDiv = document.getElementById('headerLoginError');
+        var submitBtn = loginForm.querySelector('button[type="submit"]');
+        var turnstileWidget = loginForm.querySelector('.cf-turnstile');
 
-  /**
-   * Handle window resize for responsive adjustments
-   */
-  window.addEventListener('resize', debounce(function() {
-    // Add any responsive adjustments here if needed
-  }, 250));
-
-  /**
-   * Custom Header Mobile Menu logic (Slide from left)
-   */
-  function initCustomHeaderMenu() {
-    const toggler = document.querySelector('.navbar-toggler');
-    const collapse = document.querySelector('#navbarCollapse');
-    const backdrop = document.querySelector('.mobile-menu-backdrop');
-    const closeBtn = document.querySelector('.close-mobile-menu');
-
-    function toggleMenu() {
-        if (!collapse || !backdrop) return;
-        
-        if (collapse.classList.contains('show')) {
-            collapse.classList.remove('show');
-            backdrop.classList.remove('show');
-            document.body.style.overflow = '';
-        } else {
-            collapse.classList.add('show');
-            backdrop.classList.add('show');
-            document.body.style.overflow = 'hidden';
+        if (errorDiv) { errorDiv.hidden = true; errorDiv.textContent = ''; }
+        if (turnstileWidget && !window.headerLoginTurnstileToken) {
+          var te = document.getElementById('header-login-turnstile-error');
+          if (te) te.style.display = 'block';
+          return;
         }
-    }
+        if (submitBtn) submitBtn.disabled = true;
 
-    if(toggler) {
-        toggler.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleMenu();
-        });
-    }
-
-    if(backdrop) {
-        backdrop.addEventListener('click', toggleMenu);
-    }
-
-    if(closeBtn) {
-        closeBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            toggleMenu();
-        });
-    }
-    
-    // Mobile dropdown animations - handle clicks on dropdown toggles
-    const dropdownToggles = document.querySelectorAll('.mobile-menu-slide .dropdown-toggle');
-    
-    dropdownToggles.forEach(toggle => {
-        toggle.addEventListener('click', function(e) {
-            // Only handle on mobile
-            if (window.innerWidth >= 992) return;
-            
-            e.preventDefault();
-            e.stopPropagation();
-            
-            const parent = this.closest('.dropdown');
-            if (!parent) return;
-            
-            // For mega menu items, target mobile-simple-dropdown; otherwise target regular dropdown-menu (but not mega-menu-dropdown)
-            let dropdownMenu;
-            if (parent.classList.contains('mega-menu-item')) {
-                dropdownMenu = parent.querySelector('.mobile-simple-dropdown');
+        fetch('/api/customer/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CSRF-Token': fd.get('_csrf') || getCsrfToken() },
+          body: JSON.stringify({
+            email: fd.get('email'),
+            password: fd.get('password'),
+            _csrf: fd.get('_csrf') || getCsrfToken(),
+            cf_turnstile_response: window.headerLoginTurnstileToken || ''
+          })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.success) {
+              window.location.href = '/customer/account';
             } else {
-                dropdownMenu = parent.querySelector('.dropdown-menu:not(.mega-menu-dropdown)');
+              if (errorDiv) {
+                errorDiv.textContent = data.error || 'Invalid credentials';
+                errorDiv.hidden = false;
+              }
+              if (submitBtn) submitBtn.disabled = false;
+              if (window.turnstile && turnstileWidget) {
+                window.turnstile.reset(turnstileWidget);
+                window.headerLoginTurnstileToken = '';
+                if (submitBtn) submitBtn.disabled = true;
+              }
             }
-            
-            const arrow = this.querySelector('.fa-angle-down');
-            
-            if (!dropdownMenu) return;
-            
-            // Toggle dropdown
-            const isOpen = dropdownMenu.classList.contains('show');
-            
-            // Close all dropdowns first
-            document.querySelectorAll('.mobile-menu-slide .dropdown-menu.show, .mobile-menu-slide .mobile-simple-dropdown.show').forEach(menu => {
-                menu.classList.remove('show');
-            });
-            document.querySelectorAll('.mobile-menu-slide .fa-angle-down').forEach(arr => {
-                arr.style.transform = 'rotate(0deg)';
-            });
-            
-            // If it wasn't open, open it
-            if (!isOpen) {
-                dropdownMenu.classList.add('show');
-                if (arrow) arrow.style.transform = 'rotate(180deg)';
+          })
+          .catch(function () {
+            if (errorDiv) {
+              errorDiv.textContent = 'An error occurred. Please try again.';
+              errorDiv.hidden = false;
             }
-        });
-    });
-  }
-
-})();
-
-
-
-
-
-/**
- * Site-wide Custom JavaScript
- */
-(function ($) {
-    "use strict";
-
-    /**
-     * Home hero carousel: deferred <source> + play. Bootstrap 4 emits slid.bs.carousel on jQuery only,
-     * so this must run after jQuery/Bootstrap (not inline in the view before those scripts).
-     */
-    function guessVideoMimeFromSrc(src) {
-        if (!src) return "video/mp4";
-        var path = String(src).split("?")[0].toLowerCase();
-        if (path.endsWith(".webm")) return "video/webm";
-        if (path.endsWith(".ogg") || path.endsWith(".ogv")) return "video/ogg";
-        return "video/mp4";
+            if (submitBtn) submitBtn.disabled = false;
+          });
+      });
     }
 
-    function initHeroCarouselVideo($) {
-        var $carousel = $("#header-carousel");
-        if (!$carousel.length) return;
-
-        var carousel = $carousel[0];
-        var HERO_VIDEO_DELAY_MS = 200;
-        var videosReady = false;
-
-        function loadHeroVideo(videoEl) {
-            if (!videoEl) return;
-            if (videoEl.dataset.loaded === "1") {
-                var p1 = videoEl.play();
-                if (p1 && typeof p1.catch === "function") p1.catch(function () {});
-                return;
-            }
-            if (videoEl.querySelector("source")) {
-                videoEl.dataset.loaded = "1";
-                videoEl.load();
-                var p0 = videoEl.play();
-                if (p0 && typeof p0.catch === "function") p0.catch(function () {});
-                return;
-            }
-            var src = videoEl.getAttribute("data-video-src");
-            if (!src) return;
-            var source = document.createElement("source");
-            source.src = src;
-            source.type = guessVideoMimeFromSrc(src);
-            videoEl.appendChild(source);
-            videoEl.dataset.loaded = "1";
-            videoEl.load();
-            var p2 = videoEl.play();
-            if (p2 && typeof p2.catch === "function") p2.catch(function () {});
-        }
-
-        function pauseAllHeroVideos() {
-            carousel.querySelectorAll(".hero-carousel-video").forEach(function (v) {
-                v.pause();
-            });
-        }
-
-        function visibleHeroVideo(root) {
-            if (!root) return null;
-            var videos = root.querySelectorAll(".hero-carousel-video");
-            for (var i = 0; i < videos.length; i++) {
-                if (videos[i].offsetParent !== null) return videos[i];
-            }
-            return null;
-        }
-
-        function syncActiveSlideVideo() {
-            pauseAllHeroVideos();
-            if (!videosReady) return;
-            var activeItem = carousel.querySelector(".carousel-item.active");
-            var active = visibleHeroVideo(activeItem);
-            if (active) loadHeroVideo(active);
-        }
-
-        function scheduleFirstSlideVideo() {
-            var firstItem = carousel.querySelector(".carousel-item.active");
-            var first = visibleHeroVideo(firstItem);
-            if (!first) return;
-            window.setTimeout(function () {
-                loadHeroVideo(first);
-            }, 0);
-        }
-
-        $carousel.on("slid.bs.carousel", function () {
-            syncActiveSlideVideo();
-        });
-
-        window.setTimeout(function () {
-            videosReady = true;
-            scheduleFirstSlideVideo();
-        }, HERO_VIDEO_DELAY_MS);
+    // Logout button
+    var logoutBtn = document.getElementById('headerLogoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        fetch('/api/customer/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CSRF-Token': getCsrfToken() }
+        })
+          .then(function () { window.location.href = '/'; })
+          .catch(function () { window.location.href = '/logout'; });
+      });
     }
 
-    /**
-     * Per-slide display time (data-slide-duration-sec on each .carousel-item). Bootstrap 4 uses one global
-     * interval, so we disable the built-in cycle (data-interval="false") and advance with a timer.
-     */
-    function initHeroCarouselSlideIntervals($) {
-        var $carousel = $("#header-carousel");
-        if (!$carousel.length) return;
-
-        var carousel = $carousel[0];
-        var $items = $carousel.find(".carousel-item");
-        if (!$items.length) return;
-
-        // Bootstrap 4 auto-inits via data-ride before this runs and ignores later config merges.
-        // pause:'hover' + interval:false still installs hover/touch handlers that fight our timer.
-        if (!$carousel.data("bs.carousel")) {
-            $carousel.carousel({ interval: false, pause: false, wrap: true, keyboard: true, touch: true });
-        }
-
-        var cycleTimer = null;
-
-        function clearCycle() {
-            if (cycleTimer !== null) {
-                clearTimeout(cycleTimer);
-                cycleTimer = null;
+    // Footer Newsletter AJAX
+    var nlForm = document.getElementById('newsletter-form');
+    if (nlForm) {
+      nlForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var fd = new FormData(nlForm);
+        var fb = document.getElementById('newsletter-feedback');
+        var btn = document.getElementById('newsletter-submit');
+        if (btn) btn.disabled = true;
+        fetch('/newsletter', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'CSRF-Token': fd.get('_csrf') || getCsrfToken()
+          },
+          body: JSON.stringify({ email: fd.get('email'), _csrf: fd.get('_csrf') || getCsrfToken() })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (fb) {
+              fb.innerHTML = '<span class="' + (data.success ? 'is-ok' : 'is-err') + '">' + escapeHtml(data.message || '') + '</span>';
             }
-        }
-
-        function scheduleNext() {
-            clearCycle();
-
-            var count = $items.length;
-            if (count === 0) return;
-
-            var activeEl = carousel.querySelector(".carousel-item.active");
-            if (!activeEl) return;
-
-            var sec = parseInt(activeEl.getAttribute("data-slide-duration-sec"), 10);
-            if (isNaN(sec) || sec < 1) sec = 5;
-            sec = Math.min(600, sec);
-
-            cycleTimer = window.setTimeout(function () {
-                cycleTimer = null;
-                if (count > 1) {
-                    $carousel.carousel("next");
-                } else {
-                    scheduleNext();
-                }
-            }, sec * 1000);
-        }
-
-        $carousel.on("slid.bs.carousel", function () {
-            scheduleNext();
-        });
-
-        scheduleNext();
-    }
-
-    $(document).ready(function () {
-        initHeroCarouselVideo($);
-        initHeroCarouselSlideIntervals($);
-
-        // Category Menu Hover
-        const categoryMenu = $('.category-menu-wrapper');
-        const navbarVertical = $('#navbar-vertical');
-
-        if (categoryMenu.length && navbarVertical.length) {
-            categoryMenu.on('mouseenter', function () {
-                if ($(window).width() >= 992) {
-                    navbarVertical.collapse('show');
-                }
-            });
-            categoryMenu.on('mouseleave', function () {
-                if ($(window).width() >= 992) {
-                    navbarVertical.collapse('hide');
-                }
-            });
-        }
-
-        // Navbar Dropdown Hover
-        const navbarDropdowns = $('.navbar-nav .nav-item.dropdown');
-        if (navbarDropdowns.length) {
-            navbarDropdowns.on('mouseenter', function () {
-                if ($(window).width() >= 992) {
-                    $(this).addClass('show');
-                    $(this).find('.dropdown-menu').addClass('show');
-                    $('.dropdown-toggle', this).attr('aria-expanded', 'true');
-                }
-            });
-            navbarDropdowns.on('mouseleave', function () {
-                if ($(window).width() >= 992) {
-                    $(this).removeClass('show');
-                    $(this).find('.dropdown-menu').removeClass('show');
-                    $('.dropdown-toggle', this).attr('aria-expanded', 'false');
-                }
-            });
-        }
-        // Type of user check or other init can go here
-
-        window.headerLoginTurnstileToken = '';
-        window.onHeaderLoginTurnstileSuccess = function (token) {
-            window.headerLoginTurnstileToken = token || '';
-            var btn = document.getElementById('headerLoginSubmit');
+            if (data.success) nlForm.reset();
+          })
+          .catch(function () {
+            if (fb) fb.innerHTML = '<span class="is-err">Something went wrong. Please try again.</span>';
+          })
+          .finally(function () {
             if (btn) btn.disabled = false;
-            var err = document.getElementById('header-login-turnstile-error');
-            if (err) err.style.display = 'none';
-        };
-        window.onHeaderLoginTurnstileError = function () {
-            window.headerLoginTurnstileToken = '';
-            var btn = document.getElementById('headerLoginSubmit');
-            if (btn) btn.disabled = true;
-            var err = document.getElementById('header-login-turnstile-error');
-            if (err) err.style.display = 'block';
-        };
-        window.onHeaderLoginTurnstileExpired = function () {
-            window.headerLoginTurnstileToken = '';
-            var btn = document.getElementById('headerLoginSubmit');
-            if (btn) btn.disabled = true;
-            var err = document.getElementById('header-login-turnstile-error');
-            if (err) err.style.display = 'block';
-        };
-
-        const loginForm = document.getElementById('headerLoginForm');
-        if (loginForm) {
-            loginForm.addEventListener('submit', function (e) {
-                e.preventDefault();
-                const formData = new FormData(e.target);
-                const errorDiv = document.getElementById('headerLoginError');
-                const submitBtn = e.target.querySelector('button[type="submit"]');
-                const turnstileError = document.getElementById('header-login-turnstile-error');
-                const turnstileWidget = e.target.querySelector('.cf-turnstile');
-
-                // Reset error
-                errorDiv.classList.add('d-none');
-                errorDiv.textContent = '';
-
-                if (turnstileWidget && !window.headerLoginTurnstileToken) {
-                    if (turnstileError) turnstileError.style.display = 'block';
-                    return;
-                }
-
-                submitBtn.disabled = true;
-
-                fetch('/api/customer/login', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'CSRF-Token': formData.get('_csrf')
-                    },
-                    body: JSON.stringify({
-                        email: formData.get('email'),
-                        password: formData.get('password'),
-                        _csrf: formData.get('_csrf'),
-                        cf_turnstile_response: window.headerLoginTurnstileToken || ''
-                    })
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            window.location.href = '/customer/account';
-                        } else {
-                            errorDiv.textContent = data.error || 'Invalid credentials';
-                            errorDiv.classList.remove('d-none');
-                            submitBtn.disabled = !turnstileWidget || !!window.headerLoginTurnstileToken;
-                            if (window.turnstile && turnstileWidget) {
-                                window.turnstile.reset(turnstileWidget);
-                                window.headerLoginTurnstileToken = '';
-                                submitBtn.disabled = true;
-                            }
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        errorDiv.textContent = 'An error occurred. Please try again.';
-                        errorDiv.classList.remove('d-none');
-                        submitBtn.disabled = !turnstileWidget || !!window.headerLoginTurnstileToken;
-                    });
-            });
-        }
-
-        // Logout Handler
-        const logoutBtn = document.getElementById('headerLogoutBtn');
-        if (logoutBtn) {
-            logoutBtn.addEventListener('click', function () {
-                console.log('Header logout clicked');
-                // Get CSRF token from the login form input if available, or use EJS if possible
-                const csrfInput = document.querySelector('input[name="_csrf"]');
-                // If the user provided script relied on EJS interpolation ('<%= ... %>'), it won't work in a .js file directly.
-                // We need a fallback or a way to get the token.
-                // The provided script had: const csrfToken = csrfInput ? csrfInput.value : '<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>';
-                // Since this is a .js file, we can't use EJS. We should rely on a meta tag or input on the page.
-                // Assuming there might be a meta tag or we can only use the input. 
-                // Best practice is to have a meta tag for csrf.
-                // For now, I'll rely on the input if it exists, or check a global variable if one was set.
-                // I will modify the logic to be safe for a JS file.
-
-                let csrfToken = '';
-                if (csrfInput) {
-                    csrfToken = csrfInput.value;
-                } else {
-                    // Try to find it in meta tag
-                    const metaCsrf = document.querySelector('meta[name="csrf-token"]');
-                    if (metaCsrf) {
-                        csrfToken = metaCsrf.getAttribute('content');
-                    }
-                }
-
-                fetch('/api/customer/logout', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'CSRF-Token': csrfToken
-                    }
-                })
-                    .then(response => {
-                        console.log('Logout response:', response);
-                        return response.json();
-                    })
-                    .then(data => {
-                        console.log('Logout data:', data);
-                        if (data.success) {
-                            window.location.href = '/';
-                        } else {
-                            console.error('Logout failed:', data.error);
-                        }
-                    })
-                    .catch(error => console.error('Logout error:', error));
-            });
-        }
-
-        // Product / Events carousels – Swiper (reliable touch/drag, no jump on swipe)
-        var productCarouselOpts = {
-            slidesPerView: 2.5,
-            spaceBetween: 12,
-            loop: false,
-            speed: 1000,
-            navigation: {
-                nextEl: null,
-                prevEl: null
-            },
-            breakpoints: {
-                576: { slidesPerView: 2, spaceBetween: 30 },
-                768: { slidesPerView: 2, spaceBetween: 30 },
-                992: { slidesPerView: 3, spaceBetween: 30 },
-                1200: { slidesPerView: 4, spaceBetween: 30 }
-            }
-        };
-        document.querySelectorAll(".product-carousel:not(.sub-brands-carousel)").forEach(function (el) {
-            var next = el.querySelector(".swiper-button-next");
-            var prev = el.querySelector(".swiper-button-prev");
-            if (next && prev && typeof Swiper !== "undefined") {
-                new Swiper(el, Object.assign({}, productCarouselOpts, {
-                    navigation: { nextEl: next, prevEl: prev }
-                }));
-            }
-        });
-        document.querySelectorAll(".category-products-carousel").forEach(function (el) {
-            var next = el.querySelector(".swiper-button-next");
-            var prev = el.querySelector(".swiper-button-prev");
-            if (next && prev && typeof Swiper !== "undefined") {
-                new Swiper(el, Object.assign({}, productCarouselOpts, {
-                    navigation: { nextEl: next, prevEl: prev }
-                }));
-            }
-        });
-
-        // --- Add to Cart / Add to Wishlist (work on home, shop, and any page with these buttons) ---
-        function getCsrfToken() {
-            var csrfInput = document.querySelector('input[name="_csrf"]');
-            if (csrfInput) return csrfInput.value;
-            var metaCsrf = document.querySelector('meta[name="csrf-token"]');
-            if (metaCsrf) return metaCsrf.getAttribute('content') || '';
-            return '';
-        }
-
-        function imageUrlKey(url) {
-            try {
-                var abs = new URL(url, window.location.href);
-                var p = abs.pathname;
-                var seg = p.split('/').filter(Boolean).pop() || '';
-                return { path: (abs.pathname + abs.search).toLowerCase(), file: seg.toLowerCase() };
-            } catch (err) {
-                var s = (url || '').split('?')[0];
-                var seg2 = s.split('/').filter(Boolean).pop() || '';
-                return { path: s.toLowerCase(), file: seg2.toLowerCase() };
-            }
-        }
-
-        function imageUrlsLikelySame(a, b) {
-            if (!a || !b) return false;
-            var A = imageUrlKey(a);
-            var B = imageUrlKey(b);
-            if (A.path && A.path === B.path) return true;
-            if (A.file && B.file && A.file === B.file && A.file.length > 3) return true;
-            return false;
-        }
-
-        function readPresetFromSwatchEl($sw) {
-            var presetValue =
-                $sw.attr('data-option-value') || $sw.attr('title') || $sw.attr('aria-label') || '';
-            if (presetValue) presetValue = String(presetValue).trim();
-            var vid = $sw.attr('data-attribute-value-id');
-            var vs = vid != null && String(vid).trim() !== '' ? String(vid).trim() : '';
-            // 0 was used as placeholder and breaks modal matching (every swatch looked like id 0)
-            var presetValueId = vs && vs !== '0' ? vs : null;
-            return { presetValue: presetValue || null, presetValueId: presetValueId };
-        }
-
-        function getPresetFromListingCard($card) {
-            if (!$card || !$card.length) {
-                return { presetValue: null, presetValueId: null };
-            }
-            
-            // Prioritize explicitly selected swatch first.
-            // A gallery photo fills an empty slot and must not preset a color.
-            var $sel = $card.find('.product-color-swatch.selected').first();
-            if ($sel.length) {
-                if ($sel.attr('data-gallery-photo') === '1') {
-                    return { presetValue: null, presetValueId: null };
-                }
-                var fromSel = readPresetFromSwatchEl($sel);
-                if (fromSel.presetValue || fromSel.presetValueId) return fromSel;
-            }
-
-            // Fallback to visible image matching
-            var $img = $card.find('.product-img .product-card-img').first();
-            var visibleSrc = $img.length ? ($img.attr('src') || '') : '';
-            if (visibleSrc) {
-                var matched = null;
-                $card.find('.product-color-swatch').each(function () {
-                    var $sw = $(this);
-                    if ($sw.attr('data-gallery-photo') === '1') return;
-                    var swUrl = $sw.attr('data-image-url') || '';
-                    var $inner = $sw.find('.product-color-swatch-img');
-                    if (!swUrl && $inner.length) swUrl = $inner.attr('src') || '';
-                    if (!swUrl) return;
-                    if (imageUrlsLikelySame(visibleSrc, swUrl)) {
-                        matched = readPresetFromSwatchEl($sw);
-                        return false;
-                    }
-                });
-                if (matched && (matched.presetValue || matched.presetValueId)) return matched;
-            }
-
-            return { presetValue: null, presetValueId: null };
-        }
-
-        $(document).on('click', '.add-to-cart-btn', function (e) {
-            if (e.isDefaultPrevented()) return;
-            e.preventDefault();
-            var $btn = $(this);
-            var productId = $btn.attr('data-product-id');
-            var hasVariants = $btn.attr('data-has-variants') === 'true';
-            var slug = $btn.attr('data-slug');
-
-            if (!productId) return;
-
-            if (hasVariants && typeof window.openVariantModal === 'function') {
-                var $card = $btn.closest('.product-item, .product-item-home');
-                var presetOpts = null;
-                if ($card.length) {
-                    var pr = getPresetFromListingCard($card);
-                    if (pr.presetValue || pr.presetValueId) {
-                        presetOpts = { presetValue: pr.presetValue, presetValueId: pr.presetValueId };
-                    }
-                }
-                window.openVariantModal(parseInt(productId, 10), presetOpts || undefined);
-                return;
-            }
-
-            if (hasVariants && slug) {
-                window.location.href = '/shop/product/' + slug;
-                return;
-            }
-
-            $btn.prop('disabled', true).addClass('disabled');
-
-            fetch('/api/cart/add', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'CSRF-Token': getCsrfToken()
-                },
-                body: JSON.stringify({ product_id: parseInt(productId, 10), quantity: 1 })
-            })
-                .then(function (response) {
-                    if (!response.ok) {
-                        return response.json().then(function (data) {
-                            throw new Error(data.error || 'Failed to add product to cart');
-                        });
-                    }
-                    return response.json();
-                })
-                .then(function (data) {
-                    if (data.success) {
-                        if (data.meta && typeof window.MetaPixel !== 'undefined') {
-                            window.MetaPixel.trackAddToCart(data.meta);
-                        }
-                        if (typeof window.updateCartBadge === 'function' && data.cartCount !== undefined) {
-                            window.updateCartBadge(data.cartCount);
-                        }
-                        if (typeof showConfirmationModal === 'function') {
-                            showConfirmationModal('Product added to cart!', function () {
-                                window.location.href = '/cart';
-                            }, {
-                                title: 'Success',
-                                confirmText: 'View Cart',
-                                showCancel: true,
-                                cancelText: 'Continue Shopping',
-                                confirmClass: 'btn-primary'
-                            });
-                        } else {
-                            alert('Product added to cart!');
-                        }
-                    } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('Error: ' + (data.error || data.message || 'Failed to add product to cart'), 'Error');
-                        } else {
-                            alert('Error: ' + (data.error || data.message || 'Failed to add product to cart'));
-                        }
-                    }
-                })
-                .catch(function (err) {
-                    console.error('Add to cart error:', err);
-                    if (typeof showAlert === 'function') {
-                        showAlert('Error: ' + err.message, 'Error');
-                    } else {
-                        alert('Error: ' + err.message);
-                    }
-                })
-                .finally(function () {
-                    $btn.prop('disabled', false).removeClass('disabled');
-                });
-        });
-
-        $(document).on('click', '.add-to-wishlist-btn', function (e) {
-            e.preventDefault();
-            var $btn = $(this);
-            var productId = $btn.attr('data-product-id');
-            if (!productId) return;
-
-            $btn.prop('disabled', true).addClass('disabled');
-
-            fetch('/api/customer/wishlist/add', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'CSRF-Token': getCsrfToken()
-                },
-                body: JSON.stringify({ product_id: parseInt(productId, 10) })
-            })
-                .then(function (response) {
-                    if (!response.ok) {
-                        return response.json().then(function (data) {
-                            throw new Error(data.error || 'Failed to add product to wishlist');
-                        });
-                    }
-                    return response.json();
-                })
-                .then(function (data) {
-                    if (data.success) {
-                        if (typeof showConfirmationModal === 'function') {
-                            showConfirmationModal('Product added to wishlist!', function () {
-                                window.location.href = '/wishlist';
-                            }, {
-                                title: 'Success',
-                                confirmText: 'Go to Wishlist',
-                                showCancel: true,
-                                cancelText: 'Continue Shopping',
-                                confirmClass: 'btn-success'
-                            });
-                        } else {
-                            alert('Product added to wishlist!');
-                        }
-                    } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('Error: ' + (data.error || data.message || 'Failed to add product to wishlist'), 'Error');
-                        } else {
-                            alert('Error: ' + (data.error || data.message || 'Failed to add product to wishlist'));
-                        }
-                    }
-                })
-                .catch(function (err) {
-                    console.error('Add to wishlist error:', err);
-                    if (typeof showAlert === 'function') {
-                        showAlert('Error: ' + err.message, 'Error');
-                    } else {
-                        alert('Error: ' + err.message);
-                    }
-                })
-                .finally(function () {
-                    $btn.prop('disabled', false).removeClass('disabled');
-                });
-        });
-
-        // Shop by Category: switch tab and show corresponding product list
-        $(".shop-by-category-section .category-tab").on("click", function (e) {
-            e.preventDefault();
-            var index = $(this).data("category-index");
-            $(".shop-by-category-section .category-tab").removeClass("active");
-            $(this).addClass("active");
-            $(".shop-by-category-section .category-carousel-wrap").addClass("d-none");
-            var $visibleWrap = $(".shop-by-category-section .category-carousel-wrap[data-category-index=\"" + index + "\"]").removeClass("d-none");
-            var catCarousel = $visibleWrap.find(".category-products-carousel")[0];
-            if (catCarousel && catCarousel.swiper) catCarousel.swiper.update();
-        });
-
-        // Sub Brands Carousel – Swiper, autoplay, no nav
-        document.querySelectorAll(".sub-brands-carousel").forEach(function (el) {
-            if (typeof Swiper !== "undefined") {
-                new Swiper(el, {
-                    slidesPerView: 2,
-                    spaceBetween: 30,
-                    loop: true,
-                    speed: 1000,
-                    autoplay: { delay: 3000, disableOnInteraction: false },
-                    breakpoints: {
-                        576: { slidesPerView: 3 },
-                        768: { slidesPerView: 4 },
-                        992: { slidesPerView: 5 },
-                        1200: { slidesPerView: 6 }
-                    }
-                });
-            }
-        });
-
-        // Page Gallery Carousel – Swiper
-        document.querySelectorAll(".page-gallery-carousel").forEach(function (el) {
-            var next = el.querySelector(".swiper-button-next");
-            var prev = el.querySelector(".swiper-button-prev");
-            if (next && prev && typeof Swiper !== "undefined") {
-                new Swiper(el, {
-                    slidesPerView: 1,
-                    spaceBetween: 30,
-                    loop: false,
-                    speed: 1000,
-                    navigation: { nextEl: next, prevEl: prev },
-                    breakpoints: {
-                        768: { slidesPerView: 2 },
-                        992: { slidesPerView: 3 },
-                        1200: { slidesPerView: 4 }
-                    }
-                });
-            }
-        });
-    });
-
-    // Utility functions for updating header badges
-    window.updateCartBadge = function (count) {
-        const badges = document.querySelectorAll('.cart-badge');
-        badges.forEach(badge => {
-            badge.textContent = count;
-            if (count > 0) {
-                badge.classList.remove('d-none');
-            } else {
-                badge.classList.add('d-none');
-            }
-        });
-    };
-
-    window.updateWishlistBadge = function (count) {
-        const badges = document.querySelectorAll('.wishlist-badge');
-        badges.forEach(badge => {
-            badge.textContent = count;
-            if (count > 0) {
-                badge.classList.remove('d-none');
-            } else {
-                badge.classList.add('d-none');
-            }
-        });
-    };
-
-    /**
-     * Price Slider Logic (Bootstrap Slider)
-     */
-    function formatMoneyAmount(value) {
-        var num = parseFloat(value);
-        if (!isFinite(num)) return '0';
-        var s = num.toFixed(2);
-        if (s.slice(-3) === '.00') return s.slice(0, -3);
-        return s;
+          });
+      });
     }
 
-    $(document).ready(function() {
-        if (typeof $.fn.slider !== 'function') {
-            return;
-        }
-        // Initialize Desktop Slider
-        if ($('#price-slider-desktop').length) {
-            const sliderDesktop = $('#price-slider-desktop').slider({
-                tooltip: 'hide', // Hide default tooltip, we use custom display
-                selection: 'before' // or 'after' or 'none', but usually 'before' for single, 'none' for range? bootstrap-slider auto handles range styling
-            });
-
-            // Update display on slide
-            sliderDesktop.on('slide', function(slideEvt) {
-                $('#price-min-display-desktop').text('$' + formatMoneyAmount(slideEvt.value[0]));
-                $('#price-max-display-desktop').text('$' + formatMoneyAmount(slideEvt.value[1]));
-            });
-
-            // Submit on slideStop
-            sliderDesktop.on('slideStop', function(slideEvt) {
-                $('#min_price_desktop').val(slideEvt.value[0]);
-                $('#max_price_desktop').val(slideEvt.value[1]);
-                // Submit the form
-                $('#price-slider-desktop').closest('form').submit();
-            });
-        }
-
-        // Initialize Mobile Slider
-        if ($('#price-slider-mobile').length) {
-            const sliderMobile = $('#price-slider-mobile').slider({
-                tooltip: 'hide'
-            });
-
-            sliderMobile.on('slide', function(slideEvt) {
-                $('#price-min-display-mobile').text('$' + formatMoneyAmount(slideEvt.value[0]));
-                $('#price-max-display-mobile').text('$' + formatMoneyAmount(slideEvt.value[1]));
-            });
-
-            sliderMobile.on('slideStop', function(slideEvt) {
-                $('#min_price_mobile').val(slideEvt.value[0]);
-                $('#max_price_mobile').val(slideEvt.value[1]);
-                $('#price-slider-mobile').closest('form').submit();
-            });
-        }
-        
-    });
-
-})(jQuery);
+    // Fancybox init for product detail fullscreen zoom
+    if (typeof jQuery !== 'undefined' && typeof jQuery.fn.fancybox !== 'undefined') {
+      jQuery('[data-fancybox="product-gallery"]').fancybox({
+        buttons: ['zoom', 'fullScreen', 'thumbs', 'close'],
+        loop: true
+      });
+    }
+  });
+})();

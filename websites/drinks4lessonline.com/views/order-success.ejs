@@ -1,74 +1,73 @@
-<div class="container-fluid">
-    <div class="row px-xl-5">
-        <div class="col-12">
-            <nav class="breadcrumb bg-light mb-30">
-                <a class="breadcrumb-item text-dark" href="/"><%= typeof t !== 'undefined' ? t('ecommerce.common.home') : 'Home' %></a>
-                <a class="breadcrumb-item text-dark" href="/shop"><%= typeof t !== 'undefined' ? t('ecommerce.common.shop') : 'Shop' %></a>
-                <span class="breadcrumb-item active"><%= typeof t !== 'undefined' ? t('ecommerce.checkout.success') : 'Order Success' %></span>
-            </nav>
-        </div>
-    </div>
+<%
+  const whishInstructions = (typeof ecommerceSettings !== 'undefined' && ecommerceSettings && ecommerceSettings.whish_instructions)
+    ? ecommerceSettings.whish_instructions
+    : 'You have selected to pay through Whish Money. Transfer to +961 3 618 944 and send us the payment receipt (mentioning your order number) via WhatsApp to +961 81 143 065 so that we can confirm and proceed with your order.';
+%>
+<div class="d4l-checkout-steps" aria-label="Checkout progress">
+  <span class="step">MY CART</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step">CHECKOUT</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step is-active">ORDER COMPLETE</span>
 </div>
 
-<div class="container-fluid pb-5">
-    <div class="row px-xl-5">
-        <div class="col-lg-8 offset-lg-2 text-center">
-            <div class="bg-light p-5 mb-5">
-                <div class="mb-4">
-                    <i class="fa fa-check-circle text-success" style="font-size: 80px;"></i>
-                </div>
-                <h2 class="section-title position-relative text-uppercase mb-4"><span class="bg-light pr-3"><%= typeof t !== 'undefined' ? t('ecommerce.checkout.thankYou') : 'Thank You!' %></span></h2>
-                <h4 class="mb-4"><%= typeof t !== 'undefined' ? t('ecommerce.checkout.orderPlaced') : 'Your order has been placed successfully.' %></h4>
-                
-                <% if (typeof orderNumber !== 'undefined' && orderNumber) { %>
-                <div class="alert alert-secondary d-inline-block px-5 py-3 mb-4">
-                    <span class="h5 m-0"><%= typeof t !== 'undefined' ? t('ecommerce.checkout.orderNumber') : 'Order #' %>: <strong><%= orderNumber %></strong></span>
-                </div>
-                <% } %>
-                
-                <p class="mb-4">
-                    <%= typeof t !== 'undefined' ? t('ecommerce.checkout.confirmationEmailSent') : 'A confirmation email has been sent to your email address.' %>
-                    <br>
-                    <%= typeof t !== 'undefined' ? t('ecommerce.checkout.contactUsMessage') : 'If you have any questions, please contact us.' %>
-                </p>
+<div class="d4l-page-wrap">
+  <div class="d4l-panel" style="max-width:740px;margin:0 auto;text-align:center;padding:48px 32px;">
+    <i class="fas fa-check-circle" style="font-size:68px;color:#ffed00;margin-bottom:18px;"></i>
+    <h1 style="margin:0 0 10px;text-transform:uppercase;font-size:28px;">THANK YOU FOR YOUR ORDER!</h1>
+    <p style="color:#cccccc;margin:0 0 22px;">Your order has been received successfully.</p>
 
-                <% if (typeof user === 'undefined' || !user) { %>
-                    <div class="mt-4 mb-4 p-4 border rounded bg-white">
-                        <h5 class="mb-3"><%= typeof t !== 'undefined' ? t('ecommerce.checkout.createAccountTitle') : 'Track your order' %></h5>
-                        <p class="mb-3"><%= typeof t !== 'undefined' ? t('ecommerce.checkout.createAccountDesc') : 'Create an account to track your order status and checkout faster next time.' %></p>
-                        <a href="/customer/register<%= typeof orderNumber !== 'undefined' && orderNumber ? '?orderNumber=' + encodeURIComponent(orderNumber) : '' %>" class="btn btn-outline-primary"><%= typeof t !== 'undefined' ? t('ecommerce.customer.register') : 'Create Account' %></a>
-                    </div>
-                <% } else { %>
-                    <div class="mt-4 mb-4">
-                        <a href="/customer/orders" class="btn btn-outline-primary"><%= typeof t !== 'undefined' ? t('ecommerce.customer.viewOrders') : 'View My Orders' %></a>
-                    </div>
-                <% } %>
-                
-                <div class="mt-5">
-                    <a href="/shop" class="btn btn-primary py-2 px-4"><%= typeof t !== 'undefined' ? t('ecommerce.cart.continueShopping') : 'Continue Shopping' %></a>
-                </div>
-            </div>
-        </div>
+    <% if (typeof orderNumber !== 'undefined' && orderNumber) { %>
+      <div style="display:inline-block;background:#1a1a1a;border:1.5px solid #ffed00;border-radius:10px;padding:12px 28px;margin-bottom:24px;">
+        <span style="color:#aaaaaa;font-size:13px;display:block;">ORDER NUMBER</span>
+        <strong style="color:#ffed00;font-size:22px;letter-spacing:0.04em;"><%= orderNumber %></strong>
+      </div>
+    <% } %>
+
+    <div id="whish-note" class="d4l-alert d4l-alert-warn" hidden style="text-align:left;max-width:560px;margin:0 auto 22px;">
+      <strong>Whish Money Payment Instructions:</strong><br>
+      <%= whishInstructions %><br>
+      <a href="https://wa.me/96181143065" target="_blank" rel="noopener noreferrer" style="color:#ffed00;font-weight:800;text-decoration:underline;display:inline-block;margin-top:8px;">
+        <i class="fab fa-whatsapp"></i> Send receipt on WhatsApp (+961 81 143 065)
+      </a>
     </div>
+    <script>
+      if (new URLSearchParams(location.search).get('whish') === '1') {
+        var wn = document.getElementById('whish-note');
+        if (wn) wn.hidden = false;
+      }
+    </script>
+
+    <p style="color:#aaaaaa;font-size:14px;margin:0 0 26px;">
+      A confirmation email has been sent to your email address.
+    </p>
+
+    <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">
+      <% if (typeof user !== 'undefined' && user) { %>
+        <a href="/customer/orders" class="d4l-btn-outline">VIEW MY ORDERS</a>
+      <% } else { %>
+        <a href="/customer/register<%= typeof orderNumber !== 'undefined' && orderNumber ? '?orderNumber=' + encodeURIComponent(orderNumber) : '' %>" class="d4l-btn-outline">CREATE ACCOUNT TO TRACK ORDER</a>
+      <% } %>
+      <a href="/our-categories" class="d4l-btn-yellow">CONTINUE SHOPPING</a>
+    </div>
+  </div>
 </div>
+
 <% if (typeof metaPurchase !== 'undefined' && metaPurchase && typeof orderNumber !== 'undefined' && orderNumber) { %>
 <script>
 (function () {
-    var payload = {
-        value: <%= metaPurchase.value %>,
-        currency: <%- JSON.stringify(metaPurchase.currency) %>,
-        content_ids: <%- JSON.stringify(metaPurchase.content_ids) %>,
-        content_type: 'product'
-    };
-    var orderNumber = <%- JSON.stringify(orderNumber) %>;
-    var key = 'meta_pixel_purchase_' + orderNumber;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-    if (typeof window.MetaPixel !== 'undefined') {
-        window.MetaPixel.track('Purchase', payload);
-    } else if (typeof window.fbq === 'function') {
-        window.fbq('track', 'Purchase', payload);
-    }
+  var payload = {
+    value: <%= metaPurchase.value %>,
+    currency: <%- JSON.stringify(metaPurchase.currency) %>,
+    content_ids: <%- JSON.stringify(metaPurchase.content_ids) %>,
+    content_type: 'product'
+  };
+  var orderNumber = <%- JSON.stringify(orderNumber) %>;
+  var key = 'meta_pixel_purchase_' + orderNumber;
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, '1');
+  if (typeof window.MetaPixel !== 'undefined') window.MetaPixel.track('Purchase', payload);
+  else if (typeof window.fbq === 'function') window.fbq('track', 'Purchase', payload);
 })();
 </script>
 <% } %>

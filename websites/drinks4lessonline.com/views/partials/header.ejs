@@ -6,14 +6,27 @@
   const helpMenu = mainMenu.find(function (item) {
     return String(item.title || '').toLowerCase() === 'help';
   });
+  const searchCurrency = (typeof ecommerceSettings !== 'undefined' && ecommerceSettings && ecommerceSettings.currency_symbol)
+    ? ecommerceSettings.currency_symbol
+    : '$';
+  const tb = (typeof topBar !== 'undefined' && topBar) ? topBar : {
+    text: 'DELIVERY ACROSS LEBANON',
+    linkLabel: 'Details',
+    linkUrl: '/faqs#shipment'
+  };
+  const currentCartCount = typeof cartCount !== 'undefined' ? cartCount : 0;
+  const currentWishCount = typeof wishlistCount !== 'undefined' ? wishlistCount : 0;
 %>
-<header class="d4l-header">
+<header class="d4l-header" id="d4l-header">
+    <!-- Row 1: Top bar (34px desktop / 30px mobile, #272727) -->
     <div class="d4l-topbar">
-        <a href="/faqs">DELIVERY ACROSS LEBANON <span>Details</span></a>
+        <a href="<%= tb.linkUrl %>" target="_blank" rel="noopener noreferrer">
+            <%= tb.text %> <span><%= tb.linkLabel %></span>
+        </a>
     </div>
 
+    <!-- Desktop Rows 2 & 3 (#212121) -->
     <div class="d4l-desktop">
-        <%# Live Woodmart: general header (logo/nav/tools) with 4px full-bleed yellow border; slogan is logo-subtitle under the line; search in header-bottom %>
         <div class="d4l-desktop-main">
             <div class="d4l-desktop-row">
                 <a href="/" class="d4l-logo" aria-label="Drinks 4 Less">
@@ -39,14 +52,17 @@
                 </nav>
 
                 <div class="d4l-tools">
-                    <button type="button" class="d4l-icon-btn" id="d4l-account-btn-desktop" aria-label="My account">
+                    <button type="button" class="d4l-icon-btn" id="d4l-account-btn-desktop" aria-label="My account" title="My account">
                         <i class="far fa-user"></i>
                     </button>
-                    <a href="/wishlist" class="d4l-icon-btn" aria-label="Wishlist"><i class="far fa-heart"></i></a>
-                    <a href="/cart" class="d4l-icon-btn d4l-cart" aria-label="Cart">
-                        <i class="fas fa-shopping-bag"></i>
-                        <sup class="d4l-cart-count" id="cartBadge"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></sup>
+                    <a href="/wishlist" class="d4l-icon-btn" aria-label="My Favorites" title="My Favorites">
+                        <i class="far fa-heart"></i>
+                        <sup class="d4l-wishlist-count wishlist-badge<%= currentWishCount > 0 ? '' : ' d-none' %>"><%= currentWishCount %></sup>
                     </a>
+                    <button type="button" class="d4l-icon-btn d4l-cart" id="d4l-cart-btn-desktop" aria-label="Shopping cart" title="Shopping cart">
+                        <i class="fas fa-shopping-bag"></i>
+                        <sup class="d4l-cart-count cart-badge" id="cartBadge"><%= currentCartCount %></sup>
+                    </button>
                     <div class="d4l-help">
                         <button type="button" class="d4l-help-btn" id="d4l-help-btn" aria-expanded="false" aria-haspopup="true">
                             Help <i class="fa fa-angle-down" aria-hidden="true"></i>
@@ -65,103 +81,260 @@
                 </div>
             </div>
         </div>
+
         <div class="d4l-desktop-bottom">
             <div class="d4l-desktop-bottom-inner">
                 <span class="d4l-logo-tag">Buy More Pay Less</span>
-                <form class="d4l-search" action="/shop" method="get">
-                    <button type="submit" aria-label="Search"><i class="fa fa-search"></i></button>
-                    <input type="search" name="search" placeholder="Search Products" required autocomplete="off">
-                </form>
+                <div class="d4l-search-box" data-currency="<%= searchCurrency %>">
+                    <form class="d4l-search" action="/shop" method="get" role="search">
+                        <button type="submit" aria-label="Search"><i class="fa fa-search"></i></button>
+                        <input type="search" name="search" placeholder="Search Products" autocomplete="off" enterkeyhint="search">
+                        <button type="button" class="d4l-search-clear" hidden aria-label="Clear search"><i class="fa fa-times"></i></button>
+                    </form>
+                    <div class="d4l-suggest" hidden>
+                        <div class="d4l-suggest-grid"></div>
+                        <a class="d4l-suggest-all" href="/shop?search=">VIEW ALL RESULTS</a>
+                    </div>
+                </div>
                 <span class="d4l-bottom-spacer" aria-hidden="true"></span>
             </div>
         </div>
     </div>
 
+    <!-- Mobile Header (161px total, matching live 390px audit) -->
     <div class="d4l-mobile-top">
-        <a href="/" class="d4l-logo" aria-label="Drinks 4 Less">
-            <img src="/images/logo.png" alt="Drinks 4 Less" width="120" height="54">
-        </a>
-        <button type="button" class="d4l-burger" id="d4l-burger" aria-label="Open menu" aria-expanded="false">
-            <span></span><span></span><span></span>
-        </button>
-        <div class="d4l-tagline">Buy More Pay Less</div>
-        <form class="d4l-search" action="/shop" method="get">
-            <button type="submit" aria-label="Search"><i class="fa fa-search"></i></button>
-            <input type="search" name="search" placeholder="Search Products" required autocomplete="off">
-        </form>
-        <a href="/cart" class="d4l-icon-btn d4l-cart" aria-label="Cart">
-            <i class="fas fa-shopping-bag"></i>
-            <sup class="d4l-cart-count"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></sup>
-        </a>
-    </div>
-    <nav class="d4l-mobile-nav" id="d4l-nav" hidden>
-        <% mainMenu.forEach(function (item) { %>
-            <div class="d4l-nav-item">
-                <a href="<%= item.url || '#' %>"><%= item.title %></a>
-                <% if (item.children && item.children.length) { %>
-                    <div class="d4l-sub">
-                        <% item.children.forEach(function (child) { %>
-                            <a href="<%= child.url %>"><%= child.title %></a>
-                        <% }); %>
-                    </div>
-                <% } %>
+        <div class="d4l-mobile-bar-main">
+            <button type="button" class="d4l-burger" id="d4l-burger" aria-label="Open menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <a href="/" class="d4l-logo" aria-label="Drinks 4 Less">
+                <img src="/images/logo.png" alt="Drinks 4 Less" width="130" height="58">
+            </a>
+            <button type="button" class="d4l-icon-btn d4l-cart" id="d4l-cart-btn-mobile" aria-label="Shopping cart">
+                <i class="fas fa-shopping-bag"></i>
+                <sup class="d4l-cart-count cart-badge"><%= currentCartCount %></sup>
+            </button>
+        </div>
+        <div class="d4l-mobile-bar-bottom">
+            <div class="d4l-tagline">Buy More Pay Less</div>
+            <nav class="d4l-mobile-cats" aria-label="Departments">
+                <% deptMenu.forEach(function (item) { %>
+                    <a href="<%= item.url || '#' %>"><%= String(item.title || '').toUpperCase() %></a>
+                <% }); %>
+            </nav>
+            <div class="d4l-search-box" data-currency="<%= searchCurrency %>">
+                <form class="d4l-search" action="/shop" method="get" role="search">
+                    <button type="submit" aria-label="Search"><i class="fa fa-search"></i></button>
+                    <input type="search" name="search" placeholder="Search Products" autocomplete="off" enterkeyhint="search">
+                    <button type="button" class="d4l-search-clear" hidden aria-label="Clear search"><i class="fa fa-times"></i></button>
+                </form>
+                <div class="d4l-suggest" hidden>
+                    <div class="d4l-suggest-grid"></div>
+                    <a class="d4l-suggest-all" href="/shop?search=">VIEW ALL RESULTS</a>
+                </div>
             </div>
-        <% }); %>
+        </div>
+    </div>
+
+    <!-- Mobile Left Slide-In Navigation Drawer -->
+    <div class="d4l-drawer-backdrop" id="d4l-drawer-backdrop" hidden></div>
+    <nav class="d4l-drawer d4l-drawer-left" id="d4l-nav" aria-label="Mobile navigation" hidden>
+        <div class="d4l-drawer-head">
+            <span>MENU</span>
+            <button type="button" class="d4l-drawer-close" data-close-drawer aria-label="Close menu">&times;</button>
+        </div>
+        <div class="d4l-drawer-body d4l-mobile-nav-list">
+            <% deptMenu.forEach(function (item) { %>
+                <div class="d4l-mnav-group">
+                    <div class="d4l-mnav-row">
+                        <a href="<%= item.url || '#' %>"><%= String(item.title || '').toUpperCase() %></a>
+                        <% if (item.children && item.children.length) { %>
+                            <button type="button" class="d4l-mnav-toggle" aria-expanded="false"><i class="fa fa-angle-down"></i></button>
+                        <% } %>
+                    </div>
+                    <% if (item.children && item.children.length) { %>
+                        <div class="d4l-mnav-sub" hidden>
+                            <% item.children.forEach(function (child) { %>
+                                <a href="<%= child.url %>"><%= child.title %></a>
+                            <% }); %>
+                        </div>
+                    <% } %>
+                </div>
+            <% }); %>
+            <div class="d4l-mnav-group">
+                <div class="d4l-mnav-row"><a href="/contact-us">CONTACT US</a></div>
+            </div>
+            <div class="d4l-mnav-group">
+                <div class="d4l-mnav-row"><a href="/faqs">FAQs</a></div>
+            </div>
+            <div class="d4l-mnav-group">
+                <div class="d4l-mnav-row"><a href="/wishlist"><i class="far fa-heart"></i> MY FAVORITES</a></div>
+            </div>
+            <div class="d4l-mnav-group">
+                <div class="d4l-mnav-row">
+                    <% if (typeof user !== 'undefined' && user) { %>
+                        <a href="/customer/account"><i class="far fa-user"></i> MY ACCOUNT</a>
+                    <% } else { %>
+                        <a href="/customer/login"><i class="far fa-user"></i> LOGIN / REGISTER</a>
+                    <% } %>
+                </div>
+            </div>
+        </div>
     </nav>
 
-    <div class="d4l-account-pop" id="d4l-account-pop" hidden>
-        <% if (typeof user !== 'undefined' && user) { %>
-            <p>Welcome, <%= user.name %></p>
-            <a href="/customer/account">My account</a>
-            <a href="/customer/orders">Orders</a>
-            <button type="button" id="headerLogoutBtn">Logout</button>
-        <% } else { %>
-            <h3>For existing users</h3>
-            <form id="headerLoginForm">
-                <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                <label>Username or email address</label>
-                <input type="email" name="email" required placeholder="Ex: email@email.com">
-                <label>Password</label>
-                <input type="password" name="password" required placeholder="Ex: ***********">
-                <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-                    <div class="cf-turnstile" data-sitekey="<%= turnstileSiteKey %>" data-callback="onHeaderLoginTurnstileSuccess" data-error-callback="onHeaderLoginTurnstileError" data-expired-callback="onHeaderLoginTurnstileExpired" data-size="compact"></div>
-                    <div id="header-login-turnstile-error" class="d4l-error" style="display:none;">Please complete the security verification.</div>
-                <% } %>
-                <div id="headerLoginError" class="d4l-error" hidden></div>
-                <button type="submit" id="headerLoginSubmit" <%= (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) ? 'disabled' : '' %>>Log in</button>
-            </form>
-            <a class="d4l-google" href="/auth/google">Continue with Google</a>
-            <p class="d4l-signup">No account yet? <a href="/customer/register">Create an Account</a></p>
-        <% } %>
-    </div>
+    <!-- Slide-Out Account Drawer (WoodMart .login-form-side) -->
+    <aside class="d4l-drawer d4l-drawer-right" id="d4l-account-drawer" aria-label="My account" hidden>
+        <div class="d4l-drawer-head">
+            <span><%= (typeof user !== 'undefined' && user) ? 'MY ACCOUNT' : 'SIGN IN' %></span>
+            <button type="button" class="d4l-drawer-close" data-close-drawer aria-label="Close">&times;</button>
+        </div>
+        <div class="d4l-drawer-body">
+            <% if (typeof user !== 'undefined' && user) { %>
+                <p class="d4l-drawer-welcome">Welcome back, <strong><%= user.name %></strong></p>
+                <ul class="d4l-account-drawer-links">
+                    <li><a href="/customer/account"><i class="far fa-user"></i> My Profile</a></li>
+                    <li><a href="/customer/orders"><i class="fas fa-box"></i> My Orders</a></li>
+                    <li><a href="/customer/addresses"><i class="fas fa-map-marker-alt"></i> My Addresses</a></li>
+                    <li><a href="/wishlist"><i class="far fa-heart"></i> My Favorites</a></li>
+                </ul>
+                <button type="button" class="d4l-btn-outline-full" id="headerLogoutBtn">Logout</button>
+            <% } else { %>
+                <h3 class="d4l-drawer-subhead">FOR EXISTING USERS</h3>
+                <form id="headerLoginForm" class="d4l-drawer-form">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <label for="d4l-login-email">Email address *</label>
+                    <input id="d4l-login-email" type="email" name="email" required placeholder="Ex: email@email.com">
+                    <label for="d4l-login-pass">Password *</label>
+                    <input id="d4l-login-pass" type="password" name="password" required placeholder="***********">
+                    <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
+                        <div class="cf-turnstile" data-sitekey="<%= turnstileSiteKey %>" data-callback="onHeaderLoginTurnstileSuccess" data-error-callback="onHeaderLoginTurnstileError" data-expired-callback="onHeaderLoginTurnstileExpired" data-size="compact"></div>
+                        <div id="header-login-turnstile-error" class="d4l-error" style="display:none;">Please complete the security verification.</div>
+                    <% } %>
+                    <div id="headerLoginError" class="d4l-error" hidden></div>
+                    <button type="submit" class="d4l-btn-yellow-full" id="headerLoginSubmit" <%= (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) ? 'disabled' : '' %>>LOG IN</button>
+                </form>
+                <div class="d4l-drawer-links-row">
+                    <a href="/customer/forgot-password">Lost your password?</a>
+                </div>
+                <a class="d4l-btn-outline-full d4l-google-btn" href="/auth/google"><i class="fab fa-google"></i> Continue with Google</a>
+                <div class="d4l-drawer-create">
+                    <i class="far fa-user"></i>
+                    <p>No account yet?</p>
+                    <a href="/customer/register">CREATE AN ACCOUNT</a>
+                </div>
+            <% } %>
+        </div>
+    </aside>
+
+    <!-- Slide-Out Shopping Cart Drawer (WoodMart .cart-widget-side) -->
+    <aside class="d4l-drawer d4l-drawer-right" id="d4l-cart-drawer" aria-label="Shopping cart" hidden>
+        <div class="d4l-drawer-head">
+            <span>SHOPPING CART</span>
+            <button type="button" class="d4l-drawer-close" data-close-drawer aria-label="Close">&times;</button>
+        </div>
+        <div class="d4l-drawer-body d4l-minicart-body" id="d4l-minicart-body">
+            <p class="d4l-minicart-loading">Loading cart...</p>
+        </div>
+        <div class="d4l-drawer-foot" id="d4l-minicart-foot" hidden>
+            <div class="d4l-minicart-subtotal">
+                <span>Subtotal:</span>
+                <strong id="d4l-minicart-subtotal-val">0.00$</strong>
+            </div>
+            <a href="/cart" class="d4l-btn-outline-full">VIEW CART</a>
+            <a href="/checkout" class="d4l-btn-yellow-full">CHECKOUT</a>
+        </div>
+    </aside>
 </header>
+
+<!-- Quick View Modal (WoodMart 920px horizontal dark modal) -->
+<div class="d4l-qv-overlay" id="d4l-qv-overlay" hidden>
+    <div class="d4l-qv-modal" role="dialog" aria-modal="true" aria-labelledby="d4l-qv-title">
+        <button type="button" class="d4l-qv-close" id="d4l-qv-close" aria-label="Close quick view">&times;</button>
+        <div class="d4l-qv-content" id="d4l-qv-content">
+            <div class="d4l-qv-loading">Loading product...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Mobile Fixed Bottom Sticky Toolbar (55px, matching live .wd-toolbar) -->
 <nav class="d4l-mobile-bar" aria-label="Mobile shortcuts">
-    <a href="/our-categories" aria-label="Shop"><i class="fas fa-home"></i></a>
-    <a href="/wishlist" aria-label="Wishlist"><i class="far fa-heart"></i></a>
-    <a href="/cart" aria-label="Cart"><i class="fas fa-shopping-bag"></i></a>
-    <button type="button" id="d4l-account-btn" aria-label="My account"><i class="far fa-user"></i></button>
+    <a href="/our-categories" aria-label="Shop"><i class="fas fa-store"></i><span>Shop</span></a>
+    <button type="button" id="d4l-mobile-filter-shortcut" class="d4l-mobile-filter-shortcut" hidden aria-label="Filters"><i class="fas fa-sliders-h"></i><span>Filters</span></button>
+    <a href="/wishlist" aria-label="Wishlist"><i class="far fa-heart"></i><span>Favorites</span></a>
+    <button type="button" id="d4l-cart-btn-bar" aria-label="Cart">
+        <i class="fas fa-shopping-bag"></i>
+        <sup class="d4l-cart-count cart-badge"><%= currentCartCount %></sup>
+        <span>Cart</span>
+    </button>
+    <button type="button" id="d4l-account-btn" aria-label="My account"><i class="far fa-user"></i><span>Account</span></button>
 </nav>
+
 <script>
 (function () {
+    var backdrop = document.getElementById('d4l-drawer-backdrop');
+    var navDrawer = document.getElementById('d4l-nav');
+    var accountDrawer = document.getElementById('d4l-account-drawer');
+    var cartDrawer = document.getElementById('d4l-cart-drawer');
+
+    function closeAllDrawers() {
+        [navDrawer, accountDrawer, cartDrawer].forEach(function (d) {
+            if (d) { d.classList.remove('is-open'); d.hidden = true; }
+        });
+        if (backdrop) backdrop.hidden = true;
+        document.body.classList.remove('d4l-drawer-open');
+    }
+
+    function openDrawer(drawer) {
+        if (!drawer) return;
+        closeAllDrawers();
+        drawer.hidden = false;
+        if (backdrop) backdrop.hidden = false;
+        document.body.classList.add('d4l-drawer-open');
+        requestAnimationFrame(function () { drawer.classList.add('is-open'); });
+    }
+
+    window.d4lCloseDrawers = closeAllDrawers;
+    window.d4lOpenAccountDrawer = function () { openDrawer(accountDrawer); };
+    window.d4lOpenCartDrawer = function () {
+        openDrawer(cartDrawer);
+        if (typeof window.d4lRefreshMiniCart === 'function') window.d4lRefreshMiniCart();
+    };
+
     var burger = document.getElementById('d4l-burger');
-    var nav = document.getElementById('d4l-nav');
-    if (burger && nav) {
+    if (burger && navDrawer) {
         burger.addEventListener('click', function () {
-            var open = nav.hasAttribute('hidden');
-            if (open) nav.removeAttribute('hidden'); else nav.setAttribute('hidden', '');
-            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (navDrawer.hidden) openDrawer(navDrawer); else closeAllDrawers();
         });
     }
-    var pop = document.getElementById('d4l-account-pop');
-    function toggleAccount() {
-        if (!pop) return;
-        pop.hidden = !pop.hidden;
-    }
-    var accountBtn = document.getElementById('d4l-account-btn');
-    var accountBtnDesktop = document.getElementById('d4l-account-btn-desktop');
-    if (accountBtn) accountBtn.addEventListener('click', toggleAccount);
-    if (accountBtnDesktop) accountBtnDesktop.addEventListener('click', toggleAccount);
+    ['d4l-account-btn', 'd4l-account-btn-desktop'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', function () { openDrawer(accountDrawer); });
+    });
+    ['d4l-cart-btn-desktop', 'd4l-cart-btn-mobile', 'd4l-cart-btn-bar'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', function () { window.d4lOpenCartDrawer(); });
+    });
+    if (backdrop) backdrop.addEventListener('click', closeAllDrawers);
+    document.querySelectorAll('[data-close-drawer]').forEach(function (btn) {
+        btn.addEventListener('click', closeAllDrawers);
+    });
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeAllDrawers();
+    });
 
+    // Mobile submenu accordions
+    document.querySelectorAll('.d4l-mnav-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var sub = btn.closest('.d4l-mnav-group').querySelector('.d4l-mnav-sub');
+            if (!sub) return;
+            var open = sub.hidden;
+            sub.hidden = !open;
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.classList.toggle('is-open', open);
+        });
+    });
+
+    // Help dropdown
     var helpBtn = document.getElementById('d4l-help-btn');
     var helpMenu = document.getElementById('d4l-help-menu');
     if (helpBtn && helpMenu) {
@@ -176,5 +349,102 @@
             helpBtn.setAttribute('aria-expanded', 'false');
         });
     }
+
+    // Live 2-column search dropdown (keeps typed query on blur, no odd empty cell)
+    document.querySelectorAll('.d4l-search-box').forEach(function (box) {
+        var form = box.querySelector('.d4l-search');
+        var input = box.querySelector('input[name="search"]');
+        var clearBtn = box.querySelector('.d4l-search-clear');
+        var panel = box.querySelector('.d4l-suggest');
+        var grid = box.querySelector('.d4l-suggest-grid');
+        var allLink = box.querySelector('.d4l-suggest-all');
+        var currency = box.getAttribute('data-currency') || '$';
+        var timer = null;
+        var requestId = 0;
+        if (!form || !input || !panel || !grid || !allLink) return;
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function hidePanel() {
+            panel.setAttribute('hidden', '');
+        }
+
+        function syncClear() {
+            if (!clearBtn) return;
+            if (input.value) clearBtn.removeAttribute('hidden');
+            else clearBtn.setAttribute('hidden', '');
+        }
+
+        function showItems(items, query) {
+            allLink.setAttribute('href', '/shop?search=' + encodeURIComponent(query));
+            if (!items.length) {
+                grid.innerHTML = '<p class="d4l-suggest-empty">No products found</p>';
+                allLink.hidden = true;
+            } else {
+                allLink.hidden = false;
+                grid.innerHTML = items.map(function (item) {
+                    var img = item.image
+                        ? '<img src="' + escapeHtml(item.image) + '" alt="">'
+                        : '<span class="d4l-suggest-photo"></span>';
+                    return '<a class="d4l-suggest-hit" href="/shop/product/' + encodeURIComponent(item.slug) + '">' +
+                        img +
+                        '<span class="d4l-suggest-copy"><span class="d4l-suggest-name">' + escapeHtml(item.name) + '</span>' +
+                        '<span class="d4l-suggest-price">' + escapeHtml(item.price) + escapeHtml(currency) + '</span></span></a>';
+                }).join('');
+            }
+            panel.removeAttribute('hidden');
+        }
+
+        input.addEventListener('input', function () {
+            syncClear();
+            var query = input.value.trim();
+            window.clearTimeout(timer);
+            if (query.length < 2) {
+                hidePanel();
+                return;
+            }
+            timer = window.setTimeout(function () {
+                var current = ++requestId;
+                fetch('/api/shop/suggest?q=' + encodeURIComponent(query), { headers: { Accept: 'application/json' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (current !== requestId || input.value.trim() !== query) return;
+                        showItems(Array.isArray(data.items) ? data.items : [], query);
+                    })
+                    .catch(function () {
+                        if (current === requestId) hidePanel();
+                    });
+            }, 200);
+        });
+
+        input.addEventListener('focus', function () {
+            if (input.value.trim().length >= 2 && grid.children.length > 0) {
+                panel.removeAttribute('hidden');
+            }
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                input.value = '';
+                syncClear();
+                grid.innerHTML = '';
+                hidePanel();
+                input.focus();
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (!box.contains(event.target)) hidePanel();
+        });
+        input.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') hidePanel();
+        });
+    });
 })();
 </script>

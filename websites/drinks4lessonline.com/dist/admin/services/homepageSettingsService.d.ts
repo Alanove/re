@@ -1,6 +1,6 @@
-export declare const DEFAULT_HOMEPAGE_BANNER_IMAGE = "/images/Firefly-2.jpg";
-export declare const DEFAULT_HOMEPAGE_BANNER_TEXT = "SHOP GUERRA PRODUCTS";
-export declare const DEFAULT_HOMEPAGE_BANNER_LINK = "/products";
+export declare const DEFAULT_HOMEPAGE_BANNER_IMAGE = "/images/d4l/hero.webp";
+export declare const DEFAULT_HOMEPAGE_BANNER_TEXT = "SHOP DRINKS4LESS";
+export declare const DEFAULT_HOMEPAGE_BANNER_LINK = "/our-categories";
 export declare const DEFAULT_NEW_ARRIVALS_TITLE = "New Arrivals";
 export declare const DEFAULT_SALE_TITLE = "Sale";
 export declare const DEFAULT_SALE_META_DESCRIPTION = "Shop products currently on sale at Drinks4Less.";

@@ -14,7 +14,7 @@
 <!-- Breadcrumb End -->
 
 <!-- Account Start -->
-<div class="container-fluid pb-5">
+<div class="container-fluid pb-5 d4l-inner d4l-account-page">
     <div class="row px-xl-5">
         <div class="col-lg-3 mb-5">
             <%- include('../partials/account-sidebar') %>
@@ -45,6 +45,82 @@
                         </div>
                     </div>
                 </div>
+
+                <hr class="my-4">
+
+                <h5 class="mb-3">Edit profile</h5>
+                <div id="profileMessage" class="alert d-none" role="status"></div>
+                <form id="profileForm">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input class="form-control" type="text" name="name" value="<%= user.name || '' %>" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input class="form-control" type="email" name="email" value="<%= user.email || '' %>" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input class="form-control" type="tel" name="phone" value="<%= user.phone || '' %>" required inputmode="numeric" placeholder="8 digits">
+                    </div>
+                    <div class="form-group">
+                        <label>Date of birth</label>
+                        <input class="form-control" type="date" id="profile-dob" name="dateOfBirth" value="<%= user.dateOfBirth || '' %>" required>
+                        <small class="text-muted"><%= typeof dobDisplay !== 'undefined' && dobDisplay ? dobDisplay : 'dd/mm/yyyy' %>. You must be 18 or older.</small>
+                    </div>
+                    <div class="form-group form-check">
+                        <input class="form-check-input" type="checkbox" name="newsletter" id="profile-newsletter" value="1" <%= user.newsletterOptIn ? 'checked' : '' %>>
+                        <label class="form-check-label" for="profile-newsletter">Subscribe to the newsletter</label>
+                    </div>
+                    <div class="form-group">
+                        <label>New password</label>
+                        <input class="form-control" type="password" name="password" autocomplete="new-password" placeholder="Leave blank to keep the current password">
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm new password</label>
+                        <input class="form-control" type="password" name="confirmPassword" autocomplete="new-password">
+                    </div>
+                    <button class="btn btn-primary" type="submit">Save profile</button>
+                </form>
+                <script>
+                (function () {
+                    function adultIso() {
+                        var adult = new Date();
+                        adult.setFullYear(adult.getFullYear() - 18);
+                        return adult.toISOString().slice(0, 10);
+                    }
+                    var dob = document.getElementById('profile-dob');
+                    if (dob) {
+                        dob.max = adultIso();
+                        if (!dob.value) dob.value = dob.max;
+                    }
+                    var form = document.getElementById('profileForm');
+                    var box = document.getElementById('profileMessage');
+                    form.addEventListener('submit', function (event) {
+                        event.preventDefault();
+                        var data = new FormData(form);
+                        fetch('/api/customer/profile', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'CSRF-Token': data.get('_csrf') },
+                            body: JSON.stringify({
+                                _csrf: data.get('_csrf'),
+                                name: data.get('name'),
+                                email: data.get('email'),
+                                phone: data.get('phone'),
+                                dateOfBirth: data.get('dateOfBirth'),
+                                newsletter: data.get('newsletter') ? '1' : '0',
+                                password: data.get('password'),
+                                confirmPassword: data.get('confirmPassword')
+                            })
+                        }).then(function (response) { return response.json(); }).then(function (result) {
+                            box.classList.remove('d-none', 'alert-danger', 'alert-success');
+                            box.classList.add(result.success ? 'alert-success' : 'alert-danger');
+                            box.textContent = result.success ? 'Profile saved.' : (result.error || 'Could not save the profile');
+                        });
+                    });
+                })();
+                </script>
 
                 <hr class="my-4">
 

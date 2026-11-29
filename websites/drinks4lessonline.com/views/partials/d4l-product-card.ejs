@@ -1,0 +1,94 @@
+<%
+  const cats = (product.categories && product.categories.length)
+    ? product.categories
+    : (product.category ? [product.category] : []);
+  let hasVolumeTiers = false;
+  if (product.volume_tiers) {
+    try {
+      const vt = typeof product.volume_tiers === 'string' ? JSON.parse(product.volume_tiers) : product.volume_tiers;
+      hasVolumeTiers = Array.isArray(vt) && vt.length > 0;
+    } catch (e) { hasVolumeTiers = false; }
+  }
+  const imgSrc = (product.images && product.images.length)
+    ? (product.images[0].thumb_url || product.images[0].image_url)
+    : (typeof siteImage !== 'undefined' ? siteImage : '/images/logo.png');
+  const cardAvailable = typeof productAvailable === 'function'
+    ? productAvailable(product)
+    : (Number(product.track_inventory) !== 1 || Number(product.stock_quantity) > 0);
+  const maxQty = Number(product.track_inventory) === 1
+    ? Math.max(1, Number(product.stock_quantity || 1))
+    : 99;
+  const wishIds = (typeof wishlistProductIds !== 'undefined' && Array.isArray(wishlistProductIds)) ? wishlistProductIds : [];
+  const isSaved = wishIds.includes(Number(product.id));
+  const compareAt = Number(product.compare_at_price || 0);
+  const sellPrice = Number(product.price || 0);
+  const salePct = (compareAt > sellPrice && sellPrice > 0) ? Math.round(((compareAt - sellPrice) / compareAt) * 100) : 0;
+%>
+<article class="d4l-product-card<%= cardAvailable ? '' : ' is-soldout' %><%= hasVolumeTiers ? ' has-crown' : '' %>">
+  <div class="d4l-product-card-media">
+    <% if (!cardAvailable) { %>
+      <span class="d4l-soldout">SOLD<br>OUT</span>
+    <% } else if (salePct > 0) { %>
+      <span class="d4l-sale-badge">-<%= salePct %>%</span>
+    <% } %>
+
+    <% if (hasVolumeTiers) { %>
+      <img class="crown" src="/images/d4l/crown.webp" alt="Buy More Pay Less" title="Buy More, Pay Less">
+    <% } %>
+
+    <a href="/shop/product/<%= product.slug %>">
+      <img src="<%= imgSrc %>" alt="<%= product.name %>" loading="lazy">
+    </a>
+
+    <!-- Floating top-right action pill (Heart toggle + Quick View eye) -->
+    <div class="d4l-card-float-actions">
+      <button type="button"
+        class="add-to-wishlist-btn<%= isSaved ? ' is-active' : '' %>"
+        data-product-id="<%= product.id %>"
+        aria-pressed="<%= isSaved ? 'true' : 'false' %>"
+        title="<%= isSaved ? 'Remove from favorites' : 'Add to favorites' %>"
+        aria-label="Toggle favorite">
+        <i class="<%= isSaved ? 'fas' : 'far' %> fa-heart"></i>
+      </button>
+      <button type="button"
+        data-quickview-id="<%= product.id %>"
+        title="Quick view"
+        aria-label="Quick view">
+        <i class="far fa-eye"></i>
+      </button>
+    </div>
+
+    <!-- Bottom hover bar: [- 1 +] qty stepper + yellow ADD TO CART (or READ MORE when OOS) -->
+    <div class="d4l-card-hover-bar">
+      <% if (cardAvailable) { %>
+        <div class="d4l-card-qty">
+          <button type="button" data-card-qty-minus aria-label="Decrease quantity">&minus;</button>
+          <input type="text" value="1" max="<%= maxQty %>" readonly aria-label="Quantity">
+          <button type="button" data-card-qty-plus aria-label="Increase quantity">+</button>
+        </div>
+        <button type="button"
+          class="d4l-card-atc add-to-cart-btn"
+          data-product-id="<%= product.id %>"
+          data-has-variants="<%= !!product.has_variants %>"
+          data-slug="<%= product.slug %>">ADD TO CART</button>
+      <% } else { %>
+        <a class="d4l-card-atc" href="/shop/product/<%= product.slug %>">READ MORE</a>
+      <% } %>
+    </div>
+  </div>
+
+  <h3><a href="/shop/product/<%= product.slug %>"><%= product.name %></a></h3>
+
+  <% if (cats.length) { %>
+    <p class="d4l-product-card-cats">
+      <% cats.slice(0, 2).forEach(function (cat, i) { %>
+        <% if (i) { %>, <% } %>
+        <a href="/shop/category/<%= cat.slug %>"><%= cat.name %></a>
+      <% }); %>
+    </p>
+  <% } %>
+
+  <div class="d4l-product-card-price">
+    <%- include('product-listing-price', { product, customClass: '', multi_price_display: (typeof ecommerceSettings !== 'undefined' && ecommerceSettings && ecommerceSettings.multi_price_display) ? ecommerceSettings.multi_price_display : '' }) %>
+  </div>
+</article>

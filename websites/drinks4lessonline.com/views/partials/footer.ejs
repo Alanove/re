@@ -1,63 +1,111 @@
-<footer class="d4l-footer">
-    <div class="d4l-promises-wrap">
-        <div class="d4l-promises">
-            <div class="item">
-                <img src="/images/d4l/icon-buy-more.webp" alt="">
-                <strong>Buy More, Pay Less</strong>
+<%
+  const footerMenu = (typeof menus !== 'undefined' && menus.footer) ? menus.footer : [];
+  const defaultCols = [
+    [
+      { title: 'Our Story', url: '/our-story' },
+      { title: 'Contact us', url: '/contact-us' },
+      { title: 'Shop Now', url: '/our-categories' }
+    ],
+    [
+      { title: 'Privacy Policy', url: '/privacy-policy' },
+      { title: 'Terms and Conditions', url: '/terms-and-conditions' },
+      { title: 'Blog', url: '/blog' }
+    ],
+    [
+      { title: 'FAQs', url: '/faqs' },
+      { title: 'Careers', url: '/careers' },
+      { title: 'Shipment Policy', url: '/shipment-policy' }
+    ]
+  ];
+  let cols;
+  if (footerMenu.length > 0) {
+    const colSize = Math.ceil(footerMenu.length / 3) || 1;
+    cols = [
+      footerMenu.slice(0, colSize),
+      footerMenu.slice(colSize, colSize * 2),
+      footerMenu.slice(colSize * 2)
+    ];
+  } else {
+    cols = defaultCols;
+  }
+  const socialObj = (typeof siteSettings !== 'undefined' && siteSettings && siteSettings.socialMedia) ? siteSettings.socialMedia : {};
+  const fbUrl = (socialObj.facebook && String(socialObj.facebook).trim()) ? String(socialObj.facebook).trim() : 'https://www.facebook.com/Drinks4Less_lb';
+  const igUrl = (socialObj.instagram && String(socialObj.instagram).trim()) ? String(socialObj.instagram).trim() : 'https://www.instagram.com/Drinks4Less_lb/';
+%>
+<section class="d4l-prefooter" aria-label="Store promises">
+    <div class="d4l-prefooter-inner">
+        <div class="d4l-promises-row">
+            <div class="d4l-promises">
+                <div class="d4l-promise-item">
+                    <img src="/images/d4l/icon-buy-more.webp" alt="Buy More, Pay Less" width="60" height="60" loading="lazy">
+                    <strong>Buy More, Pay Less</strong>
+                </div>
+                <div class="d4l-promise-item">
+                    <img src="/images/d4l/icon-quality.webp" alt="High Quality Products" width="60" height="60" loading="lazy">
+                    <strong>High Quality Products</strong>
+                </div>
+                <div class="d4l-promise-item">
+                    <img src="/images/d4l/icon-delivery.webp" alt="Fast Delivery" width="60" height="60" loading="lazy">
+                    <strong>Fast Delivery</strong>
+                </div>
+                <div class="d4l-promise-item">
+                    <img src="/images/d4l/icon-cod.webp" alt="Cash On Delivery" width="60" height="60" loading="lazy">
+                    <strong>Cash On Delivery</strong>
+                </div>
             </div>
-            <div class="item">
-                <img src="/images/d4l/icon-quality.webp" alt="">
-                <strong>High Quality Products</strong>
-            </div>
-            <div class="item">
-                <img src="/images/d4l/icon-delivery.webp" alt="">
-                <strong>Fast Delivery</strong>
-            </div>
-            <div class="item">
-                <img src="/images/d4l/icon-cod.webp" alt="">
-                <strong>Cash On Delivery</strong>
+            <div class="d4l-promises-art-wrap">
+                <img class="d4l-promises-art" src="/images/d4l/promises-art.webp" alt="" aria-hidden="true" loading="lazy">
             </div>
         </div>
-        <img class="d4l-promises-art" src="/images/d4l/promises-art.webp" alt="">
+        <div class="d4l-prefooter-logo">
+            <a href="/" aria-label="Drinks 4 Less">
+                <img src="/images/logo.png" alt="Drinks 4 Less" width="162" height="72">
+            </a>
+        </div>
     </div>
+</section>
 
-    <div class="d4l-footer-grid">
-        <div class="foot-logo">
-            <a href="/"><img src="/images/logo.png" alt="Drinks 4 Less"></a>
-        </div>
-        <%
-          const footerMenu = (typeof menus !== 'undefined' && menus.footer) ? menus.footer : [];
-          const colSize = Math.ceil(footerMenu.length / 3) || 1;
-          const cols = [
-            footerMenu.slice(0, colSize),
-            footerMenu.slice(colSize, colSize * 2),
-            footerMenu.slice(colSize * 2)
-          ];
-        %>
-        <% cols.forEach(function (col) { %>
-            <div>
-                <ul>
-                    <% col.forEach(function (item) { %>
-                        <li><a href="<%= item.url %>"><%= item.title %></a></li>
-                    <% }); %>
-                </ul>
+<footer class="d4l-footer">
+    <div class="d4l-footer-inner">
+        <div class="d4l-footer-grid">
+            <div class="d4l-footer-links-cols">
+                <% cols.forEach(function (col) { %>
+                    <ul class="d4l-footer-col">
+                        <% col.forEach(function (item) { %>
+                            <li><a href="<%= item.url %>"><%= item.title %></a></li>
+                        <% }); %>
+                    </ul>
+                <% }); %>
             </div>
-        <% }); %>
-        <div>
-            <h4>Subscribe To Our Newsletter</h4>
-            <form id="newsletter-form" action="/newsletter" method="post">
-                <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                <input type="email" name="email" id="newsletter-email" placeholder="Email" required autocomplete="email">
-                <button type="submit" id="newsletter-submit">Subscribe</button>
-            </form>
-            <div class="d4l-social">
-                <a href="https://www.facebook.com/profile.php?id=100083022354012" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                <a href="https://www.instagram.com/explore/locations/105417708876633/drinks4less-lb/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            <div class="d4l-footer-newsletter">
+                <h4>Subscribe To Our Newsletter</h4>
+                <form id="newsletter-form" action="/newsletter" method="post">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <input type="email" name="email" id="newsletter-email" placeholder="Email" required autocomplete="email">
+                    <button type="submit" id="newsletter-submit">Subscribe</button>
+                </form>
+                <div id="newsletter-feedback" class="d4l-newsletter-feedback" aria-live="polite">
+                    <% if (typeof newsletterSuccess !== 'undefined' && newsletterSuccess) { %>
+                        <span class="is-ok"><%= newsletterSuccess %></span>
+                    <% } else if (typeof newsletterError !== 'undefined' && newsletterError) { %>
+                        <span class="is-err"><%= newsletterError %></span>
+                    <% } %>
+                </div>
+            </div>
+            <div class="d4l-footer-social-col">
+                <div class="d4l-social">
+                    <% if (fbUrl) { %>
+                        <a href="<%= fbUrl %>" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <% } %>
+                    <% if (igUrl) { %>
+                        <a href="<%= igUrl %>" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    <% } %>
+                </div>
             </div>
         </div>
+        <p class="d4l-copy">
+            Drinks4Less &copy; <%= new Date().getFullYear() %> | All Rights Reserved
+            <%# | by <a href="https://www.liteweb.info" target="_blank" rel="noopener noreferrer">www.liteweb.info</a> %>
+        </p>
     </div>
-    <p class="d4l-copy">
-        &copy; <%= new Date().getFullYear() %> Drinks4Less. All Rights Reserved.
-        | by <a href="https://www.liteweb.info" target="_blank" rel="noopener noreferrer">www.liteweb.info</a>
-    </p>
 </footer>

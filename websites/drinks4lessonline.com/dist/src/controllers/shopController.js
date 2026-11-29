@@ -59,6 +59,7 @@ const currentUrlProviderService_1 = require("../services/currentUrlProviderServi
 const usersService_1 = require("../../admin/services/usersService");
 const aramexApiClient_1 = require("../aramex/aramexApiClient");
 const variantDisplayService_1 = require("../services/variantDisplayService");
+const volumeDiscountService_1 = require("../services/volumeDiscountService");
 const productOgImage_1 = require("../utils/productOgImage");
 const homepageSettingsService_1 = require("../../admin/services/homepageSettingsService");
 const facebookCatalogId_1 = require("../utils/facebookCatalogId");
@@ -84,11 +85,27 @@ class ShopController {
         }
         return true;
     }
+    static async suggest(req, res) {
+        const raw = typeof req.query.q === 'string' ? req.query.q : '';
+        const q = raw.trim().slice(0, 80);
+        if (q.length < 2 || /[\u0000-\u001f]/.test(q)) {
+            res.json({ items: [] });
+            return;
+        }
+        try {
+            const items = await productService_1.default.suggestProducts(q, 8);
+            res.json({ items });
+        }
+        catch (error) {
+            console.error('Search suggest failed:', error);
+            res.status(500).json({ items: [] });
+        }
+    }
     static async index(req, res) {
         try {
             const categorySlug = req.params.categorySlug;
             const brandSlug = req.params.brandSlug;
-            const { search, min_price, max_price, featured, page = '1', limit = '40', sort_by = 'created_at', sort_order = 'DESC', ...attributeParams } = req.query;
+            const { search, min_price, max_price, featured, page = '1', limit: _pageSizeIgnored, in_stock, country, fabrication, sort_by = 'created_at', sort_order = 'DESC', ...attributeParams } = req.query;
             const categories = await categoryService_1.default.getCategoryTree();
             const productAttributeService = productAttributeService_1.ProductAttributeService.getInstance();
             const allAttributes = await productAttributeService.getAllProductAttributes(false);
@@ -161,6 +178,46 @@ class ShopController {
                 const max = parseFloat(max_price);
                 filteredProducts = filteredProducts.filter(p => Number(p.price) <= max);
             }
+            const inStockOnly = in_stock !== '0';
+            if (inStockOnly) {
+                filteredProducts = filteredProducts.filter((p) => !p.track_inventory || Number(p.stock_quantity) > 0);
+            }
+            const countryFilter = typeof country === 'string' ? country.trim() : '';
+            const fabricationFilter = typeof fabrication === 'string' ? fabrication.trim() : '';
+            if (countryFilter) {
+                filteredProducts = filteredProducts.filter((p) => String(p.country_of_origin || '') === countryFilter);
+            }
+            if (fabricationFilter) {
+                filteredProducts = filteredProducts.filter((p) => String(p.fabrication_type || '') === fabricationFilter);
+            }
+            const categoryKey = String(categorySlug || '').toLowerCase();
+            const countryOptions = [...new Set(allProducts.map((p) => String(p.country_of_origin || '').trim()).filter(Boolean))].sort();
+            const fabricationOptions = [...new Set(allProducts.map((p) => String(p.fabrication_type || '').trim()).filter(Boolean))].sort();
+            const brandIdsInSet = [...new Set(allProducts.map((p) => Number(p.brand_id)).filter((id) => Number.isFinite(id) && id > 0))];
+            let brandOptions = [];
+            if (brandIdsInSet.length > 0) {
+                const [bRows] = await database_1.db.query(`SELECT id, name, slug FROM brands WHERE id IN (?) AND is_active = 1 ORDER BY name ASC`, [brandIdsInSet]);
+                const brandCounts = new Map();
+                for (const p of allProducts) {
+                    const bid = Number(p.brand_id);
+                    if (bid > 0)
+                        brandCounts.set(bid, (brandCounts.get(bid) || 0) + 1);
+                }
+                brandOptions = (Array.isArray(bRows) ? bRows : []).map((b) => ({
+                    id: Number(b.id),
+                    name: String(b.name),
+                    slug: String(b.slug),
+                    count: brandCounts.get(Number(b.id)) || 0
+                }));
+            }
+            const brandQueryFilter = typeof req.query.brand === 'string' ? req.query.brand.trim().toLowerCase() : '';
+            if (brandQueryFilter) {
+                const matchedBrand = brandOptions.find((b) => b.slug.toLowerCase() === brandQueryFilter);
+                if (matchedBrand) {
+                    filteredProducts = filteredProducts.filter((p) => Number(p.brand_id) === matchedBrand.id);
+                }
+            }
+            const hasFeaturedInSet = allProducts.some((p) => Number(p.is_featured) === 1 || p.is_featured === true);
             const availableFilters = await ShopController.calculateAvailableFilters(baseFilters, filteredProducts);
             if (categoryData && categoryData.parent_id) {
                 const parentId = categoryData.parent_id;
@@ -198,8 +255,8 @@ class ShopController {
                     availableFilters.attributes = allAttributes;
                 }
             }
-            const pageNum = parseInt(page, 10);
-            const limitNum = parseInt(limit, 10);
+            const pageNum = Math.max(1, parseInt(page, 10) || 1);
+            const limitNum = 100;
             const total = filteredProducts.length;
             const totalPages = Math.ceil(total / limitNum);
             const offset = (pageNum - 1) * limitNum;
@@ -265,10 +322,18 @@ class ShopController {
                     min_price,
                     max_price,
                     featured,
+                    brand: brandQueryFilter || brandSlug || '',
+                    in_stock: inStockOnly ? '1' : '0',
+                    country: countryFilter,
+                    fabrication: fabricationFilter,
                     sort_by,
                     sort_order,
                     ...attributeFilters
                 },
+                brandOptions,
+                hasFeaturedInSet,
+                countryOptions,
+                fabricationOptions,
                 priceRange
             });
         }
@@ -399,7 +464,7 @@ class ShopController {
                 res.status(404).render('404');
                 return;
             }
-            const relatedProducts = await productService_1.default.getRelatedProducts(product.id, product.category_id, 4);
+            const relatedProducts = await productService_1.default.getRelatedProducts(product.id, product.category_id, 10);
             await productService_1.default.attachColorOptionsForListing(relatedProducts);
             (0, productService_1.attachMultiPriceListingFieldsForProduct)(productDetails, productDetails.variants || []);
             const reviews = await reviewService_1.default.getProductReviews(product.id, {
@@ -429,6 +494,28 @@ class ShopController {
                     : parseFloat(String(productDetails.price)) || 0,
                 currency: ShopController.metaCurrency(res)
             };
+            const volumeTiers = (0, volumeDiscountService_1.parseTiers)(productDetails.volume_tiers);
+            const volumeListPrice = defaultVariant?.price != null
+                ? parseFloat(String(defaultVariant.price))
+                : parseFloat(String(productDetails.price)) || 0;
+            const volumeTierRows = volumeTiers.map((tier) => {
+                const rangeLabel = tier.to == null
+                    ? `${tier.from}+`
+                    : tier.from === tier.to
+                        ? String(tier.from)
+                        : `${tier.from}–${tier.to}`;
+                const discountLabel = tier.type === 'percent' ? `${tier.value}%` : `$${tier.value.toFixed(2)} off`;
+                const sampleQty = tier.from;
+                const pricing = (0, volumeDiscountService_1.unitPriceAfterDiscount)(volumeListPrice, sampleQty, volumeTiers);
+                return {
+                    from: tier.from,
+                    to: tier.to,
+                    rangeLabel,
+                    discountLabel,
+                    unitPrice: pricing.unitPrice,
+                    discountPercent: pricing.discountPercent
+                };
+            });
             res.render('detail', {
                 product: productDetails,
                 relatedProducts,
@@ -436,6 +523,8 @@ class ShopController {
                 reviews,
                 productAttributes,
                 variantDisplay,
+                volumeTierRows,
+                volumeListPrice,
                 currentFullUrl: req.protocol + '://' + req.get('host') + req.originalUrl,
                 turnstileSiteKey: (0, turnstile_1.getTurnstileSiteKey)(),
                 isDevelopment: env_config_1.envConfig.nodeEnv !== 'production'
@@ -458,6 +547,7 @@ class ShopController {
                 cart = await cartService_1.default.getOrCreateSessionCart(sessionId);
             }
             const cartTotals = await cartService_1.default.getCartTotals(cart.id);
+            const volumeBreakdown = await cartService_1.default.getCartDiscountBreakdown(cart.id);
             let discountAmount = 0;
             let appliedDiscount = null;
             if (cart.discount_code) {
@@ -473,9 +563,12 @@ class ShopController {
             }
             const totals = {
                 ...cartTotals,
+                subtotal: volumeBreakdown.subtotal,
+                totalBeforeDiscount: volumeBreakdown.totalBeforeDiscount,
+                volumeDiscount: volumeBreakdown.volumeDiscount,
                 shipping: 0,
                 discount: discountAmount,
-                total: Math.max(0, cartTotals.subtotal - discountAmount)
+                total: Math.max(0, volumeBreakdown.subtotal - discountAmount)
             };
             res.locals.pageTitle = 'Cart';
             const cartOg = cart.items?.find((i) => i.image_url && String(i.image_url).trim())?.image_url;
@@ -486,7 +579,8 @@ class ShopController {
                 totals,
                 appliedDiscountCode: cart.discount_code,
                 cancelled: req.query.cancelled === '1',
-                metaCheckoutFailed: req.query.error === 'meta_checkout'
+                metaCheckoutFailed: req.query.error === 'meta_checkout',
+                orderAgainSkipped: typeof req.query.skipped === 'string' ? req.query.skipped : ''
             });
         }
         catch (error) {
@@ -559,7 +653,8 @@ class ShopController {
         }
         catch (error) {
             console.error('Error updating cart item:', error);
-            res.status(500).json({ error: 'Failed to update cart item' });
+            const message = error?.message === 'Not enough stock' ? 'Not enough stock' : 'Failed to update cart item';
+            res.status(error?.message === 'Not enough stock' ? 400 : 500).json({ error: message });
         }
     }
     static async removeCartItem(req, res) {
@@ -644,6 +739,7 @@ class ShopController {
                         : null;
             }
             const cartTotals = await cartService_1.default.getCartTotals(cart.id);
+            const volumeBreakdown = await cartService_1.default.getCartDiscountBreakdown(cart.id);
             if (debugOn)
                 console.log(`[Checkout Debug] Cart totals:`, cartTotals);
             if (cartTotals.itemCount === 0) {
@@ -666,9 +762,12 @@ class ShopController {
             }
             const totals = {
                 ...cartTotals,
+                subtotal: volumeBreakdown.subtotal,
+                totalBeforeDiscount: volumeBreakdown.totalBeforeDiscount,
+                volumeDiscount: volumeBreakdown.volumeDiscount,
                 shipping: 0,
                 discount: discountAmount,
-                total: Math.max(0, cartTotals.subtotal - discountAmount)
+                total: Math.max(0, volumeBreakdown.subtotal - discountAmount)
             };
             let countries = [];
             try {
@@ -1252,7 +1351,7 @@ class ShopController {
         try {
             const sessionId = req.sessionID;
             const customerId = req.session.user?.id;
-            const { shipping_address, billing_address, shipping_method_id, payment_method_id, discount_code, selected_shipping_cost: frontendShippingCost } = req.body;
+            const { shipping_address, billing_address, shipping_method_id, payment_method_id, discount_code, selected_shipping_cost: frontendShippingCost, gift_wrap, gift_message } = req.body;
             if (!shipping_address || typeof shipping_address !== 'object') {
                 res.status(400).json({ success: false, error: 'Shipping address is required' });
                 return;
@@ -1264,6 +1363,23 @@ class ShopController {
             if (!payment_method_id) {
                 res.status(400).json({ success: false, error: 'Please select a payment method' });
                 return;
+            }
+            const checkoutCountry = String(shipping_address.country || '').trim().toUpperCase();
+            if (checkoutCountry === '' || checkoutCountry === 'LB' || checkoutCountry === 'LEBANON') {
+                const { lebanonPhoneDigits } = await Promise.resolve().then(() => __importStar(require('../utils/customerFields')));
+                if (!lebanonPhoneDigits(String(shipping_address.phone || ''))) {
+                    res.status(400).json({ success: false, error: 'Enter an 8-digit Lebanon phone number' });
+                    return;
+                }
+            }
+            const giftOn = gift_wrap === '1' || gift_wrap === 'on' || gift_wrap === true;
+            const giftMessage = giftOn ? String(gift_message || '').replace(/\r\n/g, '\n').slice(0, 300) : '';
+            let giftFee = 0;
+            if (giftOn) {
+                const settingsService = ecommerceSettingsService_1.EcommerceSettingsService.getInstance();
+                const storeSettings = await settingsService.getSettings();
+                const configured = Number(storeSettings.gift_wrap_fee);
+                giftFee = Number.isFinite(configured) && configured >= 0 ? configured : 2;
             }
             let cart;
             if (customerId) {
@@ -1336,7 +1452,7 @@ class ShopController {
                 }
             }
             const taxAmount = 0;
-            const finalTotal = Math.max(0, cartTotals.subtotal + shippingAmount + taxAmount - discountAmount);
+            const finalTotal = Math.max(0, cartTotals.subtotal + shippingAmount + taxAmount + giftFee - discountAmount);
             const paymentMethod = await paymentService_1.default.getPaymentMethodById(parseInt(payment_method_id));
             const countryCode = shipping_address.country ? String(shipping_address.country).trim() : '';
             const allowedMethods = await paymentService_1.default.getActivePaymentMethods(countryCode || undefined);
@@ -1373,11 +1489,86 @@ class ShopController {
             if (discountId) {
                 orderData.discount_code = finalDiscountCode;
             }
+            if (giftOn) {
+                orderData.notes = giftMessage ? `Gift wrap: ${giftMessage}` : 'Gift wrap';
+            }
             const order = await orderService_1.default.createOrder(orderData);
+            const volumeBreakdownForOrder = await cartService_1.default.getCartDiscountBreakdown(cart.id);
+            if (giftOn || volumeBreakdownForOrder.volumeDiscount > 0) {
+                const { ensureStoreColumns } = await Promise.resolve().then(() => __importStar(require('../utils/storeColumns')));
+                await ensureStoreColumns();
+                await database_1.db.query(`UPDATE orders SET gift_wrap_fee = ?, gift_message = ?, volume_discount_amount = ? WHERE id = ?`, [giftOn ? giftFee : 0, giftOn && giftMessage ? giftMessage : null, volumeBreakdownForOrder.volumeDiscount || 0, order.id]);
+            }
             if (discountId && discountAmount > 0) {
                 await discountService_1.default.recordDiscountUsage(discountId, order.id, customerId || null, discountAmount);
             }
+            let shippingMethodName = 'Delivery';
+            if (shipping_method_id) {
+                const resolvedRate = await shippingService_1.default.getShippingRateById(parseInt(shipping_method_id, 10)).catch(() => null);
+                if (resolvedRate?.name)
+                    shippingMethodName = resolvedRate.name;
+            }
+            const settingsService = ecommerceSettingsService_1.EcommerceSettingsService.getInstance();
+            const storeSettings = await settingsService.getSettings();
+            const adminRecipients = String(storeSettings.admin_order_emails || storeSettings.store_email || process.env.SMTP_FROM || 'roubarizk@yahoo.com, george@wadihco.com');
+            const buildEmailItems = async () => {
+                const orderItems = await orderService_1.default.getOrderItems(order.id);
+                const list = orderItems.map(item => ({
+                    name: item.variant_name ? `${item.product_name || 'Product'} (${item.variant_name})` : (item.product_name || 'Product'),
+                    quantity: item.quantity,
+                    price: Number(item.unit_price)
+                }));
+                if (giftOn && giftFee > 0) {
+                    list.push({
+                        name: giftMessage ? `Gift wrap: ${giftMessage}` : 'Gift wrap',
+                        quantity: 1,
+                        price: giftFee
+                    });
+                }
+                return list;
+            };
             const appBaseUrl = (0, currentUrlProviderService_1.getBaseUrl)(req);
+            const paymentCode = String(paymentMethod?.code || '').toLowerCase();
+            if (paymentCode === 'whish') {
+                await orderService_1.default.updateOrderStatus(order.id, 'pending');
+                await cartService_1.default.clearCart(cart.id);
+                await cartService_1.default.setCartDiscount(cart.id, null);
+                const whishCopy = String(storeSettings.whish_instructions || '').trim()
+                    || 'You have selected to pay through Whish Money. Transfer to +961 3 618 944 and send us the payment receipt (mentioning your order number) via WhatsApp to +961 81 143 065 so that we can confirm and proceed with your order.';
+                (async () => {
+                    try {
+                        const emailItems = await buildEmailItems();
+                        await emailService_1.default.sendOrderConfirmation(order.order_number, shipping_address.email, `${shipping_address.first_name} ${shipping_address.last_name}`, {
+                            items: emailItems,
+                            subtotal: cartTotals.subtotal,
+                            tax: taxAmount,
+                            shipping: shippingAmount,
+                            discount: discountAmount,
+                            total: finalTotal,
+                            shippingAddress: shipping_address,
+                            shippingMethod: shippingMethodName,
+                            whishInstructions: whishCopy
+                        });
+                        await emailService_1.default.sendNewOrderNotification(adminRecipients, order.order_number, `${shipping_address.first_name} ${shipping_address.last_name}`, shipping_address.email, {
+                            items: emailItems,
+                            total: finalTotal,
+                            subtotal: cartTotals.subtotal,
+                            shipping: shippingAmount,
+                            shippingAddress: shipping_address
+                        });
+                    }
+                    catch (emailErr) {
+                        console.error('Error sending Whish order emails:', emailErr);
+                    }
+                })();
+                res.json({
+                    success: true,
+                    orderNumber: order.order_number,
+                    orderId: order.id,
+                    redirectUrl: `/order-success?orderNumber=${encodeURIComponent(order.order_number)}&whish=1`
+                });
+                return;
+            }
             const billingForGateway = billing_address || shipping_address;
             const customerNameForGateway = [billingForGateway?.first_name, billingForGateway?.last_name].filter(Boolean).join(' ') || undefined;
             const paymentData = {
@@ -1424,6 +1615,13 @@ class ShopController {
                             quantity: item.quantity,
                             price: Number(item.unit_price)
                         }));
+                        if (giftOn && giftFee > 0) {
+                            emailItems.push({
+                                name: giftMessage ? `Gift wrap: ${giftMessage}` : 'Gift wrap',
+                                quantity: 1,
+                                price: giftFee
+                            });
+                        }
                         const settingsService = ecommerceSettingsService_1.EcommerceSettingsService.getInstance();
                         const settings = await settingsService.getSettings();
                         const storeEmail = settings.store_email || process.env.SMTP_FROM || 'admin@example.com';
@@ -1436,7 +1634,7 @@ class ShopController {
                             total: finalTotal,
                             shippingAddress: shipping_address
                         });
-                        await emailService_1.default.sendNewOrderNotification(storeEmail, order.order_number, `${shipping_address.first_name} ${shipping_address.last_name}`, shipping_address.email, {
+                        await emailService_1.default.sendNewOrderNotification(adminRecipients, order.order_number, `${shipping_address.first_name} ${shipping_address.last_name}`, shipping_address.email, {
                             items: emailItems,
                             total: finalTotal,
                             subtotal: cartTotals.subtotal,
@@ -1549,6 +1747,116 @@ class ShopController {
             res.status(500).json({ error: 'Failed to get reviews' });
         }
     }
+    static async getCartJson(req, res) {
+        try {
+            const sessionId = req.sessionID;
+            const customerId = req.session.user?.id;
+            let cartId = null;
+            if (customerId) {
+                const cart = await cartService_1.default.getOrCreateCustomerCart(customerId);
+                cartId = cart.id;
+            }
+            else {
+                const [rows] = await database_1.db.query('SELECT id FROM shopping_carts WHERE session_id = ? LIMIT 1', [sessionId]);
+                if (rows.length > 0)
+                    cartId = rows[0].id;
+            }
+            if (!cartId) {
+                res.json({ success: true, items: [], count: 0, subtotal: 0, totalBeforeDiscount: 0, volumeDiscount: 0 });
+                return;
+            }
+            const items = await cartService_1.default.getCartItems(cartId);
+            const breakdown = await cartService_1.default.getCartDiscountBreakdown(cartId);
+            const count = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+            res.json({
+                success: true,
+                items: items.map((i) => ({
+                    id: i.id,
+                    product_id: i.product_id,
+                    name: i.product_name,
+                    slug: i.product_slug,
+                    image: i.image_url || '/images/logo.png',
+                    quantity: i.quantity,
+                    price: Number(i.price || 0),
+                    list_price: Number(i.list_price != null ? i.list_price : i.price || 0),
+                    discount_percent: Number(i.discount_percent || 0)
+                })),
+                count,
+                subtotal: breakdown.subtotal,
+                totalBeforeDiscount: breakdown.totalBeforeDiscount,
+                volumeDiscount: breakdown.volumeDiscount
+            });
+        }
+        catch (error) {
+            console.error('Error getting cart JSON:', error);
+            res.status(500).json({ success: false, items: [], count: 0, subtotal: 0 });
+        }
+    }
+    static async getLebanonAreas(_req, res) {
+        const BASE_AREAS = [
+            ['K1', 'Keserwan - elevation<100m'],
+            ['K2', 'Keserwan - 100m<elevation<600m'],
+            ['K3', 'Keserwan - elevation>600m'],
+            ['MTN1', 'Matn - elevation<100m'],
+            ['MTN2', 'Matn - 100m<elevation<600m'],
+            ['MTN3', 'Matn - elevation>600m'],
+            ['ACH', 'Beirut - Achrafiye'],
+            ['BEY', 'Beirut'],
+            ['BD1', 'Baabda - elevation<600m'],
+            ['BD2', 'Baabda - elevation>600m'],
+            ['JB1', 'Jbeil - elevation<100m'],
+            ['JB2', 'Jbeil - elevation>100m'],
+            ['BAT1', 'Batroun - elevation<100m'],
+            ['BAT2', 'Batroun - elevation>100m'],
+            ['ML', 'Mount Lebanon'],
+            ['AK', 'Akkar'],
+            ['BH', 'Baalbek-Hermel'],
+            ['BQ', 'Beqaa'],
+            ['NB', 'Nabatieh'],
+            ['NR', 'North'],
+            ['STH', 'South']
+        ];
+        try {
+            const [zones] = await database_1.db.query('SELECT id, countries FROM shipping_zones WHERE is_active = 1');
+            const [rates] = await database_1.db.query("SELECT zone_id, base_rate FROM shipping_rates WHERE is_active = 1 AND LOWER(name) NOT LIKE '%pickup%' ORDER BY order_index ASC, id ASC");
+            const zoneFee = new Map();
+            for (const r of rates) {
+                if (!zoneFee.has(r.zone_id))
+                    zoneFee.set(r.zone_id, Number(r.base_rate || 0));
+            }
+            const codeFee = new Map();
+            for (const z of zones) {
+                let codes = [];
+                try {
+                    codes = JSON.parse(z.countries || '[]');
+                }
+                catch {
+                    codes = [];
+                }
+                const fee = zoneFee.get(z.id);
+                if (fee === undefined)
+                    continue;
+                for (const c of codes) {
+                    const upper = String(c).trim().toUpperCase();
+                    if (upper.startsWith('LB:'))
+                        codeFee.set(upper.slice(3), fee);
+                }
+            }
+            const areas = BASE_AREAS.map(([code, name]) => {
+                const fee = codeFee.get(code);
+                const label = fee !== undefined ? `${name} (${fee % 1 === 0 ? fee.toFixed(0) : fee.toFixed(2)}$)` : name;
+                return { code, name, fee: fee ?? null, label };
+            });
+            res.json({ success: true, areas });
+        }
+        catch (error) {
+            console.error('Error fetching Lebanon areas:', error);
+            res.json({
+                success: true,
+                areas: BASE_AREAS.map(([code, name]) => ({ code, name, fee: null, label: name }))
+            });
+        }
+    }
     static async getProductDetails(req, res) {
         try {
             const { id } = req.params;
@@ -1560,11 +1868,25 @@ class ShopController {
             const productAttributeService = productAttributeService_1.ProductAttributeService.getInstance();
             const productAttributes = await productAttributeService.getProductAttributes(product.id);
             const variantDisplay = (0, variantDisplayService_1.buildVariantDisplayModel)(product, product.variants || [], productAttributes);
+            const volumeTiers = (0, volumeDiscountService_1.parseTiers)(product.volume_tiers);
+            const basePrice = parseFloat(String(product.price || 0)) || 0;
+            const volumeTierRows = volumeTiers.map((tier) => {
+                const rangeLabel = tier.to == null ? `${tier.from}+` : tier.from === tier.to ? String(tier.from) : `${tier.from}–${tier.to}`;
+                const pricing = (0, volumeDiscountService_1.unitPriceAfterDiscount)(basePrice, tier.from, volumeTiers);
+                return {
+                    from: tier.from,
+                    to: tier.to,
+                    rangeLabel,
+                    discountPercent: pricing.discountPercent,
+                    unitPrice: pricing.unitPrice
+                };
+            });
             res.json({
                 success: true,
                 product,
                 productAttributes,
-                variantDisplay
+                variantDisplay,
+                volumeTierRows
             });
         }
         catch (error) {

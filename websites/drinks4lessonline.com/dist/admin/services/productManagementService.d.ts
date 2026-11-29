@@ -27,6 +27,7 @@ export interface ProductCreateData {
     meta_title?: string | undefined;
     meta_description?: string | undefined;
     meta_keywords?: string | undefined;
+    volume_tiers?: string | null | undefined;
 }
 export interface ProductVariantData {
     product_id: number;

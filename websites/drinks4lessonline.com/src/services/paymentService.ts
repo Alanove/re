@@ -143,7 +143,11 @@ export class PaymentService {
         return true;
       });
 
-      filtered = filtered.filter((method: PaymentMethod) => method.code === 'cash_on_delivery');
+      if (!countryCode || this.isLebanon(countryCode)) {
+        filtered = filtered.filter((method: PaymentMethod) =>
+          method.code === 'cash_on_delivery' || method.code === 'whish'
+        );
+      }
 
       return filtered;
     } catch (error) {
@@ -375,42 +379,68 @@ export class PaymentService {
    */
   public async initializeDefaultPaymentMethods(): Promise<void> {
     try {
-      // Check if methods already exist
       const [existing] = await db.query<any>(
         'SELECT id FROM payment_methods LIMIT 1'
       );
 
-      if (existing.length > 0) {
-        return; // Already initialized
+      if (existing.length === 0) {
+        await db.query(
+          `INSERT INTO payment_methods (name, code, type, description, is_active, order_index)
+          VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            'Cash on Delivery',
+            'cash_on_delivery',
+            'manual',
+            'Pay with cash when your order is delivered',
+            true,
+            1
+          ]
+        );
+
+        await db.query(
+          `INSERT INTO payment_methods (name, code, type, description, config, is_active, order_index)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            'Pay with bank card',
+            'netcommerce',
+            'gateway',
+            'Pay with bank card',
+            JSON.stringify({ testMode: true }),
+            true,
+            2
+          ]
+        );
       }
 
-      // Insert Cash on Delivery
-      await db.query(
-        `INSERT INTO payment_methods (name, code, type, description, is_active, order_index)
-        VALUES (?, ?, ?, ?, ?, ?)`,
-        [
-          'Cash on Delivery',
-          'cash_on_delivery',
-          'manual',
-          'Pay with cash when your order is delivered',
-          true,
-          1
-        ]
+      const [whish] = await db.query<any>(
+        `SELECT id FROM payment_methods WHERE code = 'whish' LIMIT 1`
       );
+      if (whish.length === 0) {
+        await db.query(
+          `INSERT INTO payment_methods (name, code, type, description, is_active, order_index)
+          VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            'Whish',
+            'whish',
+            'manual',
+            'Pay by Whish. The order stays pending until staff confirm payment.',
+            true,
+            3
+          ]
+        );
+      }
 
-      // Insert NetCommerce placeholder (will be configured later)
+      const zoukMap = 'https://www.google.com/maps/search/?api=1&query=Zouk+Mosbeh+Lebanon';
+      const sahelMap = 'https://www.google.com/maps/search/?api=1&query=Sahel+Alma+Lebanon';
       await db.query(
-        `INSERT INTO payment_methods (name, code, type, description, config, is_active, order_index)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          'Pay with bank card',
-          'netcommerce',
-          'gateway',
-          'Pay with bank card',
-          JSON.stringify({ testMode: true }),
-          true,
-          2
-        ]
+        `UPDATE shipping_rates SET name = ?, description = ?
+         WHERE LOWER(name) LIKE '%pickup%' AND zone_id IN (1, 3) AND name NOT LIKE 'Pickup —%'`,
+        ['Pickup — Zouk Mosbeh', zoukMap]
+      );
+      await db.query(
+        `UPDATE shipping_rates SET name = ?, description = ?
+         WHERE LOWER(name) LIKE '%pickup%' AND zone_id = 2 AND name NOT LIKE 'Pickup —%'`,
+        ['Pickup — Sahel Alma', sahelMap]
       );
     } catch (error) {
       console.error('Error initializing default payment methods:', error);

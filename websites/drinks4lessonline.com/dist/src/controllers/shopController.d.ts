@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 export declare class ShopController {
     private static metaCurrency;
     private static ensureOrderBelongsToUser;
+    static suggest(req: Request, res: Response): Promise<void>;
     static index(req: Request, res: Response): Promise<void>;
     private static calculateAvailableFilters;
     static detail(req: Request, res: Response): Promise<void>;
@@ -25,6 +26,8 @@ export declare class ShopController {
     static validateDiscount(req: Request, res: Response): Promise<void>;
     static submitReview(req: Request, res: Response): Promise<void>;
     static getReviews(req: Request, res: Response): Promise<void>;
+    static getCartJson(req: Request, res: Response): Promise<void>;
+    static getLebanonAreas(_req: Request, res: Response): Promise<void>;
     static getProductDetails(req: Request, res: Response): Promise<void>;
 }
 //# sourceMappingURL=shopController.d.ts.map

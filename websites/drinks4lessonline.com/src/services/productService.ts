@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import type { VolumeTier } from './volumeDiscountService';
 import { ProductAttributeService } from '../../admin/services/productAttributeService';
 import { buildColorOptionsForListing } from './variantDisplayService';
 import { resolveListingThumbUrl } from './imageThumbService';
@@ -69,6 +70,7 @@ export interface Product {
   created_at: Date;
   updated_at: Date;
   has_variants?: boolean;
+  volume_tiers?: string | VolumeTier[] | null;
 }
 
 export interface ProductWithDetails extends Product {
@@ -365,7 +367,7 @@ export class ProductService {
                   // The value needs to be passed as a JSON array containing the number
                   return `JSON_CONTAINS(selected_values, ?)`;
                 }).join(' OR ');
-                
+
                 attributeConditions.push(
                   `p.id IN (
                     SELECT product_id FROM product_attributes 
@@ -568,17 +570,17 @@ export class ProductService {
         for (const [attrSlug, valueArray] of Object.entries(attributeFilters)) {
           if (Array.isArray(valueArray) && valueArray.length > 0) {
             // Find variant_type_id by slug
-             // NOTE: This requires DB calls which might be expensive inside a loop if many filters. 
-             // Ideally we should optimize this but for consistency with getProducts we keep it similar structure 
-             // or duplicates the logic. 
-             // Since we can't easily await inside the loop and construct query synchronously without refactoring getProducts,
-             // I will assume for now we can copy the logic, but the DB calls inside getProducts loop are tricky to replicate 
-             // without duplicating the async logic.
-             
-             // To be safe and correct, I should fully replicate the async logic or refactor.
-             // Given I am in the `ProductService` class, I can't easily call local vars of `getProducts`.
-             // I will duplicate the async loop logic here.
-             
+            // NOTE: This requires DB calls which might be expensive inside a loop if many filters. 
+            // Ideally we should optimize this but for consistency with getProducts we keep it similar structure 
+            // or duplicates the logic. 
+            // Since we can't easily await inside the loop and construct query synchronously without refactoring getProducts,
+            // I will assume for now we can copy the logic, but the DB calls inside getProducts loop are tricky to replicate 
+            // without duplicating the async logic.
+
+            // To be safe and correct, I should fully replicate the async logic or refactor.
+            // Given I am in the `ProductService` class, I can't easily call local vars of `getProducts`.
+            // I will duplicate the async loop logic here.
+
             const [variantTypeRows] = await db.query<any>(
               'SELECT id FROM variant_types WHERE slug = ? AND is_active = TRUE',
               [attrSlug]
@@ -594,19 +596,19 @@ export class ProductService {
               );
 
               if (valueRows.length > 0) {
-                  const valueIds = valueRows.map((row: any) => row.id);
-                  const valueChecks = valueIds.map((id: number) => {
-                    return `JSON_CONTAINS(selected_values, ?)`;
-                  }).join(' OR ');
-                  
-                  attributeConditions.push(
-                    `p.id IN (
+                const valueIds = valueRows.map((row: any) => row.id);
+                const valueChecks = valueIds.map((id: number) => {
+                  return `JSON_CONTAINS(selected_values, ?)`;
+                }).join(' OR ');
+
+                attributeConditions.push(
+                  `p.id IN (
                       SELECT product_id FROM product_attributes 
                       WHERE variant_type_id = ? 
                       AND (${valueChecks})
                     )`
-                  );
-                  attributeParams.push(variantTypeId, ...valueIds.map((id: number) => JSON.stringify([id])));
+                );
+                attributeParams.push(variantTypeId, ...valueIds.map((id: number) => JSON.stringify([id])));
               }
             }
           }
@@ -687,70 +689,109 @@ export class ProductService {
   }
 
   /**
-   * Get related products (same category when possible, then any active products).
-   * Uses a numeric LIMIT in SQL to avoid driver placeholder issues.
+   * Get related products: prefers products sharing a tag (matching live WooCommerce
+   * tag-based related products), then same category, then other active products.
    */
-  public async getRelatedProducts(productId: number, categoryId: number | null, limit: number = 4): Promise<Product[]> {
+  public async getRelatedProducts(productId: number, categoryId: number | null, limit: number = 10): Promise<Product[]> {
     try {
-      const safeLimit = Math.min(20, Math.max(1, Number(limit) || 4));
+      const safeLimit = Math.min(20, Math.max(1, Number(limit) || 10));
       let rows: Product[] = [];
+      const seenIds = new Set<number>([productId]);
 
-      // Debug: count other products in DB to verify data exists
-      const [countRows] = await db.query<{ total: number }>(
-        'SELECT COUNT(*) as total FROM products WHERE id != ?',
-        [productId]
-      );
-      const totalOtherProducts = Number(Array.isArray(countRows) && countRows[0] ? (countRows[0] as any).total : 0);
-      const [activeCountRows] = await db.query<{ total: number }>(
-        "SELECT COUNT(*) as total FROM products WHERE id != ? AND is_active = 1 AND status = 'published'",
-        [productId]
-      );
-      const activeOtherProducts = Number(Array.isArray(activeCountRows) && activeCountRows[0] ? (activeCountRows[0] as any).total : 0);
-      console.log('[getRelatedProducts] productId=%s categoryId=%s totalOther=%s activePublished=%s', productId, categoryId, totalOtherProducts, activeOtherProducts);
-
-      // 1) Try products that share a category (product_category_relations or same category_id)
-      const [categoryIdRows] = await db.query<{ category_id: number }>(
-        'SELECT category_id FROM product_category_relations WHERE product_id = ?',
-        [productId]
-      );
-      const categoryIds = categoryIdRows.map(r => r.category_id);
-      if (categoryId != null) categoryIds.push(categoryId);
-      const uniqueCategoryIds = [...new Set(categoryIds)].filter((id): id is number => id != null && id > 0);
-
-      if (uniqueCategoryIds.length > 0) {
-        const [relatedByCategory] = await db.query<Product>(
-          `SELECT DISTINCT p.* FROM products p
-           LEFT JOIN product_category_relations pcr ON pcr.product_id = p.id AND pcr.category_id IN (?)
-           WHERE p.id != ? AND p.is_active = TRUE AND p.status = 'published'
-           AND (p.category_id IN (?) OR pcr.category_id IS NOT NULL)
-           ORDER BY RAND()
-           LIMIT ${safeLimit}`,
-          [uniqueCategoryIds, productId, uniqueCategoryIds]
-        );
-        rows = Array.isArray(relatedByCategory) ? relatedByCategory : [];
-        console.log('[getRelatedProducts] by category rows=%s', rows.length);
+      // 1) Try products sharing a product tag
+      try {
+        const [selfRows] = await db.query<{ tags: any }>('SELECT tags FROM products WHERE id = ?', [productId]);
+        let selfTags: string[] = [];
+        if (selfRows.length > 0 && selfRows[0].tags) {
+          const parsed = typeof selfRows[0].tags === 'string' ? JSON.parse(selfRows[0].tags) : selfRows[0].tags;
+          if (Array.isArray(parsed)) selfTags = parsed.map((t: any) => String(t).trim()).filter(Boolean);
+        }
+        if (selfTags.length > 0) {
+          const conditions = selfTags.map(() => 'JSON_CONTAINS(p.tags, ?)').join(' OR ');
+          const params = [productId, ...selfTags.map((t) => JSON.stringify(t))];
+          const [relatedByTag] = await db.query<Product>(
+            `SELECT p.* FROM products p
+             WHERE p.id != ? AND p.is_active = TRUE AND p.status = 'published'
+               AND p.tags IS NOT NULL AND (${conditions})
+             ORDER BY RAND()
+             LIMIT ${safeLimit}`,
+            params
+          );
+          for (const item of Array.isArray(relatedByTag) ? relatedByTag : []) {
+            if (!seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              rows.push(item);
+            }
+          }
+        }
+      } catch {
+        // tags column optional
       }
 
-      // 2) If none found by category, get any other active products
-      if (rows.length === 0) {
-        const [anyProducts] = await db.query<Product>(
-          `SELECT * FROM products WHERE id != ? AND is_active = 1 AND status = 'published' ORDER BY RAND() LIMIT ${safeLimit}`,
+      // 2) Fill remainder from products that share a category
+      if (rows.length < safeLimit) {
+        const remaining = safeLimit - rows.length;
+        const [categoryIdRows] = await db.query<{ category_id: number }>(
+          'SELECT category_id FROM product_category_relations WHERE product_id = ?',
           [productId]
         );
-        rows = Array.isArray(anyProducts) ? anyProducts : [];
-        console.log('[getRelatedProducts] fallback any products rows=%s', rows.length);
+        const categoryIds = categoryIdRows.map(r => r.category_id);
+        if (categoryId != null) categoryIds.push(categoryId);
+        const uniqueCategoryIds = [...new Set(categoryIds)].filter((id): id is number => id != null && id > 0);
+
+        if (uniqueCategoryIds.length > 0) {
+          const excludeIds = Array.from(seenIds);
+          const [relatedByCategory] = await db.query<Product>(
+            `SELECT DISTINCT p.* FROM products p
+             LEFT JOIN product_category_relations pcr ON pcr.product_id = p.id AND pcr.category_id IN (?)
+             WHERE p.id NOT IN (?) AND p.is_active = TRUE AND p.status = 'published'
+             AND (p.category_id IN (?) OR pcr.category_id IS NOT NULL)
+             ORDER BY RAND()
+             LIMIT ${remaining}`,
+            [uniqueCategoryIds, excludeIds, uniqueCategoryIds]
+          );
+          for (const item of Array.isArray(relatedByCategory) ? relatedByCategory : []) {
+            if (!seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              rows.push(item);
+            }
+          }
+        }
       }
 
-      // Fetch images for related products
+      // 3) Fallback to any active published products
+      if (rows.length < safeLimit) {
+        const remaining = safeLimit - rows.length;
+        const excludeIds = Array.from(seenIds);
+        const [anyProducts] = await db.query<Product>(
+          `SELECT * FROM products WHERE id NOT IN (?) AND is_active = 1 AND status = 'published' ORDER BY RAND() LIMIT ${remaining}`,
+          [excludeIds]
+        );
+        for (const item of Array.isArray(anyProducts) ? anyProducts : []) {
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            rows.push(item);
+          }
+        }
+      }
+
+      // Fetch images & categories for related products
       if (rows.length > 0) {
         const productIds = rows.map(p => p.id);
         const [imageRows] = await db.query<any>(
           `SELECT * FROM product_images WHERE product_id IN (?) ORDER BY product_id, is_primary DESC, order_index ASC`,
           [productIds]
         );
+        const [catRows] = await db.query<any>(
+          `SELECT pcr.product_id, pc.id, pc.name, pc.slug
+           FROM product_category_relations pcr
+           JOIN product_categories pc ON pc.id = pcr.category_id
+           WHERE pcr.product_id IN (?)`,
+          [productIds]
+        );
 
-        // Map images to products
         rows.forEach((product: any) => {
+          product.categories = catRows.filter((c: any) => c.product_id === product.id);
           product.images = imageRows.filter((img: any) => img.product_id === product.id).map((img: any) => {
             const normalized = normalizeProductImageRow(product.id, img);
             let imageUrl = normalized.image_url || '';
@@ -820,6 +861,46 @@ export class ProductService {
       console.error('Error checking stock:', error);
       return false;
     }
+  }
+
+  /**
+   * Header autocomplete. Published products only, capped so the panel stays two short columns.
+   */
+  public async suggestProducts(search: string, limit: number = 8): Promise<Array<{ name: string; slug: string; price: string; image: string }>> {
+    const term = search.trim().slice(0, 80).replace(/[%_\\]/g, '');
+    if (term.length < 2) return [];
+    const cap = Math.min(Math.max(Math.floor(limit), 1), 8);
+    const like = `%${term}%`;
+    const [rows] = await db.query<any>(
+      `SELECT p.id, p.name, p.slug, p.price, pi.image_url, pi.thumb_url
+       FROM products p
+       LEFT JOIN product_images pi ON pi.id = (
+         SELECT id FROM product_images
+         WHERE product_id = p.id
+         ORDER BY is_primary DESC, order_index ASC, id ASC
+         LIMIT 1
+       )
+       WHERE p.is_active = 1 AND p.status = 'published'
+         AND (p.name LIKE ? OR p.sku LIKE ?)
+       ORDER BY p.name ASC
+       LIMIT ?`,
+      [like, like, cap]
+    );
+    return rows.map((row: any) => {
+      const normalized = normalizeProductImageRow(row.id, {
+        image_url: row.image_url,
+        thumb_url: row.thumb_url
+      });
+      const imageUrl = String(normalized.image_url || '').trim().replace(/\\/g, '/');
+      const image = resolveListingThumbUrl(imageUrl, normalized.thumb_url ?? null) || imageUrl;
+      const amount = Number(row.price);
+      return {
+        name: String(row.name || ''),
+        slug: String(row.slug || ''),
+        price: Number.isFinite(amount) ? amount.toFixed(2) : '0.00',
+        image
+      };
+    });
   }
 
   /**

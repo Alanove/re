@@ -1,16 +1,26 @@
+<%
+  const ag = (typeof ageGate !== 'undefined' && ageGate) ? ageGate : {
+    enabled: true,
+    title: 'AGE VERIFICATION',
+    body: 'This website contains information on tobacco and alcoholic products which are intended for adults. You must be at least 18 years old to enter. By entering, you verify that you meet the legal age requirements for purchasing tobacco and alcoholic products in your location.',
+    yesLabel: 'I AM 18 OR OLDER',
+    noLabel: 'I AM UNDER 18'
+  };
+%>
+<% if (ag.enabled !== false) { %>
 <div class="d4l-age" id="d4l-age" hidden>
     <div class="d4l-age-card" role="dialog" aria-modal="true" aria-labelledby="d4l-age-title">
         <div class="d4l-age-ok">
-            <h2 id="d4l-age-title">AGE VERIFICATION</h2>
-            <p>This website contains information on tobacco and alcoholic products which are intended for adults. You must be at least 18 years old to enter. By entering, you verify that you meet the legal age requirements for purchasing tobacco and alcoholic products in your location.</p>
+            <h2 id="d4l-age-title"><%= ag.title %></h2>
+            <p><%= ag.body %></p>
         </div>
         <div class="d4l-age-no">
             <h2>Access forbidden</h2>
             <p>Your access is restricted because of your age.</p>
         </div>
         <div class="d4l-age-actions">
-            <button type="button" id="d4l-age-allow">I am 18 or Older</button>
-            <button type="button" id="d4l-age-deny">I am Under 18</button>
+            <button type="button" id="d4l-age-deny"><%= ag.noLabel %></button>
+            <button type="button" id="d4l-age-allow"><%= ag.yesLabel %></button>
         </div>
     </div>
 </div>
@@ -31,10 +41,13 @@
     function deny() {
         gate.classList.add('forbidden');
     }
-    document.getElementById('d4l-age-allow').addEventListener('click', allow);
-    document.getElementById('d4l-age-deny').addEventListener('click', deny);
+    var allowBtn = document.getElementById('d4l-age-allow');
+    var denyBtn = document.getElementById('d4l-age-deny');
+    if (allowBtn) allowBtn.addEventListener('click', allow);
+    if (denyBtn) denyBtn.addEventListener('click', deny);
     document.addEventListener('keydown', function (event) {
         if (!gate.hidden && event.key === 'Escape') event.preventDefault();
     });
 })();
 </script>
+<% } %>

@@ -53,10 +53,17 @@ export class HomepageController {
 
       const saleEnabled = body.sale_enabled === '1' || body.sale_enabled === 'on' || body.sale_enabled === 'true';
 
+      const bannerText = body.banner_text === undefined
+        ? current.bannerText
+        : (String(body.banner_text).trim() || DEFAULT_HOMEPAGE_BANNER_TEXT);
+      const bannerLink = body.banner_link === undefined
+        ? current.bannerLink
+        : cleanHomepageLink(body.banner_link);
+
       await homepageSettingsService.updateSettings({
         bannerImage,
-        bannerText: String(body.banner_text || '').trim() || DEFAULT_HOMEPAGE_BANNER_TEXT,
-        bannerLink: cleanHomepageLink(body.banner_link),
+        bannerText,
+        bannerLink,
         newArrivalsTitle: String(body.new_arrivals_title || '').trim() || DEFAULT_NEW_ARRIVALS_TITLE,
         saleTitle: String(body.sale_title || '').trim() || DEFAULT_SALE_TITLE,
         saleEnabled,

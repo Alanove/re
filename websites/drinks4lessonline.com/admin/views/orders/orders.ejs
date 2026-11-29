@@ -21,8 +21,21 @@
 					</div>
 				<% } %>
 				
+				<% if (typeof customerFilter !== 'undefined' && customerFilter) { %>
+					<div class="alert alert-info d-flex justify-content-between align-items-center">
+						<span>
+							<%= typeof t !== 'undefined' ? t('ecommerce.customers.viewOrders') : 'View orders' %>:
+							<strong><%= customerFilter.email %></strong>
+						</span>
+						<a href="/admin/orders" class="btn btn-xs btn-secondary"><%= typeof t !== 'undefined' ? t('common.clearFilters') : 'Clear' %></a>
+					</div>
+				<% } %>
+
 				<!-- BEGIN filters -->
 				<form method="GET" action="/admin/orders" id="filters-form">
+					<% if (typeof filters !== 'undefined' && filters.customer_id) { %>
+						<input type="hidden" name="customer_id" value="<%= filters.customer_id %>">
+					<% } %>
 					<div class="row mb-3">
 						<div class="col-md-3">
 							<div class="input-group">
@@ -236,6 +249,7 @@
 									const queryParams = new URLSearchParams();
 									if (typeof filters !== 'undefined') {
 										if (filters.search) queryParams.set('search', filters.search);
+										if (filters.customer_id) queryParams.set('customer_id', filters.customer_id);
 										if (filters.status) queryParams.set('status', filters.status);
 										if (filters.payment_status) queryParams.set('payment_status', filters.payment_status);
 										if (filters.payment_type) queryParams.set('payment_type', filters.payment_type);

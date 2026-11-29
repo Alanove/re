@@ -146,7 +146,7 @@ class ShippingService {
                     }
                 }
             }
-            if (countryCode) {
+            if (countryCode && countryCode !== 'LB') {
                 try {
                     const destCity = (cartData.city || '').trim();
                     const destinationCity = destCity || this.getDefaultCityForRate(countryCode);
@@ -514,6 +514,11 @@ class ShippingService {
                 cost += cartData.subtotal * (rate.per_weight_rate / 100);
             }
             cost += cartData.itemCount * rate.per_item_rate;
+            const weight = Number(cartData.totalWeight) || 0;
+            const isPickup = /pickup/i.test(rate.name || '');
+            if (!isPickup && weight > 20) {
+                cost += (weight - 20) * 0.15;
+            }
             return Math.max(0, cost);
         }
         catch (error) {

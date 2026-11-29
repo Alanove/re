@@ -1,16 +1,14 @@
 <%- include('../partials/header') %>
 
-	<!-- BEGIN content area -->
 	<div class="row">
 		<div class="col-xl-12">
-			<div class="panel panel-inverse">
+			<!-- Product Reviews Moderation -->
+			<div class="panel panel-inverse mb-4">
 				<div class="panel-heading">
-					<h4 class="panel-title">
-						<%= typeof t !== 'undefined' ? t('reviews.title') : 'Reviews' %>
-					</h4>
+					<h4 class="panel-title">Product Reviews</h4>
 					<div class="panel-heading-btn">
 						<a href="/admin/reviews" class="btn btn-xs btn-secondary">
-							<i class="fa fa-list"></i> <%= typeof t !== 'undefined' ? t('reviews.allReviews') : 'All Reviews' %>
+							<i class="fa fa-list"></i> All Reviews
 						</a>
 					</div>
 				</div>
@@ -20,13 +18,11 @@
 						<input type="hidden" name="product_id" value="<%= typeof filters !== 'undefined' && filters.product_id ? filters.product_id : '' %>">
 						<div class="row g-2 align-items-end">
 							<div class="col-md-4">
-								<label class="form-label"><%= typeof t !== 'undefined' ? t('reviews.filterByProductName') : 'Filter by product name' %></label>
+								<label class="form-label">Filter by product name</label>
 								<input type="text" class="form-control" name="product_name" value="<%= typeof filters !== 'undefined' && filters.product_name ? filters.product_name : '' %>" placeholder="Product name...">
 							</div>
 							<div class="col-md-2">
-								<button type="submit" class="btn btn-primary">
-									<i class="fa fa-search"></i> <%= typeof t !== 'undefined' ? t('common.filter') : 'Filter' %>
-								</button>
+								<button type="submit" class="btn btn-primary"><i class="fa fa-search"></i> Filter</button>
 							</div>
 						</div>
 					</form>
@@ -34,18 +30,19 @@
 						<table class="table table-striped table-bordered align-middle">
 							<thead>
 								<tr>
-									<th width="60">#</th>
-									<th><%= typeof t !== 'undefined' ? t('ecommerce.products.productName') : 'Product' %></th>
-									<th><%= typeof t !== 'undefined' ? t('ecommerce.yourName') : 'Reviewer' %></th>
-									<th><%= typeof t !== 'undefined' ? t('ecommerce.yourRating') : 'Rating' %></th>
-									<th><%= typeof t !== 'undefined' ? t('ecommerce.yourReview') : 'Review' %></th>
-									<th width="100"><%= typeof t !== 'undefined' ? t('common.status') : 'Status' %></th>
-									<th width="140">Date</th>
+									<th width="50">#</th>
+									<th>Product</th>
+									<th>Reviewer</th>
+									<th width="80">Rating</th>
+									<th>Review</th>
+									<th width="90">Status</th>
+									<th width="130">Date</th>
+									<th width="190">Actions</th>
 								</tr>
 							</thead>
 							<tbody>
 								<% if (typeof reviews !== 'undefined' && reviews && reviews.length > 0) { %>
-									<% reviews.forEach(function(r, idx) { %>
+									<% reviews.forEach(function(r) { %>
 										<tr>
 											<td><%= r.id %></td>
 											<td>
@@ -56,17 +53,75 @@
 												<% } %>
 											</td>
 											<td><%= r.reviewer_name %> <% if (r.reviewer_email) { %>(<%= r.reviewer_email %>)<% } %></td>
-											<td><%= r.rating %> / 5</td>
-											<td><%= (r.review_text || '').substring(0, 80) %><%= (r.review_text && r.review_text.length > 80) ? '...' : '' %></td>
-											<td><%= r.is_approved ? (typeof t !== 'undefined' ? t('common.published') : 'Approved') : (typeof t !== 'undefined' ? t('common.draft') : 'Pending') %></td>
-											<td><%= new Date(r.created_at).toLocaleString() %></td>
+											<td><strong><%= r.rating %> / 5</strong></td>
+											<td><%= (r.review_text || '').substring(0, 120) %><%= (r.review_text && r.review_text.length > 120) ? '...' : '' %></td>
+											<td>
+												<span class="badge <%= r.is_approved ? 'bg-success' : 'bg-warning text-dark' %>">
+													<%= r.is_approved ? 'Approved' : 'Pending' %>
+												</span>
+											</td>
+											<td><%= new Date(r.created_at).toLocaleDateString() %></td>
+											<td>
+												<% if (!r.is_approved) { %>
+													<form method="POST" action="/admin/reviews/<%= r.id %>/approve" class="d-inline">
+														<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+														<button type="submit" class="btn btn-xs btn-success">Approve</button>
+													</form>
+												<% } else { %>
+													<form method="POST" action="/admin/reviews/<%= r.id %>/reject" class="d-inline">
+														<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+														<button type="submit" class="btn btn-xs btn-warning">Hide</button>
+													</form>
+												<% } %>
+												<form method="POST" action="/admin/reviews/<%= r.id %>/delete" class="d-inline" onsubmit="return confirm('Delete this review?');">
+													<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+													<button type="submit" class="btn btn-xs btn-danger">Delete</button>
+												</form>
+											</td>
 										</tr>
 									<% }); %>
 								<% } else { %>
 									<tr>
-										<td colspan="7" class="text-center text-muted py-4">
-											<%= typeof t !== 'undefined' ? t('reviews.noReviews') : 'No reviews found.' %>
-										</td>
+										<td colspan="8" class="text-center text-muted py-4">No product reviews found.</td>
+									</tr>
+								<% } %>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+
+			<!-- Completed Order Feedback (5-Star Order Reviews) -->
+			<div class="panel panel-inverse">
+				<div class="panel-heading">
+					<h4 class="panel-title">Order Feedback (Completed Orders)</h4>
+				</div>
+				<div class="panel-body">
+					<div class="table-responsive">
+						<table class="table table-striped table-bordered align-middle">
+							<thead>
+								<tr>
+									<th width="140">Order #</th>
+									<th>Customer</th>
+									<th width="90">Stars</th>
+									<th>Feedback Message</th>
+									<th width="140">Date</th>
+								</tr>
+							</thead>
+							<tbody>
+								<% if (typeof orderReviews !== 'undefined' && orderReviews && orderReviews.length > 0) { %>
+									<% orderReviews.forEach(function(or) { %>
+										<tr>
+											<td><a href="/admin/orders/<%= or.order_id %>"><%= or.order_number || ('#' + or.order_id) %></a></td>
+											<td><%= or.customer_email || '—' %></td>
+											<td><strong><%= or.rating %> / 5</strong></td>
+											<td><%= or.message || '—' %></td>
+											<td><%= new Date(or.created_at).toLocaleString() %></td>
+										</tr>
+									<% }); %>
+								<% } else { %>
+									<tr>
+										<td colspan="5" class="text-center text-muted py-4">No order feedback submitted yet.</td>
 									</tr>
 								<% } %>
 							</tbody>

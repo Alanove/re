@@ -13,20 +13,20 @@ const ecommerceSettingsService = ecommerceSettingsService_1.EcommerceSettingsSer
 class EcommerceSettingsController {
     static getAramexDefaults() {
         return {
-            aramex_username: process.env.ARAMEX_USERNAME || process.env.ARAMEX_USER_NAME || 'info@guerrasports.com',
+            aramex_username: process.env.ARAMEX_USERNAME || process.env.ARAMEX_USER_NAME || 'cs@drinks4lessonline.com',
             aramex_password: process.env.ARAMEX_PASSWORD || '',
             aramex_shipper: {
-                name: process.env.ARAMEX_SHIPPER_NAME || 'Guerra Sports',
-                company: process.env.ARAMEX_SHIPPER_COMPANY || 'Skyline Group LLC',
-                address: process.env.ARAMEX_SHIPPER_ADDRESS || 'Okaibe Highway',
-                city: process.env.ARAMEX_SHIPPER_CITY || 'Tabarja',
+                name: process.env.ARAMEX_SHIPPER_NAME || 'Drinks4Less',
+                company: process.env.ARAMEX_SHIPPER_COMPANY || 'WADIHCO SARL',
+                address: process.env.ARAMEX_SHIPPER_ADDRESS || 'King Jesus Main Road',
+                city: process.env.ARAMEX_SHIPPER_CITY || 'Zouk Mosbeh',
                 state: process.env.ARAMEX_SHIPPER_STATE || 'Keserwan',
                 postalcode: process.env.ARAMEX_SHIPPER_POSTALCODE || '0000',
                 country: process.env.ARAMEX_SHIPPER_COUNTRY || 'LB',
-                phone: process.env.ARAMEX_SHIPPER_PHONE || '+961 3446411',
-                email: process.env.ARAMEX_SHIPPER_EMAIL || 'info@guerrasports.com'
+                phone: process.env.ARAMEX_SHIPPER_PHONE || '+961 81 143 065',
+                email: process.env.ARAMEX_SHIPPER_EMAIL || 'cs@drinks4lessonline.com'
             },
-            aramex_account_number: process.env.ARAMEX_ACCOUNT_NUMBER || '72478367',
+            aramex_account_number: process.env.ARAMEX_ACCOUNT_NUMBER || '',
             aramex_account_entity: process.env.ARAMEX_ACCOUNT_ENTITY || 'BEY',
             aramex_account_country_code: process.env.ARAMEX_ACCOUNT_COUNTRY_CODE || 'LB',
             aramex_account_pin: process.env.ARAMEX_ACCOUNT_PIN || ''
@@ -99,6 +99,10 @@ class EcommerceSettingsController {
                 store_address: req.body.store_address,
                 currency: req.body.currency,
                 currency_symbol: req.body.currency_symbol,
+                gift_wrap_fee: req.body.gift_wrap_fee !== undefined && req.body.gift_wrap_fee !== '' ? parseFloat(req.body.gift_wrap_fee) : 2,
+                gift_wrap_enabled: req.body.gift_wrap_enabled === 'true' || req.body.gift_wrap_enabled === 'on' || req.body.gift_wrap_enabled === '1',
+                admin_order_emails: String(req.body.admin_order_emails ?? '').trim(),
+                whish_instructions: String(req.body.whish_instructions ?? ''),
                 tax_enabled: req.body.tax_enabled === 'true' || req.body.tax_enabled === 'on',
                 tax_rate: req.body.tax_rate ? parseFloat(req.body.tax_rate) : 0,
                 default_shipping_zone: req.body.default_shipping_zone ? parseInt(req.body.default_shipping_zone) : null,

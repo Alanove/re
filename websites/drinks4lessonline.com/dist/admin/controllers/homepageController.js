@@ -50,10 +50,16 @@ class HomepageController {
                 bannerImage = '';
             }
             const saleEnabled = body.sale_enabled === '1' || body.sale_enabled === 'on' || body.sale_enabled === 'true';
+            const bannerText = body.banner_text === undefined
+                ? current.bannerText
+                : (String(body.banner_text).trim() || homepageSettingsService_1.DEFAULT_HOMEPAGE_BANNER_TEXT);
+            const bannerLink = body.banner_link === undefined
+                ? current.bannerLink
+                : (0, homepageSettingsService_1.cleanHomepageLink)(body.banner_link);
             await homepageSettingsService.updateSettings({
                 bannerImage,
-                bannerText: String(body.banner_text || '').trim() || homepageSettingsService_1.DEFAULT_HOMEPAGE_BANNER_TEXT,
-                bannerLink: (0, homepageSettingsService_1.cleanHomepageLink)(body.banner_link),
+                bannerText,
+                bannerLink,
                 newArrivalsTitle: String(body.new_arrivals_title || '').trim() || homepageSettingsService_1.DEFAULT_NEW_ARRIVALS_TITLE,
                 saleTitle: String(body.sale_title || '').trim() || homepageSettingsService_1.DEFAULT_SALE_TITLE,
                 saleEnabled,

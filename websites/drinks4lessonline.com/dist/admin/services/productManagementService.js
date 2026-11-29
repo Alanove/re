@@ -53,8 +53,8 @@ class ProductManagementService {
           name, slug, sku, short_description, description, price, compare_at_price,
           cost_price, weight, length, width, height, stock_quantity, low_stock_threshold,
           track_inventory, is_featured, is_on_sale, is_active, include_in_auto_ads, status, category_id, brand_id, size_chart_id,
-          meta_title, meta_description, meta_keywords
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+          meta_title, meta_description, meta_keywords, volume_tiers
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
                 data.name,
                 data.slug,
                 data.sku || null,
@@ -80,7 +80,8 @@ class ProductManagementService {
                 data.size_chart_id || null,
                 data.meta_title || null,
                 data.meta_description || null,
-                data.meta_keywords || null
+                data.meta_keywords || null,
+                data.volume_tiers ?? null
             ]);
             const productId = result.insertId;
             if (data.category_ids && data.category_ids.length > 0) {

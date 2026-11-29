@@ -53,6 +53,8 @@ export declare class EmailService {
         discount: number;
         total: number;
         shippingAddress: any;
+        shippingMethod?: string;
+        whishInstructions?: string;
     }): Promise<boolean>;
     sendShippingUpdate(orderNumber: string, customerEmail: string, customerName: string, status: string, trackingNumber?: string): Promise<boolean>;
     sendPasswordReset(email: string, resetToken: string, resetUrl: string): Promise<boolean>;

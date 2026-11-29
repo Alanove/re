@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AdminMenuService } from '../services/adminMenuService';
 import { SiteSettingsService } from '../services/siteSettingsService';
 import { OrderManagementService } from '../services/orderManagementService';
+import { CustomerManagementService } from '../services/customerManagementService';
 import { OrderShipmentService } from '../services/orderShipmentService';
 import { i18nService } from '../services/i18nService';
 import { requireAdminAccess } from '../utils/roleMiddleware';
@@ -10,6 +11,7 @@ import shippingService from '../../src/services/shippingService';
 const menuService = AdminMenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
 const orderService = OrderManagementService.getInstance();
+const customerService = CustomerManagementService.getInstance();
 const shipmentService = OrderShipmentService.getInstance();
 
 export class OrdersController {
@@ -24,12 +26,21 @@ export class OrdersController {
       const payment_status = req.query.payment_status as string;
       const payment_type = req.query.payment_type as string;
       const search = req.query.search as string;
+      const customerIdRaw = parseInt(req.query.customer_id as string, 10);
+      const customerId = Number.isInteger(customerIdRaw) && customerIdRaw > 0 ? customerIdRaw : undefined;
 
       const filters: any = {};
       if (status) filters.status = status;
       if (payment_status) filters.payment_status = payment_status;
       if (payment_type) filters.payment_type = payment_type;
       if (search) filters.search = search;
+      if (customerId) filters.customer_id = customerId;
+
+      let customerFilter: { id: number; email: string } | null = null;
+      if (customerId) {
+        const customer = await customerService.getCustomerById(customerId);
+        if (customer) customerFilter = { id: customer.id, email: customer.email };
+      }
 
       const result = await orderService.getAllOrders(page, limit, filters);
 
@@ -52,8 +63,10 @@ export class OrdersController {
           status,
           payment_status,
           payment_type: (req.query.payment_type as string) || '',
-          search
-        }
+          search,
+          customer_id: customerId || ''
+        },
+        customerFilter
       });
     } catch (error) {
       console.error('Error rendering orders page:', error);

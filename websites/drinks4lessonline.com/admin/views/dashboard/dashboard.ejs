@@ -11,6 +11,13 @@
 				<i class="fa fa-file-text me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.cms') : 'CMS Dashboard' %>
 			</a>
 		</li>
+		<% if (typeof canManageBrains !== 'undefined' && canManageBrains) { %>
+		<li class="nav-item">
+			<a class="nav-link <%= typeof dashboardView !== 'undefined' && dashboardView === 'logs' ? 'active' : '' %>" href="/admin/dashboard/logs">
+				<i class="fa fa-file-text me-2"></i><%= typeof t !== 'undefined' ? t('dashboard.logs') : 'Logs' %>
+			</a>
+		</li>
+		<% } %>
 	</ul>
 </div>
 

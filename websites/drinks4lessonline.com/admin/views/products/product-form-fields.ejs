@@ -91,6 +91,22 @@
 						discounts)</small>
 				</div>
 			</div>
+			<div class="mb-0">
+				<label for="volume_tiers" class="form-label">Buy More Pay Less tiers (JSON)</label>
+				<%
+					let volumeTiersValue = '';
+					if (product.volume_tiers) {
+						if (typeof product.volume_tiers === 'string') {
+							volumeTiersValue = product.volume_tiers;
+						} else {
+							try { volumeTiersValue = JSON.stringify(product.volume_tiers, null, 2); } catch (e) { volumeTiersValue = ''; }
+						}
+					}
+				%>
+				<textarea class="form-control font-monospace" id="volume_tiers" name="volume_tiers" rows="6"
+					placeholder='[{"from":1,"to":2,"type":"percent","value":0}]'><%= volumeTiersValue %></textarea>
+				<small class="form-text text-muted">Quantity ranges with percent or fixed amount off the list unit price. Leave empty for none.</small>
+			</div>
 		</div>
 	</div>
 </div>
@@ -158,6 +174,46 @@
 	</div>
 </div>
 
+<!-- Drinks4Less Attributes (Country of Origin, Fabrication & Buy More Pay Less) -->
+<div class="card mb-3">
+	<div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#collapseD4LAttrs" aria-expanded="true" style="cursor: pointer;">
+		<h5 class="mb-0">Drinks4Less Attributes &amp; Buy More Pay Less</h5>
+		<i class="fa fa-chevron-down"></i>
+	</div>
+	<div id="collapseD4LAttrs" class="collapse show">
+		<div class="card-body">
+			<div class="row">
+				<div class="col-md-6 mb-3">
+					<label for="country_of_origin" class="form-label">Country of Origin (Wines / Spirits)</label>
+					<input type="text" class="form-control" id="country_of_origin" name="country_of_origin"
+						placeholder="e.g. Lebanon, Italy, France" value="<%= product.country_of_origin || '' %>" />
+				</div>
+				<div class="col-md-6 mb-3">
+					<label for="fabrication_type" class="form-label">Fabrication Type (Cigars)</label>
+					<select class="form-select" id="fabrication_type" name="fabrication_type">
+						<option value="">— None —</option>
+						<option value="Hand-made" <%= String(product.fabrication_type || '').toLowerCase() === 'hand-made' ? 'selected' : '' %>>Hand-made</option>
+						<option value="Machine-made" <%= String(product.fabrication_type || '').toLowerCase() === 'machine-made' ? 'selected' : '' %>>Machine-made</option>
+					</select>
+				</div>
+			</div>
+			<div class="mb-2">
+				<div class="d-flex justify-content-between align-items-center mb-1">
+					<label for="volume_tiers" class="form-label mb-0">Buy More, Pay Less Volume Tiers (JSON)</label>
+					<div>
+						<button type="button" class="btn btn-xs btn-warning" onclick="document.getElementById('volume_tiers').value = JSON.stringify([{from:3,to:4,type:'percent',value:2},{from:5,to:9,type:'percent',value:5},{from:10,to:null,type:'percent',value:7}]);">
+							Apply Live Tiers (3-4: 2%, 5-9: 5%, 10+: 7%)
+						</button>
+						<button type="button" class="btn btn-xs btn-outline-secondary" onclick="document.getElementById('volume_tiers').value = '';">Clear</button>
+					</div>
+				</div>
+				<textarea class="form-control font-monospace" id="volume_tiers" name="volume_tiers" rows="2"
+					placeholder='[{"from":3,"to":4,"type":"percent","value":2},{"from":5,"to":9,"type":"percent","value":5},{"from":10,"to":null,"type":"percent","value":7}]'><%= product.volume_tiers ? (typeof product.volume_tiers === 'string' ? product.volume_tiers : JSON.stringify(product.volume_tiers)) : '' %></textarea>
+			</div>
+		</div>
+	</div>
+</div>
+
 <!-- SEO -->
 <div class="card mb-3">
 	<div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#collapseSEO" aria-expanded="true" style="cursor: pointer;">
@@ -167,6 +223,7 @@
 	<div id="collapseSEO" class="collapse show">
 		<div class="card-body">
 			<div class="mb-3">
+				<p class="text-muted small mb-2">These phrases are what search engines show. Edit the title and description here for each product.</p>
 				<label for="meta_title" class="form-label">Meta Title</label>
 				<input type="text" class="form-control" id="meta_title"
 					name="meta_title" placeholder="SEO title" value="<%= product.meta_title || '' %>" />

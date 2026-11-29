@@ -70,7 +70,8 @@ function getCspConfig(isProduction) {
                 }
                 return connectSrc;
             })(),
-            scriptSrcAttr: ["'unsafe-inline'"]
+            scriptSrcAttr: ["'unsafe-inline'"],
+            upgradeInsecureRequests: isProduction ? [] : null
         }
     };
 }

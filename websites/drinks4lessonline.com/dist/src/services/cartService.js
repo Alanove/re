@@ -1,7 +1,12 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CartService = void 0;
 const database_1 = require("../config/database");
+const productService_1 = __importDefault(require("./productService"));
+const volumeDiscountService_1 = require("./volumeDiscountService");
 class CartService {
     constructor() { }
     static getInstance() {
@@ -70,6 +75,8 @@ class CartService {
           ci.*,
           p.name as product_name,
           p.slug as product_slug,
+          p.volume_tiers,
+          COALESCE(pv.price, p.price) as list_price,
           pv.name as variant_name,
           pv.attributes as variant_attributes,
           (SELECT image_url FROM product_images WHERE product_id = p.id AND is_primary = TRUE LIMIT 1) as image_url
@@ -138,6 +145,14 @@ class CartService {
                     console.error('Error resolving variant images:', err);
                 }
             }
+            for (const item of items) {
+                const listPrice = parseFloat(String(item.list_price ?? item.price)) || 0;
+                item.list_price = listPrice;
+                const tiers = (0, volumeDiscountService_1.parseTiers)(item.volume_tiers);
+                const pricing = (0, volumeDiscountService_1.unitPriceAfterDiscount)(listPrice, item.quantity, tiers);
+                item.unit_discount = pricing.unitDiscount;
+                item.discount_percent = pricing.discountPercent;
+            }
             return items;
         }
         catch (error) {
@@ -145,13 +160,36 @@ class CartService {
             throw error;
         }
     }
+    async repriceCartLine(cartItemId, productId, variantId, quantity) {
+        const listPrice = await productService_1.default.getProductPrice(productId, variantId ?? undefined);
+        const [rows] = await database_1.db.query('SELECT volume_tiers FROM products WHERE id = ?', [productId]);
+        const tiers = (0, volumeDiscountService_1.parseTiers)(rows.length > 0 ? rows[0].volume_tiers : null);
+        const { unitPrice } = (0, volumeDiscountService_1.unitPriceAfterDiscount)(listPrice, quantity, tiers);
+        await database_1.db.query('UPDATE cart_items SET price = ?, updated_at = NOW() WHERE id = ?', [unitPrice, cartItemId]);
+        return unitPrice;
+    }
+    async assertStock(productId, variantId, quantity) {
+        const sql = variantId
+            ? 'SELECT stock_quantity, track_inventory FROM product_variants WHERE id = ?'
+            : 'SELECT stock_quantity, track_inventory FROM products WHERE id = ?';
+        const [rows] = await database_1.db.query(sql, [variantId || productId]);
+        if (rows.length === 0)
+            throw new Error('Not enough stock');
+        const tracked = rows[0].track_inventory === 1 || rows[0].track_inventory === true;
+        if (tracked && Number(rows[0].stock_quantity) < quantity) {
+            throw new Error('Not enough stock');
+        }
+    }
     async addItemToCart(cartId, productId, variantId, quantity, price) {
         try {
             const existingItem = await this.findCartItem(cartId, productId, variantId);
+            const nextQuantity = (existingItem ? existingItem.quantity : 0) + quantity;
+            await this.assertStock(productId, variantId, nextQuantity);
             if (existingItem) {
                 const newQuantity = existingItem.quantity + quantity;
-                await database_1.db.query('UPDATE cart_items SET quantity = ?, price = ?, updated_at = NOW() WHERE id = ?', [newQuantity, price, existingItem.id]);
-                return { ...existingItem, quantity: newQuantity, price };
+                await database_1.db.query('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE id = ?', [newQuantity, existingItem.id]);
+                const unitPrice = await this.repriceCartLine(existingItem.id, productId, variantId, newQuantity);
+                return { ...existingItem, quantity: newQuantity, price: unitPrice };
             }
             else {
                 const [result] = await database_1.db.query('INSERT INTO cart_items (cart_id, product_id, variant_id, quantity, price) VALUES (?, ?, ?, ?, ?)', [cartId, productId, variantId, quantity, price]);
@@ -160,7 +198,8 @@ class CartService {
                 if (rows.length === 0) {
                     throw new Error('Failed to create cart item');
                 }
-                return rows[0];
+                const unitPrice = await this.repriceCartLine(itemId, productId, variantId, quantity);
+                return { ...rows[0], price: unitPrice };
             }
         }
         catch (error) {
@@ -174,7 +213,12 @@ class CartService {
                 await this.removeCartItem(cartItemId);
                 return;
             }
+            const [rows] = await database_1.db.query('SELECT product_id, variant_id FROM cart_items WHERE id = ?', [cartItemId]);
+            if (rows.length === 0)
+                return;
+            await this.assertStock(rows[0].product_id, rows[0].variant_id, quantity);
             await database_1.db.query('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE id = ?', [quantity, cartItemId]);
+            await this.repriceCartLine(cartItemId, rows[0].product_id, rows[0].variant_id, quantity);
         }
         catch (error) {
             console.error('Error updating cart item quantity:', error);
@@ -213,6 +257,26 @@ class CartService {
             console.error('Error finding cart item:', error);
             return null;
         }
+    }
+    async getCartDiscountBreakdown(cartId) {
+        const items = await this.getCartItems(cartId);
+        let totalBeforeDiscount = 0;
+        let subtotal = 0;
+        for (const item of items) {
+            const qty = Number(item.quantity) || 0;
+            const listPrice = Number(item.list_price ?? item.price) || 0;
+            const unitPrice = Number(item.price) || 0;
+            totalBeforeDiscount += listPrice * qty;
+            subtotal += unitPrice * qty;
+        }
+        const round2 = (n) => Math.round(n * 100) / 100;
+        totalBeforeDiscount = round2(totalBeforeDiscount);
+        subtotal = round2(subtotal);
+        return {
+            totalBeforeDiscount,
+            volumeDiscount: round2(Math.max(0, totalBeforeDiscount - subtotal)),
+            subtotal
+        };
     }
     async getCartTotals(cartId) {
         try {

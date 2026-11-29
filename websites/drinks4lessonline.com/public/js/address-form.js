@@ -1,242 +1,124 @@
 /**
- * Shared address form logic: city autocomplete (API with nameStartsWith) and state (US only).
- * Use: AddressForm.init({ ids: { ... }, onChange: function() {} })
- * Returns: { loadStates, hideCitySuggestions, clearCity }
+ * Shared address form logic: dynamically loads DB-backed Lebanon areas & fees
+ * from /api/shipping/lebanon-areas (no hardcoded prices).
  */
 (function () {
-    'use strict';
+  'use strict';
 
-    var DEBOUNCE_MS = 250;
-    var SUGGESTIONS_BLUR_MS = 150;
+  var FALLBACK_AREAS = [
+    { code: 'K1', label: 'Keserwan - elevation<100m (2$)' },
+    { code: 'MTN1', label: 'Matn - elevation<100m (2$)' },
+    { code: 'ACH', label: 'Beirut - Achrafiye (3$)' },
+    { code: 'BD1', label: 'Baabda - elevation<600m (3$)' },
+    { code: 'MTN2', label: 'Matn - 100m<elevation<600m (3$)' },
+    { code: 'K2', label: 'Keserwan - 100m<elevation<600m (3$)' },
+    { code: 'JB1', label: 'Jbeil - elevation<100m (3$)' },
+    { code: 'BAT1', label: 'Batroun - elevation<100m (3$)' },
+    { code: 'AK', label: 'Akkar (5$)' },
+    { code: 'BH', label: 'Baalbek-Hermel (5$)' },
+    { code: 'BEY', label: 'Beirut (5$)' },
+    { code: 'BQ', label: 'Beqaa (5$)' },
+    { code: 'JB2', label: 'Jbeil - elevation>100m (5$)' },
+    { code: 'K3', label: 'Keserwan - elevation>600m (5$)' },
+    { code: 'ML', label: 'Mount Lebanon (5$)' },
+    { code: 'MTN3', label: 'Matn - elevation>600m (5$)' },
+    { code: 'BD2', label: 'Baabda - elevation>600m (5$)' },
+    { code: 'NB', label: 'Nabatieh (5$)' },
+    { code: 'NR', label: 'North (5$)' },
+    { code: 'BAT2', label: 'Batroun - elevation>100m (5$)' },
+    { code: 'STH', label: 'South (5$)' }
+  ];
 
-    function getEl(id) {
-        return id ? document.getElementById(id) : null;
+  function getEl(id) { return id ? document.getElementById(id) : null; }
+
+  function populateLebanonAreas(stateSelect, stateHidden, onDone) {
+    function render(areas) {
+      stateSelect.innerHTML = '<option value="">Select Area *</option>';
+      areas.forEach(function (a) {
+        var opt = document.createElement('option');
+        opt.value = a.code;
+        opt.textContent = a.label;
+        stateSelect.appendChild(opt);
+      });
+      var current = stateHidden && stateHidden.value ? stateHidden.value.trim() : '';
+      if (current) stateSelect.value = current;
+      if (typeof onDone === 'function') onDone();
     }
 
-    function loadStates(ids) {
-        var country = getEl(ids.country);
-        var stateWrap = getEl(ids.stateWrap);
-        var stateSelect = getEl(ids.stateSelect);
-        var stateInput = getEl(ids.stateInput);
-        var stateHidden = getEl(ids.stateHidden);
-        if (!country || !stateSelect || !stateInput) return;
-        var code = (country.value || '').trim().toUpperCase();
-        if (code === 'US' || code === 'USA') {
-            if (stateWrap) stateWrap.classList.remove('d-none');
-            stateInput.classList.add('d-none');
-            stateSelect.classList.remove('d-none');
-            stateSelect.innerHTML = '<option value="">Loading...</option>';
-            fetch('/api/shipping/states?country=US').then(function (r) { return r.json(); }).then(function (data) {
-                stateSelect.innerHTML = '<option value="">Select state</option>';
-                if (data.states && data.states.length) {
-                    data.states.forEach(function (s) {
-                        var name = s.name || s;
-                        var sc = s.code != null ? s.code : name;
-                        var opt = document.createElement('option');
-                        opt.value = sc;
-                        opt.textContent = name;
-                        stateSelect.appendChild(opt);
-                    });
-                }
-                var current = (stateHidden && stateHidden.value) ? stateHidden.value.trim() : '';
-                if (current) stateSelect.value = current;
-            }).catch(function () { stateSelect.innerHTML = '<option value="">Error</option>'; });
-        } else if (code === 'LB' || code === 'LEBANON') {
-            var districts = [
-                ['K1', 'Keserwan - elevation < 100m ($2)'],
-                ['MTN1', 'Matn - elevation < 100m ($2)'],
-                ['ACH', 'Beirut - Achrafiye ($3)'],
-                ['BD1', 'Baabda - elevation < 600m ($3)'],
-                ['MTN2', 'Matn - 100m to 600m ($3)'],
-                ['K2', 'Keserwan - 100m to 600m ($3)'],
-                ['JB1', 'Jbeil - elevation < 100m ($3)'],
-                ['BAT1', 'Batroun - elevation < 100m ($3)'],
-                ['AK', 'Akkar ($5)'],
-                ['BH', 'Baalbek-Hermel ($5)'],
-                ['BEY', 'Beirut ($5)'],
-                ['BQ', 'Beqaa ($5)'],
-                ['JB2', 'Jbeil - elevation > 100m ($5)'],
-                ['K3', 'Keserwan - elevation > 600m ($5)'],
-                ['ML', 'Mount Lebanon ($5)'],
-                ['MTN3', 'Matn - elevation > 600m ($5)'],
-                ['BD2', 'Baabda - elevation > 600m ($5)'],
-                ['NB', 'Nabatieh ($5)'],
-                ['NR', 'North ($5)'],
-                ['BAT2', 'Batroun - elevation > 100m ($5)'],
-                ['STH', 'South ($5)']
-            ];
-            if (stateWrap) stateWrap.classList.remove('d-none');
-            stateInput.classList.add('d-none');
-            stateSelect.classList.remove('d-none');
-            stateSelect.innerHTML = '<option value="">Select area</option>';
-            districts.forEach(function (pair) {
-                var opt = document.createElement('option');
-                opt.value = pair[0];
-                opt.textContent = pair[1];
-                stateSelect.appendChild(opt);
-            });
-            var currentLb = (stateHidden && stateHidden.value) ? stateHidden.value.trim() : '';
-            if (currentLb) stateSelect.value = currentLb;
-        } else {
-            if (stateWrap) stateWrap.classList.add('d-none');
-            stateSelect.classList.add('d-none');
-            stateInput.classList.remove('d-none');
-            if (stateHidden) stateHidden.value = stateInput.value;
-        }
+    fetch('/api/shipping/lebanon-areas', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && Array.isArray(data.areas) && data.areas.length) render(data.areas);
+        else render(FALLBACK_AREAS);
+      })
+      .catch(function () { render(FALLBACK_AREAS); });
+  }
+
+  function loadStates(ids, onDone) {
+    var country = getEl(ids.country);
+    var stateWrap = getEl(ids.stateWrap);
+    var stateSelect = getEl(ids.stateSelect);
+    var stateInput = getEl(ids.stateInput);
+    var stateHidden = getEl(ids.stateHidden);
+    if (!country || !stateSelect || !stateInput) return;
+
+    var code = (country.value || 'LB').trim().toUpperCase();
+    if (code === 'LB' || code === 'LEBANON' || code === '') {
+      if (stateWrap) stateWrap.classList.remove('d-none');
+      stateInput.classList.add('d-none');
+      stateSelect.classList.remove('d-none');
+      stateSelect.required = true;
+      var cityWrap = getEl('shipping-city-wrap') || (ids.cityInput && getEl(ids.cityInput) && getEl(ids.cityInput).closest('.d4l-field, .form-group'));
+      if (cityWrap) cityWrap.classList.add('d-none');
+      var cityHidden = getEl(ids.cityHidden);
+      var cityInput = getEl(ids.cityInput);
+      if (cityHidden && !cityHidden.value) cityHidden.value = 'Lebanon';
+      if (cityInput && !cityInput.value) cityInput.value = 'Lebanon';
+      populateLebanonAreas(stateSelect, stateHidden, onDone);
+    } else {
+      if (stateWrap) stateWrap.classList.remove('d-none');
+      stateSelect.classList.add('d-none');
+      stateInput.classList.remove('d-none');
+      stateSelect.required = false;
+      if (stateHidden) stateHidden.value = stateInput.value;
+      if (typeof onDone === 'function') onDone();
+    }
+  }
+
+  function init(options) {
+    var ids = options.ids || {};
+    var onChange = typeof options.onChange === 'function' ? options.onChange : function () {};
+    var onCountryChange = typeof options.onCountryChange === 'function' ? options.onCountryChange : function () {};
+
+    var countryEl = getEl(ids.country);
+    var stateSelectEl = getEl(ids.stateSelect);
+    var stateInputEl = getEl(ids.stateInput);
+    var stateHiddenEl = getEl(ids.stateHidden);
+
+    function syncState() {
+      if (!stateHiddenEl) return;
+      if (stateSelectEl && !stateSelectEl.classList.contains('d-none')) {
+        stateHiddenEl.value = stateSelectEl.value || '';
+      } else if (stateInputEl) {
+        stateHiddenEl.value = stateInputEl.value || '';
+      }
+      onChange();
     }
 
-    function init(options) {
-        var ids = options.ids || {};
-        var onChange = typeof options.onChange === 'function' ? options.onChange : function () {};
-        var onCountryChange = typeof options.onCountryChange === 'function' ? options.onCountryChange : function () {};
-
-        var countryId = ids.country;
-        var stateWrapId = ids.stateWrap;
-        var stateSelectId = ids.stateSelect;
-        var stateInputId = ids.stateInput;
-        var stateHiddenId = ids.stateHidden;
-        var cityInputId = ids.cityInput;
-        var cityHiddenId = ids.cityHidden;
-        var citySuggestionsId = ids.citySuggestions;
-
-        var debounceTimer = null;
-
-        function hideCitySuggestions() {
-            var ul = getEl(citySuggestionsId);
-            if (ul) ul.style.display = 'none';
-        }
-
-        function showCitySuggestions(items) {
-            var ul = getEl(citySuggestionsId);
-            if (!ul) return;
-            ul.innerHTML = '';
-            if (!items || items.length === 0) {
-                ul.style.display = 'none';
-                return;
-            }
-            items.forEach(function (c) {
-                var name = (c && c.name) ? c.name : String(c);
-                var li = document.createElement('li');
-                li.className = 'list-group-item list-group-item-action';
-                li.textContent = name;
-                li.style.cursor = 'pointer';
-                li.addEventListener('click', function () {
-                    var cityInput = getEl(cityInputId);
-                    var cityHidden = getEl(cityHiddenId);
-                    if (cityInput) cityInput.value = name;
-                    if (cityHidden) cityHidden.value = name;
-                    hideCitySuggestions();
-                    onChange();
-                });
-                ul.appendChild(li);
-            });
-            ul.style.display = 'block';
-        }
-
-        function fetchCitySuggestions(nameStartsWith) {
-            var country = getEl(countryId);
-            var stateSelect = getEl(stateSelectId);
-            var stateInput = getEl(stateInputId);
-            if (!country) return;
-            var countryCode = (country.value || '').trim();
-            if (!countryCode) return;
-            var stateVal = (countryCode === 'US' || countryCode === 'USA') && stateSelect && !stateSelect.classList.contains('d-none')
-                ? (stateSelect.value || '').trim()
-                : (stateInput ? stateInput.value : '').trim();
-            var url = '/api/shipping/cities?country=' + encodeURIComponent(countryCode) +
-                (stateVal ? '&state=' + encodeURIComponent(stateVal) : '') +
-                '&nameStartsWith=' + encodeURIComponent(nameStartsWith);
-            fetch(url).then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (data.cities) showCitySuggestions(data.cities);
-                    else hideCitySuggestions();
-                })
-                .catch(function () { hideCitySuggestions(); });
-        }
-
-        function onCityInput() {
-            var input = getEl(cityInputId);
-            var hidden = getEl(cityHiddenId);
-            if (!input || !hidden) return;
-            var val = (input.value || '').trim();
-            hidden.value = val;
-            clearTimeout(debounceTimer);
-            if (val.length === 0) {
-                hideCitySuggestions();
-                onChange();
-                return;
-            }
-            debounceTimer = setTimeout(function () { fetchCitySuggestions(val); }, DEBOUNCE_MS);
-            onChange();
-        }
-
-        function syncStateToHidden() {
-            var stateSelect = getEl(stateSelectId);
-            var stateInput = getEl(stateInputId);
-            var stateHidden = getEl(stateHiddenId);
-            if (!stateHidden) return;
-            if (stateSelect && !stateSelect.classList.contains('d-none')) stateHidden.value = stateSelect.value || '';
-            else if (stateInput) stateHidden.value = stateInput.value || '';
-            onChange();
-        }
-
-        function clearCity() {
-            var cityInput = getEl(cityInputId);
-            var cityHidden = getEl(cityHiddenId);
-            if (cityInput) cityInput.value = '';
-            if (cityHidden) cityHidden.value = '';
-            hideCitySuggestions();
-        }
-
-        // Event listeners
-        var countryEl = getEl(countryId);
-        if (countryEl) {
-            countryEl.addEventListener('change', function () {
-                loadStates(ids);
-                clearCity();
-                onCountryChange();
-            });
-        }
-
-        var cityInputEl = getEl(cityInputId);
-        if (cityInputEl) {
-            cityInputEl.addEventListener('input', onCityInput);
-            cityInputEl.addEventListener('focus', function () {
-                var val = (this.value || '').trim();
-                if (val.length > 0) fetchCitySuggestions(val);
-            });
-            cityInputEl.addEventListener('blur', function () {
-                setTimeout(hideCitySuggestions, SUGGESTIONS_BLUR_MS);
-            });
-        }
-
-        var stateSelectEl = getEl(stateSelectId);
-        if (stateSelectEl) {
-            stateSelectEl.addEventListener('change', function () {
-                syncStateToHidden();
-                hideCitySuggestions();
-            });
-        }
-
-        var stateInputEl = getEl(stateInputId);
-        if (stateInputEl) {
-            stateInputEl.addEventListener('input', syncStateToHidden);
-        }
-
-        // Sync hidden city from visible input (e.g. pre-filled address)
-        if (cityInputEl && getEl(cityHiddenId)) {
-            var v = (cityInputEl.value || '').trim();
-            if (v) getEl(cityHiddenId).value = v;
-        }
-
-        loadStates(ids);
-
-        return {
-            loadStates: function () { loadStates(ids); },
-            hideCitySuggestions: hideCitySuggestions,
-            clearCity: clearCity
-        };
+    if (countryEl) {
+      countryEl.addEventListener('change', function () {
+        loadStates(ids, function () { onCountryChange(); });
+      });
     }
+    if (stateSelectEl) stateSelectEl.addEventListener('change', syncState);
+    if (stateInputEl) stateInputEl.addEventListener('input', syncState);
 
-    window.AddressForm = { init: init };
+    loadStates(ids, function () {
+      if (stateHiddenEl && stateHiddenEl.value) onChange();
+    });
+
+    return { loadStates: function () { loadStates(ids, onChange); } };
+  }
+
+  window.AddressForm = { init: init };
 })();

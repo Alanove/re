@@ -41,6 +41,24 @@ export declare class ReportsService {
     private constructor();
     static getInstance(): ReportsService;
     getSalesReport(dateFrom?: string, dateTo?: string): Promise<SalesReport>;
+    getDailySales(from: Date, to: Date): Promise<{
+        days: Array<{
+            date: string;
+            revenue: number;
+            orders: number;
+            units: number;
+        }>;
+        revenue: number;
+        orders: number;
+        units: number;
+        averageOrderValue: number;
+    }>;
+    getBestSellingProductsBetween(from: Date, to: Date, limit?: number): Promise<ProductPerformance[]>;
+    getTopBuyers(from: Date, to: Date, limit?: number): Promise<Array<{
+        email: string;
+        total_orders: number;
+        total_spent: number;
+    }>>;
     getBestSellingProducts(limit?: number, dateFrom?: string, dateTo?: string): Promise<ProductPerformance[]>;
     getCustomerAnalytics(dateFrom?: string, dateTo?: string): Promise<CustomerAnalytics>;
     private buildLowStockSearchFilter;

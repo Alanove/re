@@ -46,6 +46,8 @@ export class MiddlewareService {
           pageUrl: `${pagesService.getSiteData().domain}${req.path}`
         });
 
+        const cookieHeader = req.headers.cookie || '';
+        (res.locals as any).analyticsAllowed = /(?:^|;\s*)d4l_cookie=accepted(?:;|$)/.test(cookieHeader);
         (res.locals as any).isHomePage = req.path === '/';
         (res.locals as any).assetVersion = envConfig.assetVersion;
         (res.locals as any).isProduction = envConfig.nodeEnv === 'production';
@@ -65,12 +67,27 @@ export class MiddlewareService {
         try {
           (res.locals as any).siteSettings = await this.siteSettingsService.getAllSettings();
           // Expose siteImage globally for product placeholders
-          (res.locals as any).siteImage = (res.locals as any).siteSettings.siteImage || '/MultiShop/img/product-1.jpg';
+          (res.locals as any).siteImage = (res.locals as any).siteSettings.siteImage || '/images/logo.png';
         } catch (error) {
           console.error('Error loading site settings:', error);
           (res.locals as any).siteSettings = {};
-          (res.locals as any).siteImage = '/MultiShop/img/product-1.jpg';
+          (res.locals as any).siteImage = '/images/logo.png';
         }
+
+        // Expose editable Age Gate & Top Bar config from siteSettings
+        const ss: any = (res.locals as any).siteSettings || {};
+        (res.locals as any).ageGate = {
+          enabled: ss.age_gate_enabled !== 'false' && ss.age_gate_enabled !== false,
+          title: ss.age_gate_title || 'AGE VERIFICATION',
+          body: ss.age_gate_body || 'This website contains information on tobacco and alcoholic products which are intended for adults. You must be at least 18 years old to enter. By entering, you verify that you meet the legal age requirements for purchasing tobacco and alcoholic products in your location.',
+          yesLabel: ss.age_gate_yes_label || 'I AM 18 OR OLDER',
+          noLabel: ss.age_gate_no_label || 'I AM UNDER 18'
+        };
+        (res.locals as any).topBar = {
+          text: ss.topbar_text || 'DELIVERY ACROSS LEBANON',
+          linkLabel: ss.topbar_link_label || 'Details',
+          linkUrl: ss.topbar_link_url || '/faqs#shipment'
+        };
 
         // E-commerce settings: always load fresh (no short cache) so admin changes to
         // multi_price_display, currency, etc. apply immediately.
@@ -188,24 +205,26 @@ export class MiddlewareService {
           const db = (await import('../config/database')).default;
           const userId = req.session && (req.session as any).user ? (req.session as any).user.id : null;
           const sessionId = req.sessionID;
-          
-          let wishlistCount = 0;
+
+          let wishlistProductIds: number[] = [];
           if (userId) {
             const [rows] = await db.query<any[]>(
-              'SELECT COUNT(*) as count FROM wishlists WHERE customer_id = ?',
+              'SELECT product_id FROM wishlists WHERE customer_id = ?',
               [userId]
             );
-            wishlistCount = rows && rows.length > 0 && (rows[0] as any).count ? (rows[0] as any).count : 0;
+            wishlistProductIds = Array.isArray(rows) ? rows.map((r: any) => Number(r.product_id)) : [];
           } else if (sessionId) {
             const [rows] = await db.query<any[]>(
-              'SELECT COUNT(*) as count FROM wishlists WHERE session_id = ? AND customer_id IS NULL',
+              'SELECT product_id FROM wishlists WHERE session_id = ? AND customer_id IS NULL',
               [sessionId]
             );
-            wishlistCount = rows && rows.length > 0 && (rows[0] as any).count ? (rows[0] as any).count : 0;
+            wishlistProductIds = Array.isArray(rows) ? rows.map((r: any) => Number(r.product_id)) : [];
           }
-          (res.locals as any).wishlistCount = wishlistCount;
+          (res.locals as any).wishlistProductIds = wishlistProductIds;
+          (res.locals as any).wishlistCount = wishlistProductIds.length;
         } catch (error) {
           console.error('Error loading wishlist count:', error);
+          (res.locals as any).wishlistProductIds = [];
           (res.locals as any).wishlistCount = 0;
         }
         

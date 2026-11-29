@@ -53,6 +53,10 @@ const data_paths_1 = require("../constants/data-paths");
 const fs = __importStar(require("fs"));
 const aramex_1 = require("../aramex");
 const shippingService_1 = __importDefault(require("../services/shippingService"));
+const pagesService_1 = __importDefault(require("../services/pagesService"));
+const productService_1 = __importDefault(require("../services/productService"));
+const storeColumns_1 = require("../utils/storeColumns");
+const customerFields_1 = require("../utils/customerFields");
 const shipmentService = orderShipmentService_1.OrderShipmentService.getInstance();
 const siteSettingsService = siteSettingsService_1.SiteSettingsService.getInstance();
 const authTurnstileSiteKey = (0, turnstile_1.getTurnstileSiteKey)();
@@ -64,6 +68,7 @@ class CustomerController {
                 res.redirect('/customer/login');
                 return;
             }
+            await (0, storeColumns_1.ensureStoreColumns)();
             const user = await usersService_1.usersService.getUserById(customerId);
             if (!user) {
                 res.redirect('/customer/login');
@@ -93,6 +98,7 @@ class CustomerController {
                 siteTitle,
                 t,
                 user,
+                dobDisplay: (0, customerFields_1.formatDob)(user.dateOfBirth),
                 activePage: 'account',
                 recentOrders: await orderService_1.default.getCustomerOrders(customerId, 2),
                 defaultAddress
@@ -141,6 +147,9 @@ class CustomerController {
                 return;
             }
             const orderWithItems = await orderService_1.default.getOrderWithItems(order.id);
+            await (0, storeColumns_1.ensureStoreColumns)();
+            const [reviewRows] = await database_1.db.query('SELECT rating, message FROM order_reviews WHERE order_id = ? LIMIT 1', [order.id]);
+            const orderReview = reviewRows[0] || null;
             const siteTitle = await siteSettingsService.getSiteTitle();
             const t = await i18nService_1.i18nService.getTranslations(req);
             const shippingMethodLabel = await shippingService_1.default.getShippingMethodDisplayName(orderWithItems?.shipping_method ?? order.shipping_method);
@@ -159,7 +168,8 @@ class CustomerController {
                 t,
                 activePage: 'orders',
                 order: orderWithItems,
-                shippingMethodLabel
+                shippingMethodLabel,
+                orderReview
             });
         }
         catch (error) {
@@ -319,7 +329,7 @@ class CustomerController {
     }
     static async register(req, res) {
         try {
-            const { email, password, confirmPassword, name, phone, cf_turnstile_response, orderNumber: orderNumberFromBody } = req.body;
+            const { email, password, confirmPassword, name, phone, dateOfBirth, cf_turnstile_response, orderNumber: orderNumberFromBody, returnTo } = req.body;
             if (env_config_1.envConfig.turnstileSecretKey && !cf_turnstile_response) {
                 res.status(400).json({ error: 'Please complete the security verification' });
                 return;
@@ -337,8 +347,14 @@ class CustomerController {
                 res.status(400).json({ error: 'Name is required' });
                 return;
             }
-            if (!trimmedPhone) {
-                res.status(400).json({ error: 'Phone is required' });
+            const localPhone = (0, customerFields_1.lebanonPhoneDigits)(trimmedPhone);
+            if (!localPhone) {
+                res.status(400).json({ error: 'Enter an 8-digit Lebanon phone number' });
+                return;
+            }
+            const dob = (0, customerFields_1.parseAdultDob)(typeof dateOfBirth === 'string' ? dateOfBirth : '');
+            if (!dob) {
+                res.status(400).json({ error: 'Enter a date of birth in dd/mm/yyyy. You must be 18 or older.' });
                 return;
             }
             if (password !== confirmPassword) {
@@ -354,9 +370,21 @@ class CustomerController {
         VALUES (?, ?, 'Active', 'customer', NOW())`, [email, email]);
             const insertId = result.insertId;
             if (password) {
-                await usersService_1.usersService.updateUser(insertId, { password });
+                await usersService_1.usersService.updateUserPassword(insertId, password);
             }
-            await usersService_1.usersService.updateUser(insertId, { phone: trimmedPhone });
+            await usersService_1.usersService.updateUser(insertId, { phone: localPhone, dateOfBirth: dob });
+            try {
+                const siteData = pagesService_1.default.getSiteData();
+                const adminEmail = emailService_1.default.resolveNotificationEmail(siteData.email);
+                await emailService_1.default.sendEmail({
+                    to: adminEmail,
+                    subject: `New customer: ${trimmedName}`,
+                    html: `<p>${trimmedName} (${email}) registered. Phone ${localPhone}.</p>`
+                });
+            }
+            catch (mailError) {
+                console.error('Registration notice failed:', mailError);
+            }
             const user = await usersService_1.usersService.getUserById(insertId);
             if (user) {
                 req.session.user = {
@@ -385,7 +413,12 @@ class CustomerController {
                     }
                     await database_1.db.query('DELETE FROM wishlists WHERE session_id = ? AND customer_id IS NULL', [sessionId]);
                 }
-                res.json({ success: true, user });
+                const next = typeof returnTo === 'string' && returnTo.startsWith('/checkout') ? returnTo : '';
+                res.json({
+                    success: true,
+                    user,
+                    redirectTo: next ? `${next}${next.includes('?') ? '&' : '?'}registered=1` : '/customer/account'
+                });
             }
             else {
                 res.status(500).json({ error: 'Failed to create user' });
@@ -618,8 +651,38 @@ class CustomerController {
                 res.status(401).json({ error: 'Not authenticated' });
                 return;
             }
-            const { name, email, phone } = req.body;
-            await usersService_1.usersService.updateUser(customerId, { name, email, phone });
+            const { name, email, phone, dateOfBirth, newsletter, password, confirmPassword } = req.body;
+            const localPhone = (0, customerFields_1.lebanonPhoneDigits)(typeof phone === 'string' ? phone : '');
+            if (!localPhone) {
+                res.status(400).json({ error: 'Enter an 8-digit Lebanon phone number' });
+                return;
+            }
+            const dob = (0, customerFields_1.parseAdultDob)(typeof dateOfBirth === 'string' ? dateOfBirth : '');
+            if (!dob) {
+                res.status(400).json({ error: 'Enter a date of birth in dd/mm/yyyy. You must be 18 or older.' });
+                return;
+            }
+            const nextPassword = typeof password === 'string' ? password : '';
+            if (nextPassword) {
+                if (nextPassword !== confirmPassword) {
+                    res.status(400).json({ error: 'Passwords do not match' });
+                    return;
+                }
+                if (nextPassword.length < 6) {
+                    res.status(400).json({ error: 'Password must be at least 6 characters' });
+                    return;
+                }
+            }
+            await usersService_1.usersService.updateUser(customerId, {
+                name,
+                email,
+                phone: localPhone,
+                dateOfBirth: dob,
+                newsletterOptIn: newsletter === '1' || newsletter === 'on' || newsletter === true ? 1 : 0
+            });
+            if (nextPassword) {
+                await usersService_1.usersService.updateUserPassword(customerId, nextPassword);
+            }
             res.json({ success: true });
         }
         catch (error) {
@@ -902,6 +965,71 @@ class CustomerController {
         catch (error) {
             console.error('Error deleting old session wishlists:', error);
             return 0;
+        }
+    }
+    static async orderAgain(req, res) {
+        try {
+            const customerId = req.session.user?.id;
+            if (!customerId) {
+                res.redirect('/customer/login');
+                return;
+            }
+            const order = await orderService_1.default.getOrderByNumber(req.params.orderNumber);
+            if (!order || order.customer_id !== customerId) {
+                res.status(404).render('404');
+                return;
+            }
+            const orderWithItems = await orderService_1.default.getOrderWithItems(order.id);
+            const cart = await cartService_1.default.getOrCreateCustomerCart(customerId);
+            const skipped = [];
+            for (const item of orderWithItems?.items || []) {
+                try {
+                    const price = await productService_1.default.getProductPrice(item.product_id, item.variant_id || undefined);
+                    await cartService_1.default.addItemToCart(cart.id, item.product_id, item.variant_id || null, item.quantity, price);
+                }
+                catch {
+                    skipped.push(item.product_name || String(item.product_id));
+                }
+            }
+            const query = skipped.length ? `?skipped=${encodeURIComponent(skipped.join(', '))}` : '';
+            res.redirect(`/cart${query}`);
+        }
+        catch (error) {
+            console.error('Error reordering:', error);
+            res.status(500).send('Could not copy this order into the cart');
+        }
+    }
+    static async submitOrderReview(req, res) {
+        try {
+            const customerId = req.session.user?.id;
+            if (!customerId) {
+                res.status(401).json({ error: 'Not authenticated' });
+                return;
+            }
+            const order = await orderService_1.default.getOrderByNumber(req.params.orderNumber);
+            if (!order || order.customer_id !== customerId) {
+                res.status(404).json({ error: 'Order not found' });
+                return;
+            }
+            if (String(order.status || '').toLowerCase() !== 'completed') {
+                res.status(400).json({ error: 'You can review a completed order' });
+                return;
+            }
+            const rating = Number(req.body.rating);
+            if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+                res.status(400).json({ error: 'Choose a star rating' });
+                return;
+            }
+            const message = String(req.body.message || '').trim().slice(0, 2000);
+            await (0, storeColumns_1.ensureStoreColumns)();
+            await database_1.db.query(`INSERT INTO order_reviews (order_id, customer_id, rating, message)
+         VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE rating = VALUES(rating), message = VALUES(message)`, [order.id, customerId, rating, message || null]);
+            res.json({ success: true, message: 'Thank you. Your review was saved.' });
+        }
+        catch (error) {
+            console.error('Error saving order review:', error);
+            res.status(500).json({ error: 'Could not save the review' });
         }
     }
 }

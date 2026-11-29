@@ -36,7 +36,20 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.usersService = exports.UsersService = void 0;
 const crypto = __importStar(require("crypto"));
 const database_1 = require("../../src/config/database");
+const storeColumns_1 = require("../../src/utils/storeColumns");
 class UsersService {
+    constructor() {
+        this.columnsReady = null;
+    }
+    ensureReady() {
+        if (!this.columnsReady) {
+            this.columnsReady = (0, storeColumns_1.ensureStoreColumns)().catch((error) => {
+                this.columnsReady = null;
+                throw error;
+            });
+        }
+        return this.columnsReady;
+    }
     generateSalt() {
         return crypto.randomBytes(16).toString('hex');
     }
@@ -65,9 +78,10 @@ class UsersService {
     }
     async getAllUsers() {
         try {
+            await this.ensureReady();
             const [rows] = await database_1.db.query(`
         SELECT 
-          id, username as name, email, phone, password, salt, status, role,
+          id, username as name, email, phone, DATE_FORMAT(date_of_birth, '%Y-%m-%d') as dateOfBirth, newsletter_opt_in as newsletterOptIn, password, salt, status, role,
           COALESCE(language, 'en') as language,
           DATE_FORMAT(created_at, '%Y-%m-%dT%TZ') as createdAt, '' as notes
         FROM users
@@ -82,9 +96,10 @@ class UsersService {
     }
     async getActiveUsers() {
         try {
+            await this.ensureReady();
             const [rows] = await database_1.db.query(`
         SELECT 
-          id, username as name, email, phone, password, salt, status, role,
+          id, username as name, email, phone, DATE_FORMAT(date_of_birth, '%Y-%m-%d') as dateOfBirth, newsletter_opt_in as newsletterOptIn, password, salt, status, role,
           COALESCE(language, 'en') as language,
           DATE_FORMAT(created_at, '%Y-%m-%dT%TZ') as createdAt, '' as notes
         FROM users
@@ -100,9 +115,10 @@ class UsersService {
     }
     async getUserById(id) {
         try {
+            await this.ensureReady();
             const [rows] = await database_1.db.query(`
         SELECT 
-          id, username as name, email, phone, password, salt, status, role,
+          id, username as name, email, phone, DATE_FORMAT(date_of_birth, '%Y-%m-%d') as dateOfBirth, newsletter_opt_in as newsletterOptIn, password, salt, status, role,
           COALESCE(language, 'en') as language,
           DATE_FORMAT(created_at, '%Y-%m-%dT%TZ') as createdAt, '' as notes
         FROM users
@@ -118,9 +134,10 @@ class UsersService {
     }
     async getUserByEmail(email) {
         try {
+            await this.ensureReady();
             const [rows] = await database_1.db.query(`
         SELECT 
-          id, username as name, email, phone, password, salt, status, role,
+          id, username as name, email, phone, DATE_FORMAT(date_of_birth, '%Y-%m-%d') as dateOfBirth, newsletter_opt_in as newsletterOptIn, password, salt, status, role,
           COALESCE(language, 'en') as language,
           DATE_FORMAT(created_at, '%Y-%m-%dT%TZ') as createdAt, '' as notes
         FROM users
@@ -193,6 +210,14 @@ class UsersService {
             if (updates.phone !== undefined) {
                 updateFields.push('phone = ?');
                 values.push(updates.phone);
+            }
+            if (updates.dateOfBirth !== undefined) {
+                updateFields.push('date_of_birth = ?');
+                values.push(updates.dateOfBirth);
+            }
+            if (updates.newsletterOptIn !== undefined) {
+                updateFields.push('newsletter_opt_in = ?');
+                values.push(updates.newsletterOptIn ? 1 : 0);
             }
             if (updates.status !== undefined) {
                 updateFields.push('status = ?');

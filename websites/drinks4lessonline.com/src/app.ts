@@ -67,6 +67,7 @@ import { redirectToCanonicalUrlMiddleware } from './services/currentUrlProviderS
 import { configureRoutes, configure404Handler } from './routes/index';
 import { envConfig } from './config/env.config';
 import cleanupService from './services/cleanupService';
+import { ensureStoreColumns } from './utils/storeColumns';
 
 const app = express();
 
@@ -139,6 +140,7 @@ function setPublicStaticHeaders(res: express.Response, filePath: string): void {
 
 app.use(
   express.static(path.join(projectRoot, 'public'), {
+    redirect: false,
     maxAge: STATIC_CACHE_MS,
     setHeaders: setPublicStaticHeaders,
   })
@@ -146,6 +148,7 @@ app.use(
 app.use(
   '/admin',
   express.static(path.join(projectRoot, 'admin/public'), {
+    redirect: false,
     maxAge: STATIC_CACHE_MS,
     setHeaders(res: express.Response, filePath: string) {
       res.setHeader('Cache-Control', 'public, max-age=31536000');
@@ -194,6 +197,13 @@ async function startServer() {
     await pagesService.initialize();
     console.log('✅ Database and cache initialized');
 
+    try {
+      await ensureStoreColumns();
+      console.log('✅ Storefront columns ready');
+    } catch (error) {
+      console.warn('⚠️  Warning: Could not ensure storefront columns:', error);
+    }
+
     // Initialize payment methods if they don't exist
     try {
       await paymentService.initializeDefaultPaymentMethods();
@@ -226,14 +236,6 @@ async function startServer() {
     } else {
       app.listen(PORT, () => {
         console.log(`✅ Server running on port ${PORT}`);
-        if (process.env.BRAINS_SYNC_ENABLED === 'true') {
-          const dayMs = 24 * 60 * 60 * 1000;
-          setInterval(() => {
-            import('./services/brainsSyncService')
-              .then((mod) => mod.syncBrainsStock())
-              .catch((error: unknown) => console.error('Brains sync failed', error));
-          }, dayMs);
-        }
       });
     }
   } catch (error) {

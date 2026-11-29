@@ -1,8 +1,8 @@
 import { db } from '../../src/config/database';
 
-export const DEFAULT_HOMEPAGE_BANNER_IMAGE = '/images/Firefly-2.jpg';
-export const DEFAULT_HOMEPAGE_BANNER_TEXT = 'SHOP GUERRA PRODUCTS';
-export const DEFAULT_HOMEPAGE_BANNER_LINK = '/products';
+export const DEFAULT_HOMEPAGE_BANNER_IMAGE = '/images/d4l/hero.webp';
+export const DEFAULT_HOMEPAGE_BANNER_TEXT = 'SHOP DRINKS4LESS';
+export const DEFAULT_HOMEPAGE_BANNER_LINK = '/our-categories';
 export const DEFAULT_NEW_ARRIVALS_TITLE = 'New Arrivals';
 export const DEFAULT_SALE_TITLE = 'Sale';
 export const DEFAULT_SALE_META_DESCRIPTION = 'Shop products currently on sale at Drinks4Less.';

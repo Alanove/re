@@ -170,6 +170,16 @@ export class SiteSettingsController {
             // Update analytics script
             updatedSettings.analyticsScript = req.body.analyticsScript || '';
 
+            // Drinks4Less Age Gate & Top Bar settings
+            updatedSettings.age_gate_enabled = req.body.age_gate_enabled === 'true' || req.body.age_gate_enabled === 'on' ? 'true' : 'false';
+            updatedSettings.age_gate_title = req.body.age_gate_title || 'AGE VERIFICATION';
+            updatedSettings.age_gate_body = req.body.age_gate_body || '';
+            updatedSettings.age_gate_yes_label = req.body.age_gate_yes_label || 'I AM 18 OR OLDER';
+            updatedSettings.age_gate_no_label = req.body.age_gate_no_label || 'I AM UNDER 18';
+            updatedSettings.topbar_text = req.body.topbar_text || 'DELIVERY ACROSS LEBANON';
+            updatedSettings.topbar_link_label = req.body.topbar_link_label || 'Details';
+            updatedSettings.topbar_link_url = req.body.topbar_link_url || '/faqs#shipment';
+
             // Handle file uploads
             const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 

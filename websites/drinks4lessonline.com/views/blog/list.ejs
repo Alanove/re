@@ -1,0 +1,52 @@
+<div class="d4l-page-wrap">
+  <nav class="d4l-breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span class="sep">/</span>
+    <span class="current">Blog</span>
+  </nav>
+
+  <h1 class="d4l-section-heading">BLOG</h1>
+
+  <% if (articles && articles.length > 0) { %>
+    <div class="d4l-blog-grid">
+      <% articles.forEach(function (post) {
+           const img = post.pageImage || post.page_image || '/images/d4l/editorial-whisky.webp';
+           const excerpt = post.description || post.metaDescription || '';
+      %>
+        <article class="d4l-blog-card">
+          <a href="/blog/<%= post.slug %>">
+            <img src="<%= img %>" alt="<%= post.title %>" loading="lazy">
+          </a>
+          <div class="d4l-blog-card-body">
+            <h2><a href="/blog/<%= post.slug %>"><%= post.title %></a></h2>
+            <% if (post.publishDate || post.createdAt) { %>
+              <div style="font-size:12px;color:#9d9d9d;margin-bottom:10px;">
+                <%= new Date(post.publishDate || post.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) %>
+              </div>
+            <% } %>
+            <% if (excerpt) { %>
+              <p><%= excerpt %></p>
+            <% } %>
+            <a class="d4l-continue" href="/blog/<%= post.slug %>">CONTINUE READING</a>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+
+    <% if (totalPages > 1) { %>
+      <nav class="d4l-pagination" aria-label="Blog pagination">
+        <% for (let p = 1; p <= totalPages; p++) { %>
+          <% if (p === currentPage) { %>
+            <span class="is-active"><%= p %></span>
+          <% } else { %>
+            <a href="/blog?page=<%= p %>"><%= p %></a>
+          <% } %>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } else { %>
+    <div class="d4l-panel" style="text-align:center;padding:48px 24px;">
+      <p style="margin:0;color:#aaaaaa;">No articles published yet.</p>
+    </div>
+  <% } %>
+</div>
