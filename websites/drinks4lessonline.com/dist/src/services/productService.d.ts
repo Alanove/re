@@ -87,6 +87,46 @@ export interface ProductFilters {
     page?: number;
     limit?: number;
 }
+export interface StorefrontListingFilters {
+    category_id?: number;
+    brand_id?: number;
+    brand_slug?: string;
+    search?: string;
+    min_price?: number;
+    max_price?: number;
+    is_featured?: boolean;
+    on_sale?: boolean;
+    in_stock?: boolean;
+    country?: string;
+    fabrication?: string;
+    attributes?: Record<string, string[]>;
+    sort_by?: string;
+    sort_order?: 'ASC' | 'DESC';
+    page?: number;
+    limit?: number;
+}
+export interface StorefrontListingResult {
+    products: any[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    priceRange: {
+        min: number;
+        max: number;
+    };
+    brandOptions: Array<{
+        id: number;
+        name: string;
+        slug: string;
+        count: number;
+    }>;
+    countryOptions: string[];
+    fabricationOptions: string[];
+    hasFeaturedInSet: boolean;
+    categories: any[];
+    attributes: any[];
+}
 export declare class ProductService {
     private static instance;
     private constructor();
@@ -94,6 +134,12 @@ export declare class ProductService {
     getProductById(id: number): Promise<Product | null>;
     getProductBySlug(slug: string): Promise<Product | null>;
     getProductWithDetails(id: number): Promise<ProductWithDetails | null>;
+    private buildAttributeWhere;
+    private buildStorefrontBaseWhere;
+    private applyStorefrontResultFilters;
+    private mapListingImage;
+    getStorefrontListing(filters?: StorefrontListingFilters): Promise<StorefrontListingResult>;
+    private getStorefrontFacets;
     getProducts(filters?: ProductFilters): Promise<{
         products: Product[];
         total: number;

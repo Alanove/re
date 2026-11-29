@@ -136,7 +136,10 @@ export declare function defaultConfig(type: SectionType): Record<string, unknown
 export declare function sectionLabel(section: Pick<HomeSection, 'type' | 'config'>): string;
 export declare class HomePageSectionService {
     private static instance;
+    private storefrontCache;
+    private readonly STOREFRONT_CACHE_TTL_MS;
     static getInstance(): HomePageSectionService;
+    invalidateStorefrontCache(): void;
     ensureTable(): Promise<void>;
     list(): Promise<HomeSection[]>;
     getById(id: number): Promise<HomeSection | null>;

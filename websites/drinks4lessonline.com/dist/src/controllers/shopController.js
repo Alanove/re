@@ -120,10 +120,21 @@ class ShopController {
             const isOnSalePage = req.path === '/on-sale';
             if (!hasFilters && !isProductsPage && !isOnSalePage) {
                 res.locals.pageTitle = 'Shop';
-                const fp = res.locals.randomFeaturedProduct;
-                const ogFeatured = fp ? (0, productOgImage_1.ogImageUrlFromProduct)(fp) : '';
-                if (ogFeatured)
-                    res.locals.pageImage = ogFeatured;
+                try {
+                    const ogListing = await productService_1.default.getStorefrontListing({
+                        is_featured: true,
+                        in_stock: false,
+                        page: 1,
+                        limit: 1,
+                        sort_by: 'created_at',
+                        sort_order: 'DESC'
+                    });
+                    const ogFeatured = ogListing.products[0] ? (0, productOgImage_1.ogImageUrlFromProduct)(ogListing.products[0]) : '';
+                    if (ogFeatured)
+                        res.locals.pageImage = ogFeatured;
+                }
+                catch {
+                }
                 res.render('shop', {
                     showCategoriesGrid: true,
                     categories,
@@ -131,94 +142,58 @@ class ShopController {
                 });
                 return;
             }
-            const baseFilters = {
-                is_active: true,
-                status: 'published',
-                sort_by: sort_by,
-                sort_order: sort_order,
-                page: 1,
-                limit: 100000
-            };
             let categoryData = null;
+            let routeBrandId;
             if (categorySlug) {
                 categoryData = await categoryService_1.default.getCategoryBySlug(categorySlug);
-                if (categoryData)
-                    baseFilters.category_id = categoryData.id;
             }
             if (brandSlug) {
                 const brandService = (await Promise.resolve().then(() => __importStar(require('../services/brandService')))).default;
                 const brandData = await brandService.getBrandBySlug(brandSlug);
                 if (brandData)
-                    baseFilters.brand_id = brandData.id;
-            }
-            if (search)
-                baseFilters.search = search;
-            if (featured === 'true')
-                baseFilters.is_featured = true;
-            if (isOnSalePage)
-                baseFilters.on_sale = true;
-            if (Object.keys(attributeFilters).length > 0)
-                baseFilters.attributes = attributeFilters;
-            const allMatchesResult = await productService_1.default.getProducts(baseFilters);
-            let allProducts = allMatchesResult.products;
-            let priceRange = { min: 0, max: 0 };
-            if (allProducts.length > 0) {
-                const prices = allProducts.map(p => Number(p.price));
-                priceRange = {
-                    min: Math.floor(Math.min(...prices)),
-                    max: Math.ceil(Math.max(...prices))
-                };
-            }
-            let filteredProducts = allProducts;
-            if (min_price) {
-                const min = parseFloat(min_price);
-                filteredProducts = filteredProducts.filter(p => Number(p.price) >= min);
-            }
-            if (max_price) {
-                const max = parseFloat(max_price);
-                filteredProducts = filteredProducts.filter(p => Number(p.price) <= max);
+                    routeBrandId = brandData.id;
             }
             const inStockOnly = in_stock !== '0';
-            if (inStockOnly) {
-                filteredProducts = filteredProducts.filter((p) => !p.track_inventory || Number(p.stock_quantity) > 0);
-            }
             const countryFilter = typeof country === 'string' ? country.trim() : '';
             const fabricationFilter = typeof fabrication === 'string' ? fabrication.trim() : '';
-            if (countryFilter) {
-                filteredProducts = filteredProducts.filter((p) => String(p.country_of_origin || '') === countryFilter);
-            }
-            if (fabricationFilter) {
-                filteredProducts = filteredProducts.filter((p) => String(p.fabrication_type || '') === fabricationFilter);
-            }
-            const categoryKey = String(categorySlug || '').toLowerCase();
-            const countryOptions = [...new Set(allProducts.map((p) => String(p.country_of_origin || '').trim()).filter(Boolean))].sort();
-            const fabricationOptions = [...new Set(allProducts.map((p) => String(p.fabrication_type || '').trim()).filter(Boolean))].sort();
-            const brandIdsInSet = [...new Set(allProducts.map((p) => Number(p.brand_id)).filter((id) => Number.isFinite(id) && id > 0))];
-            let brandOptions = [];
-            if (brandIdsInSet.length > 0) {
-                const [bRows] = await database_1.db.query(`SELECT id, name, slug FROM brands WHERE id IN (?) AND is_active = 1 ORDER BY name ASC`, [brandIdsInSet]);
-                const brandCounts = new Map();
-                for (const p of allProducts) {
-                    const bid = Number(p.brand_id);
-                    if (bid > 0)
-                        brandCounts.set(bid, (brandCounts.get(bid) || 0) + 1);
-                }
-                brandOptions = (Array.isArray(bRows) ? bRows : []).map((b) => ({
-                    id: Number(b.id),
-                    name: String(b.name),
-                    slug: String(b.slug),
-                    count: brandCounts.get(Number(b.id)) || 0
-                }));
-            }
             const brandQueryFilter = typeof req.query.brand === 'string' ? req.query.brand.trim().toLowerCase() : '';
-            if (brandQueryFilter) {
-                const matchedBrand = brandOptions.find((b) => b.slug.toLowerCase() === brandQueryFilter);
-                if (matchedBrand) {
-                    filteredProducts = filteredProducts.filter((p) => Number(p.brand_id) === matchedBrand.id);
-                }
-            }
-            const hasFeaturedInSet = allProducts.some((p) => Number(p.is_featured) === 1 || p.is_featured === true);
-            const availableFilters = await ShopController.calculateAvailableFilters(baseFilters, filteredProducts);
+            const pageNum = Math.max(1, parseInt(page, 10) || 1);
+            const minPriceNum = min_price ? parseFloat(min_price) : undefined;
+            const maxPriceNum = max_price ? parseFloat(max_price) : undefined;
+            const listingFilters = {
+                in_stock: inStockOnly,
+                sort_by: String(sort_by || 'created_at'),
+                sort_order: (sort_order === 'ASC' ? 'ASC' : 'DESC'),
+                page: pageNum,
+                limit: 100
+            };
+            if (categoryData?.id)
+                listingFilters.category_id = categoryData.id;
+            if (routeBrandId)
+                listingFilters.brand_id = routeBrandId;
+            if (brandQueryFilter)
+                listingFilters.brand_slug = brandQueryFilter;
+            if (search)
+                listingFilters.search = String(search);
+            if (Number.isFinite(minPriceNum))
+                listingFilters.min_price = minPriceNum;
+            if (Number.isFinite(maxPriceNum))
+                listingFilters.max_price = maxPriceNum;
+            if (featured === 'true')
+                listingFilters.is_featured = true;
+            if (isOnSalePage)
+                listingFilters.on_sale = true;
+            if (countryFilter)
+                listingFilters.country = countryFilter;
+            if (fabricationFilter)
+                listingFilters.fabrication = fabricationFilter;
+            if (Object.keys(attributeFilters).length > 0)
+                listingFilters.attributes = attributeFilters;
+            const listing = await productService_1.default.getStorefrontListing(listingFilters);
+            const availableFilters = {
+                categories: listing.categories,
+                attributes: listing.attributes
+            };
             if (categoryData && categoryData.parent_id) {
                 const parentId = categoryData.parent_id;
                 const findCategoryInTree = (cats, id) => {
@@ -248,19 +223,14 @@ class ShopController {
                 availableFilters.categories = categories;
             }
             if (!availableFilters.attributes || availableFilters.attributes.length === 0) {
-                if (filteredProducts.length === 0 && hasFilters) {
+                if (listing.total === 0 && hasFilters) {
                     availableFilters.attributes = allAttributes;
                 }
                 else if (!hasFilters) {
                     availableFilters.attributes = allAttributes;
                 }
             }
-            const pageNum = Math.max(1, parseInt(page, 10) || 1);
-            const limitNum = 100;
-            const total = filteredProducts.length;
-            const totalPages = Math.ceil(total / limitNum);
-            const offset = (pageNum - 1) * limitNum;
-            const productsToRender = filteredProducts.slice(offset, offset + limitNum);
+            const productsToRender = listing.products;
             await productService_1.default.attachColorOptionsForListing(productsToRender);
             if (categoryData) {
                 res.locals.pageTitle = categoryData.name;
@@ -303,10 +273,10 @@ class ShopController {
                 showCategoriesGrid: false,
                 products: productsToRender,
                 pagination: {
-                    page: pageNum,
-                    limit: limitNum,
-                    total: total,
-                    totalPages: totalPages
+                    page: listing.page,
+                    limit: listing.limit,
+                    total: listing.total,
+                    totalPages: listing.totalPages
                 },
                 categories: categories,
                 filterCategories: (availableFilters.categories && availableFilters.categories.length > 0) ? availableFilters.categories : categories,
@@ -330,124 +300,16 @@ class ShopController {
                     sort_order,
                     ...attributeFilters
                 },
-                brandOptions,
-                hasFeaturedInSet,
-                countryOptions,
-                fabricationOptions,
-                priceRange
+                brandOptions: listing.brandOptions,
+                hasFeaturedInSet: listing.hasFeaturedInSet,
+                countryOptions: listing.countryOptions,
+                fabricationOptions: listing.fabricationOptions,
+                priceRange: listing.priceRange
             });
         }
         catch (error) {
             console.error('Error rendering shop page:', error);
             res.status(500).send('Internal Server Error');
-        }
-    }
-    static async calculateAvailableFilters(currentFilters, products) {
-        try {
-            if (products.length === 0) {
-                return { categories: [], attributes: [] };
-            }
-            const productIds = products.map(p => p.id);
-            const [categoryRows] = await database_1.db.query(`SELECT DISTINCT pc.id, pc.name, pc.slug, pc.parent_id
-         FROM product_categories pc
-         JOIN product_category_relations pcr ON pc.id = pcr.category_id
-         WHERE pcr.product_id IN (?)
-         ORDER BY pc.name`, [productIds]);
-            const categoryMap = new Map();
-            categoryRows.forEach(cat => {
-                categoryMap.set(cat.id, { ...cat, children: [] });
-            });
-            const rootCategories = [];
-            categoryRows.forEach(cat => {
-                const category = categoryMap.get(cat.id);
-                if (cat.parent_id && categoryMap.has(cat.parent_id)) {
-                    categoryMap.get(cat.parent_id).children.push(category);
-                }
-                else {
-                    rootCategories.push(category);
-                }
-            });
-            const [attributeRows] = await database_1.db.query(`SELECT DISTINCT 
-           vt.id as variant_type_id,
-           vt.name as attribute_name,
-           vt.slug as attribute_slug,
-           vt.display_order as variant_display_order,
-           vtv.id as value_id,
-           vtv.value as value_name,
-           vtv.color_code,
-           vtv.image_url,
-           vtv.display_order as value_display_order
-         FROM product_attributes pa
-         JOIN variant_types vt ON pa.variant_type_id = vt.id
-         JOIN variant_type_values vtv ON JSON_CONTAINS(pa.selected_values, CAST(? AS JSON))
-         WHERE pa.product_id IN (?)
-           AND vt.is_active = TRUE
-           AND vtv.is_active = TRUE
-         ORDER BY vt.display_order, vt.name, vtv.display_order, vtv.value`, [JSON.stringify([0]), productIds]);
-            const [productAttrRows] = await database_1.db.query(`SELECT pa.product_id, pa.variant_type_id, pa.selected_values
-         FROM product_attributes pa
-         WHERE pa.product_id IN (?)`, [productIds]);
-            const [allVariantTypes] = await database_1.db.query(`SELECT vt.id, vt.name, vt.slug, vt.display_order
-         FROM variant_types vt
-         WHERE vt.is_active = TRUE
-         ORDER BY vt.display_order, vt.name`);
-            const [allVariantValues] = await database_1.db.query(`SELECT vtv.id, vtv.variant_type_id, vtv.value, vtv.color_code, vtv.image_url, vtv.display_order
-         FROM variant_type_values vtv
-         WHERE vtv.is_active = TRUE
-         ORDER BY vtv.display_order, vtv.value`);
-            const availableValueIds = new Set();
-            productAttrRows.forEach(par => {
-                try {
-                    const selectedValues = typeof par.selected_values === 'string'
-                        ? JSON.parse(par.selected_values)
-                        : par.selected_values;
-                    if (Array.isArray(selectedValues)) {
-                        selectedValues.forEach((valId) => {
-                            if (valId != null && (typeof valId === 'number' || typeof valId === 'string')) {
-                                availableValueIds.add(Number(valId));
-                            }
-                        });
-                    }
-                }
-                catch (e) {
-                }
-            });
-            const attributeMap = new Map();
-            allVariantTypes.forEach(vt => {
-                const attrValues = allVariantValues
-                    .filter(vtv => vtv.variant_type_id === vt.id && availableValueIds.has(vtv.id))
-                    .map(vtv => ({
-                    id: vtv.id,
-                    value: vtv.value,
-                    color_code: vtv.color_code,
-                    image_url: vtv.image_url,
-                    display_order: vtv.display_order
-                }))
-                    .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-                if (attrValues.length > 0) {
-                    const hasAttribute = productAttrRows.some(par => par.variant_type_id === vt.id);
-                    if (hasAttribute) {
-                        attributeMap.set(vt.id, {
-                            id: vt.id,
-                            name: vt.name,
-                            slug: vt.slug,
-                            display_order: vt.display_order,
-                            values: attrValues
-                        });
-                    }
-                }
-            });
-            const availableAttributes = Array.from(attributeMap.values())
-                .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-            availableAttributes.sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-            return {
-                categories: rootCategories,
-                attributes: availableAttributes
-            };
-        }
-        catch (error) {
-            console.error('Error calculating available filters:', error);
-            return { categories: [], attributes: [] };
         }
     }
     static async detail(req, res) {

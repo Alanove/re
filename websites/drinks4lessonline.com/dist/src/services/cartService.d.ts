@@ -33,6 +33,7 @@ export declare class CartService {
     getOrCreateSessionCart(sessionId: string): Promise<ShoppingCart>;
     getOrCreateCustomerCart(customerId: number): Promise<ShoppingCart>;
     getCartById(cartId: number): Promise<ShoppingCart | null>;
+    getCartItemCount(cartId: number): Promise<number>;
     getCartItems(cartId: number): Promise<CartItem[]>;
     private repriceCartLine;
     private assertStock;

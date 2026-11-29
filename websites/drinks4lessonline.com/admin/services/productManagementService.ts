@@ -127,6 +127,12 @@ export class ProductManagementService {
       if (!product) {
         throw new Error('Failed to retrieve created product');
       }
+      try {
+        const { HomePageSectionService } = await import('./homePageSectionService');
+        HomePageSectionService.getInstance().invalidateStorefrontCache();
+      } catch {
+        /* homepage cache is optional for admin product create */
+      }
       return product;
     } catch (error) {
       console.error('Error creating product:', error);
@@ -190,6 +196,12 @@ export class ProductManagementService {
       if (!product) {
         throw new Error('Product not found');
       }
+      try {
+        const { HomePageSectionService } = await import('./homePageSectionService');
+        HomePageSectionService.getInstance().invalidateStorefrontCache();
+      } catch {
+        /* homepage cache is optional for admin product update */
+      }
       return product;
     } catch (error) {
       console.error('Error updating product:', error);
@@ -211,6 +223,12 @@ export class ProductManagementService {
       }
 
       await db.query('DELETE FROM products WHERE id = ?', [id]);
+      try {
+        const { HomePageSectionService } = await import('./homePageSectionService');
+        HomePageSectionService.getInstance().invalidateStorefrontCache();
+      } catch {
+        /* homepage cache is optional for admin product delete */
+      }
     } catch (error) {
       console.error('Error deleting product:', error);
       throw error;

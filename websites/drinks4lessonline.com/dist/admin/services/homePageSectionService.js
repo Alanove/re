@@ -183,11 +183,18 @@ function mapRow(row) {
     };
 }
 class HomePageSectionService {
+    constructor() {
+        this.storefrontCache = { data: null, expires: 0 };
+        this.STOREFRONT_CACHE_TTL_MS = 60000;
+    }
     static getInstance() {
         if (!HomePageSectionService.instance) {
             HomePageSectionService.instance = new HomePageSectionService();
         }
         return HomePageSectionService.instance;
+    }
+    invalidateStorefrontCache() {
+        this.storefrontCache = { data: null, expires: 0 };
     }
     async ensureTable() {
         await database_1.db.query(`
@@ -236,23 +243,31 @@ class HomePageSectionService {
         }
         const sortOrder = sections.reduce((max, section) => Math.max(max, section.sortOrder), -1) + 1;
         const [result] = await database_1.db.query('INSERT INTO home_page_blocks (type, sort_order, is_enabled, config) VALUES (?, ?, 1, ?)', [type, sortOrder, JSON.stringify(defaultConfig(type))]);
+        this.invalidateStorefrontCache();
         return Number(result.insertId);
     }
     async save(id, config, isEnabled) {
         await database_1.db.query('UPDATE home_page_blocks SET config = ?, is_enabled = ? WHERE id = ?', [JSON.stringify(config), isEnabled ? 1 : 0, id]);
+        this.invalidateStorefrontCache();
     }
     async setEnabled(id, isEnabled) {
         await database_1.db.query('UPDATE home_page_blocks SET is_enabled = ? WHERE id = ?', [isEnabled ? 1 : 0, id]);
+        this.invalidateStorefrontCache();
     }
     async remove(id) {
         await database_1.db.query('DELETE FROM home_page_blocks WHERE id = ?', [id]);
+        this.invalidateStorefrontCache();
     }
     async reorder(ids) {
         for (let i = 0; i < ids.length; i++) {
             await database_1.db.query('UPDATE home_page_blocks SET sort_order = ? WHERE id = ?', [i, ids[i]]);
         }
+        this.invalidateStorefrontCache();
     }
     async resolveForStorefront() {
+        if (this.storefrontCache.data && Date.now() < this.storefrontCache.expires) {
+            return this.storefrontCache.data;
+        }
         const sections = (await this.list()).filter((section) => section.isEnabled);
         const needsSlides = sections.some((section) => section.type === 'slider');
         const needsProducts = sections.some((section) => section.type === 'products');
@@ -329,6 +344,10 @@ class HomePageSectionService {
                 console.error('Skipping homepage section', section.id, error);
             }
         }
+        this.storefrontCache = {
+            data: rendered,
+            expires: Date.now() + this.STOREFRONT_CACHE_TTL_MS
+        };
         return rendered;
     }
     async loadProducts(productService, config) {

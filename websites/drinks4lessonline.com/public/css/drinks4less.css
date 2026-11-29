@@ -6,6 +6,42 @@
      font: Nunito (400, 600, 700, 800) | container: 1660px | card radius: 19px
    ========================================================================== */
 
+/* Self-hosted Nunito (latin) — no Google Fonts round-trip */
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/nunito/nunito-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/nunito/nunito-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/nunito/nunito-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/nunito/nunito-800.woff2") format("woff2");
+}
+
+/* Minimal Bootstrap utility stand-ins used by storefront templates */
+.d-none { display: none !important; }
+@media (min-width: 992px) {
+  .d-lg-none { display: none !important; }
+}
+
 :root {
   --d4l-bg: #1a1a1a;
   --d4l-header: #212121;

@@ -80,6 +80,7 @@ export declare class ProductAttributeService {
     deleteAttributeValueImage(valueId: number): Promise<void>;
     deleteProductAttributeValueImage(productId: number, valueId: number): Promise<number>;
     getProductAttributes(productId: number): Promise<ProductAttribute[]>;
+    getProductAttributesForProducts(productIds: number[]): Promise<Map<number, ProductAttribute[]>>;
     addProductAttribute(productId: number, variantTypeId: number): Promise<void>;
     removeProductAttribute(productId: number, variantTypeId: number): Promise<void>;
     updateProductAttributeSelection(productId: number, variantTypeId: number, selectedValues: number[]): Promise<void>;

@@ -3,7 +3,6 @@ export declare class MiddlewareService {
     private static instance;
     private siteSettingsService;
     private categoryCache;
-    private featuredCache;
     private readonly CACHE_TTL_MS;
     private constructor();
     static getInstance(): MiddlewareService;

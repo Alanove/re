@@ -136,6 +136,22 @@ export class CartService {
   /**
    * Get cart items
    */
+  /**
+   * Header badge count without loading every cart line.
+   */
+  public async getCartItemCount(cartId: number): Promise<number> {
+    try {
+      const [rows] = await db.query<{ total: number }>(
+        'SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE cart_id = ?',
+        [cartId]
+      );
+      return Number(rows[0]?.total) || 0;
+    } catch (error) {
+      console.error('Error getting cart item count:', error);
+      return 0;
+    }
+  }
+
   public async getCartItems(cartId: number): Promise<CartItem[]> {
     try {
       const [rows] = await db.query<any>(

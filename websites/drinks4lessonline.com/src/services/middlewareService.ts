@@ -16,7 +16,6 @@ export class MiddlewareService {
 
   // Short-lived in-memory caches to avoid hitting the DB on every request
   private categoryCache: { data: any[] | null; expires: number } = { data: null, expires: 0 };
-  private featuredCache: { data: any[] | null; expires: number } = { data: null, expires: 0 };
   private readonly CACHE_TTL_MS = 60_000; // 60 seconds
 
   private constructor() {
@@ -50,6 +49,16 @@ export class MiddlewareService {
         (res.locals as any).isHomePage = req.path === '/';
         (res.locals as any).assetVersion = envConfig.assetVersion;
         (res.locals as any).isProduction = envConfig.nodeEnv === 'production';
+        // Home / catalog / PDP draw from drinks4less.css; skip legacy MultiShop stylesheet there.
+        const path = req.path || '/';
+        (res.locals as any).storefrontCssOnly =
+          path === '/' ||
+          path === '/products' ||
+          path === '/on-sale' ||
+          path === '/our-categories' ||
+          path.startsWith('/shop');
+        (res.locals as any).needFancybox = /^\/shop\/product\//.test(path);
+        (res.locals as any).needBootstrapIcons = path.startsWith('/projects');
 
         (res.locals as any).items = pagesService.getMenuItems();
         (res.locals as any).menus = {
@@ -87,8 +96,7 @@ export class MiddlewareService {
           linkUrl: ss.topbar_link_url || '/faqs#shipment'
         };
 
-        // E-commerce settings: always load fresh (no short cache) so admin changes to
-        // multi_price_display, currency, etc. apply immediately.
+        // E-commerce settings: short TTL cache; admin updateSettings clears it immediately.
         try {
           const { EcommerceSettingsService } = await import('../../admin/services/ecommerceSettingsService');
           const s = await EcommerceSettingsService.getInstance().getSettings();
@@ -113,38 +121,6 @@ export class MiddlewareService {
            console.error('Error loading categories:', error);
            (res.locals as any).categories = [];
         }
-
-        // Load featured products pool for mega menu (cached for 60s)
-        try {
-          if (Date.now() >= this.featuredCache.expires) {
-            const productService = (await import('./productService')).default;
-            const featuredResult = await productService.getProducts({
-              is_active: true,
-              status: 'published',
-              is_featured: true,
-              page: 1,
-              limit: 10,
-            });
-            const pool = featuredResult?.products ?? [];
-            if (pool.length > 0) {
-              await productService.attachColorOptionsForListing(pool);
-            }
-            this.featuredCache = {
-              data: pool,
-              expires: Date.now() + this.CACHE_TTL_MS,
-            };
-          }
-          const pool = this.featuredCache.data ?? [];
-          if (pool.length > 0) {
-            const randomIndex = Math.floor(Math.random() * pool.length);
-            (res.locals as any).randomFeaturedProduct = pool[randomIndex];
-          } else {
-            (res.locals as any).randomFeaturedProduct = null;
-          }
-        } catch (error) {
-           console.error('Error loading featured product for menu:', error);
-           (res.locals as any).randomFeaturedProduct = null;
-        }
         
         // Set SEO data
         (res.locals as any).pageTitle = seoData.pageTitle;
@@ -167,7 +143,7 @@ export class MiddlewareService {
           (res.locals as any).user = null;
         }
 
-        // Load cart count for header badge
+        // Load cart count for header badge (SUM only — no line-item join).
         // For logged-in users: get or create their cart as before.
         // For anonymous users: SELECT only — never INSERT here; a cart row is
         // created only when the user actually adds an item. This prevents
@@ -180,16 +156,14 @@ export class MiddlewareService {
 
           if (userId) {
             const cart = await cartService.getOrCreateCustomerCart(userId);
-            const cartItems = await cartService.getCartItems(cart.id);
-            (res.locals as any).cartCount = cartItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
+            (res.locals as any).cartCount = await cartService.getCartItemCount(cart.id);
           } else {
             const [cartRows] = await dbInstance.query<any[]>(
               'SELECT id FROM shopping_carts WHERE session_id = ? LIMIT 1',
               [sessionId]
             );
             if (cartRows.length > 0) {
-              const cartItems = await cartService.getCartItems((cartRows[0] as any).id);
-              (res.locals as any).cartCount = cartItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
+              (res.locals as any).cartCount = await cartService.getCartItemCount((cartRows[0] as any).id);
             } else {
               (res.locals as any).cartCount = 0;
             }

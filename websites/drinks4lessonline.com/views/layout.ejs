@@ -36,6 +36,10 @@
       ? siteOgImage
       : ((typeof pageImage !== 'undefined' && pageImage) ? pageImage : siteOgImage);
     const ogImageUrl = resolveOgImageUrl(ogImageRaw);
+    const cssOnly = typeof storefrontCssOnly !== 'undefined' && storefrontCssOnly;
+    const loadFancybox = typeof needFancybox !== 'undefined' && needFancybox;
+    const loadBi = typeof needBootstrapIcons !== 'undefined' && needBootstrapIcons;
+    const assetV = typeof assetVersion !== 'undefined' ? assetVersion : '1';
   %>
   <title><%= documentTitle %></title>
   <meta name="description" content="<%= metaDesc %>">
@@ -74,24 +78,34 @@
   <link rel="icon" href="/images/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.png">
 
-  <!-- Preconnect -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <!-- Self-hosted Nunito preload (body weight) -->
+  <link rel="preload" href="/fonts/nunito/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+  <% if (typeof heroPreloadUrl !== 'undefined' && heroPreloadUrl) { %>
+  <link rel="preload" as="image" href="<%= heroPreloadUrl %>" fetchpriority="high">
+  <% } %>
 
-  <!-- Fonts & Icons -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+  <% if (loadFancybox) { %>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <% } %>
+  <% if (loadBi) { %>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <% } %>
+
+  <!-- Icons -->
   <%- include('partials/deferred-stylesheet', { href: '/css/font-awesome/all.min.css' }) %>
+  <% if (loadBi) { %>
   <%- include('partials/deferred-stylesheet', { href: 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css' }) %>
-  <% if (!isHome) { %>
+  <% } %>
+  <% if (loadFancybox) { %>
   <%- include('partials/deferred-stylesheet', { href: 'https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css' }) %>
   <% } %>
 
-  <!-- Stylesheets: base grid + Drinks4Less carbon-copy stylesheet -->
-  <link rel="stylesheet" href="/css/styles.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>">
-  <link rel="stylesheet" href="/captcha/captcha.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>">
-  <link rel="stylesheet" href="/css/drinks4less.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '2' %>">
+  <!-- Stylesheets -->
+  <% if (!cssOnly) { %>
+  <link rel="stylesheet" href="/css/styles.css?v=<%= assetV %>">
+  <% } %>
+  <link rel="stylesheet" href="/captcha/captcha.css?v=<%= assetV %>">
+  <link rel="stylesheet" href="/css/drinks4less.css?v=<%= assetV %>">
   <% if (typeof noindex !== 'undefined' && noindex) { %>
   <meta name="robots" content="noindex, nofollow">
   <% } %>
@@ -153,14 +167,14 @@
   <!-- Toast notification container -->
   <div id="d4l-toast" class="d4l-toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- Scripts -->
-  <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-  <script src="/js/bootstrap/bootstrap.bundle.min.js"></script>
-  <% if (!isHome) { %>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.js"></script>
+  <!-- Scripts (defer keeps order; home slider does not need jQuery) -->
+  <script src="https://code.jquery.com/jquery-3.4.1.min.js" defer></script>
+  <script src="/js/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <% if (loadFancybox) { %>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.js" defer></script>
   <% } %>
-  <script src="/js/meta-pixel.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>"></script>
-  <script src="/captcha/captcha.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>" defer data-captcha-url="/captcha/challenge"></script>
-  <script src="/js/<%= typeof isProduction !== 'undefined' && isProduction ? 'app.min.js' : 'app.js' %>?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '2' %>"></script>
+  <script src="/js/meta-pixel.js?v=<%= assetV %>" defer></script>
+  <script src="/captcha/captcha.js?v=<%= assetV %>" defer data-captcha-url="/captcha/challenge"></script>
+  <script src="/js/<%= typeof isProduction !== 'undefined' && isProduction ? 'app.min.js' : 'app.js' %>?v=<%= assetV %>" defer></script>
 </body>
 </html>

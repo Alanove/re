@@ -127,6 +127,42 @@ export interface ProductFilters {
   limit?: number;
 }
 
+/** Storefront catalog listing filters (SQL pagination; no full-catalog load). */
+export interface StorefrontListingFilters {
+  category_id?: number;
+  brand_id?: number;
+  brand_slug?: string;
+  search?: string;
+  min_price?: number;
+  max_price?: number;
+  is_featured?: boolean;
+  on_sale?: boolean;
+  /** Default true: hide out-of-stock when inventory is tracked. */
+  in_stock?: boolean;
+  country?: string;
+  fabrication?: string;
+  attributes?: Record<string, string[]>;
+  sort_by?: string;
+  sort_order?: 'ASC' | 'DESC';
+  page?: number;
+  limit?: number;
+}
+
+export interface StorefrontListingResult {
+  products: any[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  priceRange: { min: number; max: number };
+  brandOptions: Array<{ id: number; name: string; slug: string; count: number }>;
+  countryOptions: string[];
+  fabricationOptions: string[];
+  hasFeaturedInSet: boolean;
+  categories: any[];
+  attributes: any[];
+}
+
 export class ProductService {
   private static instance: ProductService;
 
@@ -243,6 +279,374 @@ export class ProductService {
   }
 
   /**
+   * Shared WHERE fragments for catalog listing (active published products).
+   */
+  private async buildAttributeWhere(
+    attributeFilters: Record<string, string[]> | undefined
+  ): Promise<{ conditions: string[]; params: any[] }> {
+    const conditions: string[] = [];
+    const params: any[] = [];
+    if (!attributeFilters || Object.keys(attributeFilters).length === 0) {
+      return { conditions, params };
+    }
+    for (const [attrSlug, valueArray] of Object.entries(attributeFilters)) {
+      if (!Array.isArray(valueArray) || valueArray.length === 0) continue;
+      const [variantTypeRows] = await db.query<any>(
+        'SELECT id FROM variant_types WHERE slug = ? AND is_active = TRUE',
+        [attrSlug]
+      );
+      if (variantTypeRows.length === 0) continue;
+      const variantTypeId = variantTypeRows[0].id;
+      const placeholders = valueArray.map(() => '?').join(',');
+      const [valueRows] = await db.query<any>(
+        `SELECT id FROM variant_type_values WHERE variant_type_id = ? AND value IN (${placeholders}) AND is_active = TRUE`,
+        [variantTypeId, ...valueArray]
+      );
+      if (valueRows.length === 0) continue;
+      const valueIds = valueRows.map((row: any) => row.id);
+      const valueChecks = valueIds.map(() => 'JSON_CONTAINS(selected_values, ?)').join(' OR ');
+      conditions.push(
+        `p.id IN (
+          SELECT product_id FROM product_attributes
+          WHERE variant_type_id = ?
+          AND (${valueChecks})
+        )`
+      );
+      params.push(variantTypeId, ...valueIds.map((id: number) => JSON.stringify([id])));
+    }
+    return { conditions, params };
+  }
+
+  private async buildStorefrontBaseWhere(
+    filters: StorefrontListingFilters
+  ): Promise<{ conditions: string[]; params: any[] }> {
+    const conditions: string[] = ['p.is_active = 1', `p.status = 'published'`];
+    const params: any[] = [];
+
+    if (filters.category_id) {
+      conditions.push('p.id IN (SELECT product_id FROM product_category_relations WHERE category_id = ?)');
+      params.push(filters.category_id);
+    }
+    if (filters.brand_id) {
+      conditions.push('p.brand_id = ?');
+      params.push(filters.brand_id);
+    }
+    if (filters.search) {
+      conditions.push('(MATCH(p.name, p.short_description, p.description) AGAINST(? IN BOOLEAN MODE) OR p.name LIKE ? OR p.sku LIKE ?)');
+      const searchTerm = `*${filters.search}*`;
+      params.push(searchTerm, `%${filters.search}%`, `%${filters.search}%`);
+    }
+    if (filters.is_featured) {
+      conditions.push('p.is_featured = 1');
+    }
+    if (filters.on_sale) {
+      conditions.push('p.is_on_sale = 1');
+    }
+    const attr = await this.buildAttributeWhere(filters.attributes);
+    conditions.push(...attr.conditions);
+    params.push(...attr.params);
+    return { conditions, params };
+  }
+
+  private applyStorefrontResultFilters(
+    filters: StorefrontListingFilters,
+    base: { conditions: string[]; params: any[] }
+  ): { conditions: string[]; params: any[] } {
+    const conditions = [...base.conditions];
+    const params = [...base.params];
+    if (filters.min_price !== undefined && Number.isFinite(filters.min_price)) {
+      conditions.push('p.price >= ?');
+      params.push(filters.min_price);
+    }
+    if (filters.max_price !== undefined && Number.isFinite(filters.max_price)) {
+      conditions.push('p.price <= ?');
+      params.push(filters.max_price);
+    }
+    if (filters.in_stock !== false) {
+      conditions.push('(p.track_inventory = 0 OR p.stock_quantity > 0)');
+    }
+    if (filters.country) {
+      conditions.push('p.country_of_origin = ?');
+      params.push(filters.country);
+    }
+    if (filters.fabrication) {
+      conditions.push('p.fabrication_type = ?');
+      params.push(filters.fabrication);
+    }
+    if (filters.brand_slug) {
+      conditions.push('p.brand_id IN (SELECT id FROM brands WHERE slug = ? AND is_active = 1)');
+      params.push(filters.brand_slug);
+    }
+    return { conditions, params };
+  }
+
+  private mapListingImage(productId: number, img: any): any {
+    const normalized = normalizeProductImageRow(productId, img);
+    let imageUrl = normalized.image_url || '';
+    if (imageUrl) {
+      imageUrl = imageUrl.trim().replace(/\\/g, '/').replace(/^\/+/, '/');
+      if (!imageUrl.startsWith('/')) imageUrl = '/' + imageUrl;
+      imageUrl = imageUrl.replace(/\/+/g, '/');
+    }
+    const rawThumb = normalized.thumb_url ?? null;
+    return {
+      ...normalized,
+      image_url: imageUrl,
+      thumb_url: resolveListingThumbUrl(imageUrl, rawThumb),
+      thumb_url_db: rawThumb
+    };
+  }
+
+  /**
+   * Storefront catalog listing with SQL pagination and facet queries.
+   * Price-range / brand / country / fabrication options use the base match
+   * (before price, stock, country, fabrication, and brand-slug filters).
+   * Category and attribute sidebars use the fully filtered set.
+   */
+  public async getStorefrontListing(filters: StorefrontListingFilters = {}): Promise<StorefrontListingResult> {
+    const page = Math.max(1, filters.page || 1);
+    const limit = Math.min(100, Math.max(1, filters.limit || 100));
+    const base = await this.buildStorefrontBaseWhere(filters);
+    const baseWhere = `WHERE ${base.conditions.join(' AND ')}`;
+    const filtered = this.applyStorefrontResultFilters(filters, base);
+    const filteredWhere = `WHERE ${filtered.conditions.join(' AND ')}`;
+
+    const [priceRows] = await db.query<any>(
+      `SELECT MIN(p.price) AS min_price, MAX(p.price) AS max_price FROM products p ${baseWhere}`,
+      base.params
+    );
+    const minRaw = Number(priceRows[0]?.min_price);
+    const maxRaw = Number(priceRows[0]?.max_price);
+    const priceRange = {
+      min: Number.isFinite(minRaw) ? Math.floor(minRaw) : 0,
+      max: Number.isFinite(maxRaw) ? Math.ceil(maxRaw) : 0
+    };
+
+    const [countryRows] = await db.query<any>(
+      `SELECT DISTINCT TRIM(p.country_of_origin) AS v FROM products p ${baseWhere}
+       AND p.country_of_origin IS NOT NULL AND TRIM(p.country_of_origin) <> ''
+       ORDER BY v ASC`,
+      base.params
+    );
+    const countryOptions = (countryRows || []).map((r: any) => String(r.v)).filter(Boolean);
+
+    const [fabRows] = await db.query<any>(
+      `SELECT DISTINCT TRIM(p.fabrication_type) AS v FROM products p ${baseWhere}
+       AND p.fabrication_type IS NOT NULL AND TRIM(p.fabrication_type) <> ''
+       ORDER BY v ASC`,
+      base.params
+    );
+    const fabricationOptions = (fabRows || []).map((r: any) => String(r.v)).filter(Boolean);
+
+    const [brandRows] = await db.query<any>(
+      `SELECT b.id, b.name, b.slug, COUNT(*) AS count
+       FROM products p
+       JOIN brands b ON b.id = p.brand_id AND b.is_active = 1
+       ${baseWhere}
+       GROUP BY b.id, b.name, b.slug
+       ORDER BY b.name ASC`,
+      base.params
+    );
+    const brandOptions = (brandRows || []).map((b: any) => ({
+      id: Number(b.id),
+      name: String(b.name),
+      slug: String(b.slug),
+      count: Number(b.count) || 0
+    }));
+
+    const [featuredRows] = await db.query<any>(
+      `SELECT 1 AS hit FROM products p ${baseWhere} AND p.is_featured = 1 LIMIT 1`,
+      base.params
+    );
+    const hasFeaturedInSet = Array.isArray(featuredRows) && featuredRows.length > 0;
+
+    const [countRows] = await db.query<any>(
+      `SELECT COUNT(*) AS count FROM products p ${filteredWhere}`,
+      filtered.params
+    );
+    const total = Number(countRows[0]?.count) || 0;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const offset = (page - 1) * limit;
+
+    const validSortFields = ['name', 'price', 'created_at', 'rating_average', 'view_count'];
+    const sortField = validSortFields.includes(String(filters.sort_by || ''))
+      ? String(filters.sort_by)
+      : 'created_at';
+    const sortDirection = filters.sort_order === 'ASC' ? 'ASC' : 'DESC';
+
+    const [rows] = await db.query<any>(
+      `SELECT
+         p.id, p.name, p.slug, p.sku, p.price, p.compare_at_price,
+         p.stock_quantity, p.track_inventory, p.is_featured, p.is_on_sale,
+         p.brand_id, p.country_of_origin, p.fabrication_type, p.volume_tiers,
+         p.created_at,
+         (SELECT COUNT(*) > 0 FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = TRUE) AS has_variants,
+         pi.id AS image_id, pi.image_url, pi.thumb_url, pi.alt_text, pi.is_primary, pi.order_index, pi.attribute_value_id
+       FROM products p
+       LEFT JOIN product_images pi ON pi.id = (
+         SELECT id FROM product_images
+         WHERE product_id = p.id
+         ORDER BY is_primary DESC, order_index ASC, id ASC
+         LIMIT 1
+       )
+       ${filteredWhere}
+       ORDER BY p.${sortField} ${sortDirection}
+       LIMIT ? OFFSET ?`,
+      [...filtered.params, limit, offset]
+    );
+
+    const products = (rows || []).map((row: any) => {
+      const product: any = {
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        sku: row.sku,
+        price: row.price,
+        compare_at_price: row.compare_at_price,
+        stock_quantity: row.stock_quantity,
+        track_inventory: row.track_inventory === 1 || row.track_inventory === true,
+        is_featured: row.is_featured === 1 || row.is_featured === true,
+        is_on_sale: row.is_on_sale === 1 || row.is_on_sale === true,
+        brand_id: row.brand_id,
+        country_of_origin: row.country_of_origin,
+        fabrication_type: row.fabrication_type,
+        volume_tiers: row.volume_tiers,
+        created_at: row.created_at,
+        has_variants: row.has_variants === 1 || row.has_variants === true,
+        images: [] as any[]
+      };
+      if (row.image_id) {
+        product.images = [this.mapListingImage(row.id, {
+          id: row.image_id,
+          image_url: row.image_url,
+          thumb_url: row.thumb_url,
+          alt_text: row.alt_text,
+          is_primary: row.is_primary,
+          order_index: row.order_index,
+          attribute_value_id: row.attribute_value_id
+        })];
+      }
+      return product;
+    });
+
+    const facets = await this.getStorefrontFacets(filteredWhere, filtered.params);
+
+    return {
+      products,
+      total,
+      page,
+      limit,
+      totalPages,
+      priceRange,
+      brandOptions,
+      countryOptions,
+      fabricationOptions,
+      hasFeaturedInSet,
+      categories: facets.categories,
+      attributes: facets.attributes
+    };
+  }
+
+  private async getStorefrontFacets(
+    filteredWhere: string,
+    filteredParams: any[]
+  ): Promise<{ categories: any[]; attributes: any[] }> {
+    const [categoryRows] = await db.query<any>(
+      `SELECT DISTINCT pc.id, pc.name, pc.slug, pc.parent_id
+       FROM product_categories pc
+       JOIN product_category_relations pcr ON pc.id = pcr.category_id
+       JOIN products p ON p.id = pcr.product_id
+       ${filteredWhere}
+       ORDER BY pc.name`,
+      filteredParams
+    );
+
+    const categoryMap = new Map<number, any>();
+    (categoryRows || []).forEach((cat: any) => {
+      categoryMap.set(cat.id, { ...cat, children: [] });
+    });
+    const rootCategories: any[] = [];
+    (categoryRows || []).forEach((cat: any) => {
+      const category = categoryMap.get(cat.id);
+      if (cat.parent_id && categoryMap.has(cat.parent_id)) {
+        categoryMap.get(cat.parent_id).children.push(category);
+      } else {
+        rootCategories.push(category);
+      }
+    });
+
+    const [productAttrRows] = await db.query<any>(
+      `SELECT pa.product_id, pa.variant_type_id, pa.selected_values
+       FROM product_attributes pa
+       JOIN products p ON p.id = pa.product_id
+       ${filteredWhere}`,
+      filteredParams
+    );
+
+    const availableValueIds = new Set<number>();
+    const typeIdsWithAttr = new Set<number>();
+    (productAttrRows || []).forEach((par: any) => {
+      typeIdsWithAttr.add(Number(par.variant_type_id));
+      try {
+        const selectedValues = typeof par.selected_values === 'string'
+          ? JSON.parse(par.selected_values)
+          : par.selected_values;
+        if (Array.isArray(selectedValues)) {
+          selectedValues.forEach((valId: number) => {
+            if (valId != null) availableValueIds.add(Number(valId));
+          });
+        }
+      } catch {
+        /* skip invalid JSON */
+      }
+    });
+
+    if (availableValueIds.size === 0) {
+      return { categories: rootCategories, attributes: [] };
+    }
+
+    const [allVariantTypes] = await db.query<any>(
+      `SELECT vt.id, vt.name, vt.slug, vt.display_order
+       FROM variant_types vt
+       WHERE vt.is_active = TRUE
+       ORDER BY vt.display_order, vt.name`
+    );
+    const [allVariantValues] = await db.query<any>(
+      `SELECT vtv.id, vtv.variant_type_id, vtv.value, vtv.color_code, vtv.image_url, vtv.display_order
+       FROM variant_type_values vtv
+       WHERE vtv.is_active = TRUE
+       ORDER BY vtv.display_order, vtv.value`
+    );
+
+    const attributes = (allVariantTypes || [])
+      .filter((vt: any) => typeIdsWithAttr.has(Number(vt.id)))
+      .map((vt: any) => {
+        const attrValues = (allVariantValues || [])
+          .filter((vtv: any) => vtv.variant_type_id === vt.id && availableValueIds.has(Number(vtv.id)))
+          .map((vtv: any) => ({
+            id: vtv.id,
+            value: vtv.value,
+            color_code: vtv.color_code,
+            image_url: vtv.image_url,
+            display_order: vtv.display_order
+          }))
+          .sort((a: any, b: any) => (a.display_order || 0) - (b.display_order || 0));
+        if (attrValues.length === 0) return null;
+        return {
+          id: vt.id,
+          name: vt.name,
+          slug: vt.slug,
+          display_order: vt.display_order,
+          values: attrValues
+        };
+      })
+      .filter(Boolean)
+      .sort((a: any, b: any) => (a.display_order || 0) - (b.display_order || 0));
+
+    return { categories: rootCategories, attributes };
+  }
+
+  /**
    * Get products with filters and pagination
    */
   public async getProducts(filters: ProductFilters = {}): Promise<{
@@ -333,60 +737,10 @@ export class ProductService {
         whereConditions.push('p.is_on_sale = 1');
       }
 
-      // Handle attribute filters
-      if ((filters as any).attributes && Object.keys((filters as any).attributes).length > 0) {
-        const attributeFilters = (filters as any).attributes;
-        const attributeConditions: string[] = [];
-        const attributeParams: any[] = [];
-
-        // For each attribute filter (e.g., pa_color: ["Black & Blue"])
-        for (const [attrSlug, valueArray] of Object.entries(attributeFilters)) {
-          if (Array.isArray(valueArray) && valueArray.length > 0) {
-            // Find variant_type_id by slug
-            const [variantTypeRows] = await db.query<any>(
-              'SELECT id FROM variant_types WHERE slug = ? AND is_active = TRUE',
-              [attrSlug]
-            );
-
-            if (variantTypeRows.length > 0) {
-              const variantTypeId = variantTypeRows[0].id;
-
-              // Find variant_type_value IDs by matching value strings
-              const placeholders = (valueArray as string[]).map(() => '?').join(',');
-              const [valueRows] = await db.query<any>(
-                `SELECT id FROM variant_type_values WHERE variant_type_id = ? AND value IN (${placeholders}) AND is_active = TRUE`,
-                [variantTypeId, ...(valueArray as string[])]
-              );
-
-              if (valueRows.length > 0) {
-                const valueIds = valueRows.map((row: any) => row.id);
-                // Filter products where product_attributes.selected_values JSON contains any of these value IDs
-                // Build JSON_CONTAINS checks - each value ID needs to be in a JSON array format
-                const valueChecks = valueIds.map((id, index) => {
-                  // Use JSON_CONTAINS to check if the array contains the value ID
-                  // The value needs to be passed as a JSON array containing the number
-                  return `JSON_CONTAINS(selected_values, ?)`;
-                }).join(' OR ');
-
-                attributeConditions.push(
-                  `p.id IN (
-                    SELECT product_id FROM product_attributes 
-                    WHERE variant_type_id = ? 
-                    AND (${valueChecks})
-                  )`
-                );
-                // Pass each value ID as a JSON array string: "[123]" for value ID 123
-                attributeParams.push(variantTypeId, ...valueIds.map(id => JSON.stringify([id])));
-              }
-            }
-          }
-        }
-
-        // All attribute filters must match (AND logic)
-        if (attributeConditions.length > 0) {
-          whereConditions.push(`(${attributeConditions.join(' AND ')})`);
-          queryParams.push(...attributeParams);
-        }
+      const attr = await this.buildAttributeWhere((filters as any).attributes);
+      if (attr.conditions.length > 0) {
+        whereConditions.push(`(${attr.conditions.join(' AND ')})`);
+        queryParams.push(...attr.params);
       }
 
       const whereClause = whereConditions.length > 0
@@ -428,22 +782,7 @@ export class ProductService {
         rows.forEach((product: any) => {
           product.has_variants = product.has_variants === 1 || product.has_variants === true; // Convert to boolean
           product.images = imageRows.filter((img: any) => img.product_id === product.id).map((img: any) => {
-            const normalized = normalizeProductImageRow(product.id, img);
-            let imageUrl = normalized.image_url || '';
-            if (imageUrl) {
-              imageUrl = imageUrl.trim().replace(/\\/g, '/').replace(/^\/+/, '/');
-              if (!imageUrl.startsWith('/')) {
-                imageUrl = '/' + imageUrl;
-              }
-              imageUrl = imageUrl.replace(/\/+/g, '/');
-            }
-            const rawThumb = normalized.thumb_url ?? null;
-            return {
-              ...normalized,
-              image_url: imageUrl,
-              thumb_url: resolveListingThumbUrl(imageUrl, rawThumb),
-              thumb_url_db: rawThumb
-            };
+            return this.mapListingImage(product.id, img);
           });
         });
       }
@@ -464,6 +803,7 @@ export class ProductService {
   /**
    * Attach color options to products for listing (e.g. home page).
    * Same Color group as PDP (`buildVariantDisplayModel`): CMS + variant merge, not variant-only.
+   * Attributes are loaded once for the whole page (no per-product query).
    */
   public async attachColorOptionsForListing(products: any[]): Promise<void> {
     if (!products || products.length === 0) return;
@@ -482,11 +822,12 @@ export class ProductService {
         attributes: typeof row.attributes === 'string' ? JSON.parse(row.attributes) : row.attributes
       });
     }
+    const attrsByProduct = await ProductAttributeService.getInstance().getProductAttributesForProducts(productIds);
     for (const product of products) {
       const variants = byProduct.get(product.id) || [];
       product.has_variants = variants.length > 0;
       attachMultiPriceListingFieldsForProduct(product, variants);
-      const pas = await ProductAttributeService.getInstance().getProductAttributes(product.id);
+      const pas = attrsByProduct.get(product.id) || [];
       product.color_options = buildColorOptionsForListing(product, variants, pas);
     }
   }

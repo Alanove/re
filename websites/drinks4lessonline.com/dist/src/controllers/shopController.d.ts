@@ -4,7 +4,6 @@ export declare class ShopController {
     private static ensureOrderBelongsToUser;
     static suggest(req: Request, res: Response): Promise<void>;
     static index(req: Request, res: Response): Promise<void>;
-    private static calculateAvailableFilters;
     static detail(req: Request, res: Response): Promise<void>;
     static cart(req: Request, res: Response): Promise<void>;
     static addToCart(req: Request, res: Response): Promise<void>;

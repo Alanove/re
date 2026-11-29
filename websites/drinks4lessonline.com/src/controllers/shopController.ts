@@ -126,9 +126,20 @@ export class ShopController {
 
       if (!hasFilters && !isProductsPage && !isOnSalePage) {
         (res.locals as any).pageTitle = 'Shop';
-        const fp = (res.locals as any).randomFeaturedProduct;
-        const ogFeatured = fp ? ogImageUrlFromProduct(fp) : '';
-        if (ogFeatured) (res.locals as any).pageImage = ogFeatured;
+        try {
+          const ogListing = await productService.getStorefrontListing({
+            is_featured: true,
+            in_stock: false,
+            page: 1,
+            limit: 1,
+            sort_by: 'created_at',
+            sort_order: 'DESC'
+          });
+          const ogFeatured = ogListing.products[0] ? ogImageUrlFromProduct(ogListing.products[0]) : '';
+          if (ogFeatured) (res.locals as any).pageImage = ogFeatured;
+        } catch {
+          /* OG image is optional on the categories landing */
+        }
         res.render('shop', {
           showCategoriesGrid: true,
           categories,
@@ -137,111 +148,52 @@ export class ShopController {
         return;
       }
 
-      // Optimization: Fetch ALL potential products in one single broad query
-      // We exclude price filters and pagination from the DB query to allow in-memory calc
-      const baseFilters: any = {
-        is_active: true,
-        status: 'published',
-        sort_by: sort_by as any,
-        sort_order: sort_order as 'ASC' | 'DESC',
-        // Fetch a large number to emulate "all" matching products
-        page: 1,
-        limit: 100000
-      };
-
-      let categoryData: { id: number; name: string; meta_description?: string | null } | null = null;
+      let categoryData: { id: number; name: string; meta_description?: string | null; parent_id?: number | null; image_url?: string | null } | null = null;
+      let routeBrandId: number | undefined;
       if (categorySlug) {
         categoryData = await categoryService.getCategoryBySlug(categorySlug);
-        if (categoryData) baseFilters.category_id = categoryData.id;
       }
-
       if (brandSlug) {
         const brandService = (await import('../services/brandService')).default;
         const brandData = await brandService.getBrandBySlug(brandSlug);
-        if (brandData) baseFilters.brand_id = brandData.id;
-      }
-
-      if (search) baseFilters.search = search as string;
-      if (featured === 'true') baseFilters.is_featured = true;
-      if (isOnSalePage) baseFilters.on_sale = true;
-      if (Object.keys(attributeFilters).length > 0) baseFilters.attributes = attributeFilters;
-
-      // Fetch all matching products (broad match)
-      const allMatchesResult = await productService.getProducts(baseFilters);
-      let allProducts = allMatchesResult.products;
-
-      // 1. Calculate Price Range from ALL matches (before price filtering)
-      let priceRange = { min: 0, max: 0 };
-      if (allProducts.length > 0) {
-        const prices = allProducts.map(p => Number(p.price));
-        priceRange = {
-          min: Math.floor(Math.min(...prices)),
-          max: Math.ceil(Math.max(...prices))
-        };
-      }
-
-      // 2. Filter by Price (In-Memory)
-      let filteredProducts = allProducts;
-      if (min_price) {
-        const min = parseFloat(min_price as string);
-        filteredProducts = filteredProducts.filter(p => Number(p.price) >= min);
-      }
-      if (max_price) {
-        const max = parseFloat(max_price as string);
-        filteredProducts = filteredProducts.filter(p => Number(p.price) <= max);
+        if (brandData) routeBrandId = brandData.id;
       }
 
       const inStockOnly = in_stock !== '0';
-      if (inStockOnly) {
-        filteredProducts = filteredProducts.filter((p) => !p.track_inventory || Number(p.stock_quantity) > 0);
-      }
       const countryFilter = typeof country === 'string' ? country.trim() : '';
       const fabricationFilter = typeof fabrication === 'string' ? fabrication.trim() : '';
-      if (countryFilter) {
-        filteredProducts = filteredProducts.filter((p) => String((p as any).country_of_origin || '') === countryFilter);
-      }
-      if (fabricationFilter) {
-        filteredProducts = filteredProducts.filter((p) => String((p as any).fabrication_type || '') === fabricationFilter);
-      }
-      const categoryKey = String(categorySlug || '').toLowerCase();
-      const countryOptions = [...new Set(allProducts.map((p) => String((p as any).country_of_origin || '').trim()).filter(Boolean))].sort();
-      const fabricationOptions = [...new Set(allProducts.map((p) => String((p as any).fabrication_type || '').trim()).filter(Boolean))].sort();
-
-      // Brand filter options present in current category/search result set (matching live Filter Everything)
-      const brandIdsInSet = [...new Set(allProducts.map((p: any) => Number(p.brand_id)).filter((id) => Number.isFinite(id) && id > 0))];
-      let brandOptions: Array<{ id: number; name: string; slug: string; count: number }> = [];
-      if (brandIdsInSet.length > 0) {
-        const [bRows] = await db.query<any>(
-          `SELECT id, name, slug FROM brands WHERE id IN (?) AND is_active = 1 ORDER BY name ASC`,
-          [brandIdsInSet]
-        );
-        const brandCounts = new Map<number, number>();
-        for (const p of allProducts) {
-          const bid = Number((p as any).brand_id);
-          if (bid > 0) brandCounts.set(bid, (brandCounts.get(bid) || 0) + 1);
-        }
-        brandOptions = (Array.isArray(bRows) ? bRows : []).map((b: any) => ({
-          id: Number(b.id),
-          name: String(b.name),
-          slug: String(b.slug),
-          count: brandCounts.get(Number(b.id)) || 0
-        }));
-      }
       const brandQueryFilter = typeof req.query.brand === 'string' ? req.query.brand.trim().toLowerCase() : '';
-      if (brandQueryFilter) {
-        const matchedBrand = brandOptions.find((b) => b.slug.toLowerCase() === brandQueryFilter);
-        if (matchedBrand) {
-          filteredProducts = filteredProducts.filter((p: any) => Number(p.brand_id) === matchedBrand.id);
-        }
-      }
-      const hasFeaturedInSet = allProducts.some((p: any) => Number(p.is_featured) === 1 || p.is_featured === true);
+      const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+      const minPriceNum = min_price ? parseFloat(min_price as string) : undefined;
+      const maxPriceNum = max_price ? parseFloat(max_price as string) : undefined;
 
-      // 3. Calculate Available Filters (using filtered set)
-      const availableFilters = await ShopController.calculateAvailableFilters(baseFilters, filteredProducts);
+      const listingFilters: import('../services/productService').StorefrontListingFilters = {
+        in_stock: inStockOnly,
+        sort_by: String(sort_by || 'created_at'),
+        sort_order: (sort_order === 'ASC' ? 'ASC' : 'DESC'),
+        page: pageNum,
+        limit: 100
+      };
+      if (categoryData?.id) listingFilters.category_id = categoryData.id;
+      if (routeBrandId) listingFilters.brand_id = routeBrandId;
+      if (brandQueryFilter) listingFilters.brand_slug = brandQueryFilter;
+      if (search) listingFilters.search = String(search);
+      if (Number.isFinite(minPriceNum as number)) listingFilters.min_price = minPriceNum as number;
+      if (Number.isFinite(maxPriceNum as number)) listingFilters.max_price = maxPriceNum as number;
+      if (featured === 'true') listingFilters.is_featured = true;
+      if (isOnSalePage) listingFilters.on_sale = true;
+      if (countryFilter) listingFilters.country = countryFilter;
+      if (fabricationFilter) listingFilters.fabrication = fabricationFilter;
+      if (Object.keys(attributeFilters).length > 0) listingFilters.attributes = attributeFilters;
+
+      const listing = await productService.getStorefrontListing(listingFilters);
+
+      const availableFilters = {
+        categories: listing.categories,
+        attributes: listing.attributes
+      };
 
       // When on a subcategory page, ensure all sister categories are visible as filters.
-      // calculateAvailableFilters only returns categories present in the current result set,
-      // so sisters that have no products in this filtered view would otherwise be hidden.
       if (categoryData && (categoryData as any).parent_id) {
         const parentId = (categoryData as any).parent_id;
         const findCategoryInTree = (cats: any[], id: number): any | null => {
@@ -258,7 +210,6 @@ export class ShopController {
         if (parentCategory) {
           const idx = availableFilters.categories.findIndex((c: any) => c.id === parentId);
           if (idx !== -1) {
-            // Replace partial parent entry with the full one from the tree (all children intact)
             availableFilters.categories[idx] = parentCategory;
           } else {
             availableFilters.categories.unshift(parentCategory);
@@ -266,29 +217,18 @@ export class ShopController {
         }
       }
 
-      // Fallback for categories/attributes
       if (!availableFilters.categories || availableFilters.categories.length === 0) {
         availableFilters.categories = categories;
       }
       if (!availableFilters.attributes || availableFilters.attributes.length === 0) {
-        // Simple logic: if we have matches but no attrs, show none. 
-        // If no matches, show all so user can reset.
-        if (filteredProducts.length === 0 && hasFilters) {
+        if (listing.total === 0 && hasFilters) {
           availableFilters.attributes = allAttributes;
         } else if (!hasFilters) {
           availableFilters.attributes = allAttributes;
         }
       }
 
-      // 4. Pagination (In-Memory)
-      const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
-      const limitNum = 100;
-      const total = filteredProducts.length;
-      const totalPages = Math.ceil(total / limitNum);
-      const offset = (pageNum - 1) * limitNum;
-
-      const productsToRender = filteredProducts.slice(offset, offset + limitNum);
-
+      const productsToRender = listing.products;
       await productService.attachColorOptionsForListing(productsToRender);
 
       // SEO: page title and description for category or all products
@@ -330,10 +270,10 @@ export class ShopController {
         showCategoriesGrid: false,
         products: productsToRender,
         pagination: {
-          page: pageNum,
-          limit: limitNum,
-          total: total,
-          totalPages: totalPages
+          page: listing.page,
+          limit: listing.limit,
+          total: listing.total,
+          totalPages: listing.totalPages
         },
         categories: categories,
         filterCategories: (availableFilters.categories && availableFilters.categories.length > 0) ? availableFilters.categories : categories,
@@ -357,170 +297,16 @@ export class ShopController {
           sort_order,
           ...attributeFilters
         },
-        brandOptions,
-        hasFeaturedInSet,
-        countryOptions,
-        fabricationOptions,
-        priceRange
+        brandOptions: listing.brandOptions,
+        hasFeaturedInSet: listing.hasFeaturedInSet,
+        countryOptions: listing.countryOptions,
+        fabricationOptions: listing.fabricationOptions,
+        priceRange: listing.priceRange
       });
 
     } catch (error) {
       console.error('Error rendering shop page:', error);
       res.status(500).send('Internal Server Error');
-    }
-  }
-
-  /**
-   * Calculate available filters based on filtered products
-   */
-  private static async calculateAvailableFilters(
-    currentFilters: any,
-    products: any[]
-  ): Promise<{ categories: any[]; attributes: any[] }> {
-    try {
-      if (products.length === 0) {
-        return { categories: [], attributes: [] };
-      }
-
-      const productIds = products.map(p => p.id);
-
-      // Get available categories from filtered products
-      const [categoryRows] = await db.query<any>(
-        `SELECT DISTINCT pc.id, pc.name, pc.slug, pc.parent_id
-         FROM product_categories pc
-         JOIN product_category_relations pcr ON pc.id = pcr.category_id
-         WHERE pcr.product_id IN (?)
-         ORDER BY pc.name`,
-        [productIds]
-      );
-
-      // Build category tree from available categories
-      const categoryMap = new Map();
-      categoryRows.forEach(cat => {
-        categoryMap.set(cat.id, { ...cat, children: [] });
-      });
-
-      const rootCategories: any[] = [];
-      categoryRows.forEach(cat => {
-        const category = categoryMap.get(cat.id);
-        if (cat.parent_id && categoryMap.has(cat.parent_id)) {
-          categoryMap.get(cat.parent_id).children.push(category);
-        } else {
-          rootCategories.push(category);
-        }
-      });
-
-      // Get available attribute values from filtered products
-      const [attributeRows] = await db.query<any>(
-        `SELECT DISTINCT 
-           vt.id as variant_type_id,
-           vt.name as attribute_name,
-           vt.slug as attribute_slug,
-           vt.display_order as variant_display_order,
-           vtv.id as value_id,
-           vtv.value as value_name,
-           vtv.color_code,
-           vtv.image_url,
-           vtv.display_order as value_display_order
-         FROM product_attributes pa
-         JOIN variant_types vt ON pa.variant_type_id = vt.id
-         JOIN variant_type_values vtv ON JSON_CONTAINS(pa.selected_values, CAST(? AS JSON))
-         WHERE pa.product_id IN (?)
-           AND vt.is_active = TRUE
-           AND vtv.is_active = TRUE
-         ORDER BY vt.display_order, vt.name, vtv.display_order, vtv.value`,
-        [JSON.stringify([0]), productIds] // Placeholder, will need to check each value
-      );
-
-      // Get all product attributes and their selected values
-      const [productAttrRows] = await db.query<any>(
-        `SELECT pa.product_id, pa.variant_type_id, pa.selected_values
-         FROM product_attributes pa
-         WHERE pa.product_id IN (?)`,
-        [productIds]
-      );
-
-      // Get all variant types
-      const [allVariantTypes] = await db.query<any>(
-        `SELECT vt.id, vt.name, vt.slug, vt.display_order
-         FROM variant_types vt
-         WHERE vt.is_active = TRUE
-         ORDER BY vt.display_order, vt.name`
-      );
-
-      // Get all variant values
-      const [allVariantValues] = await db.query<any>(
-        `SELECT vtv.id, vtv.variant_type_id, vtv.value, vtv.color_code, vtv.image_url, vtv.display_order
-         FROM variant_type_values vtv
-         WHERE vtv.is_active = TRUE
-         ORDER BY vtv.display_order, vtv.value`
-      );
-
-      // Build a set of value IDs that exist in filtered products
-      const availableValueIds = new Set<number>();
-      productAttrRows.forEach(par => {
-        try {
-          const selectedValues = typeof par.selected_values === 'string'
-            ? JSON.parse(par.selected_values)
-            : par.selected_values;
-          if (Array.isArray(selectedValues)) {
-            selectedValues.forEach((valId: number) => {
-              if (valId != null && (typeof valId === 'number' || typeof valId === 'string')) {
-                availableValueIds.add(Number(valId));
-              }
-            });
-          }
-        } catch (e) {
-          // Skip invalid JSON
-        }
-      });
-
-      // Build attribute map with only available values
-      const attributeMap = new Map();
-      allVariantTypes.forEach(vt => {
-        const attrValues = allVariantValues
-          .filter(vtv => vtv.variant_type_id === vt.id && availableValueIds.has(vtv.id))
-          .map(vtv => ({
-            id: vtv.id,
-            value: vtv.value,
-            color_code: vtv.color_code,
-            image_url: vtv.image_url,
-            display_order: vtv.display_order
-          }))
-          .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-
-        // Only add attribute if it has values in filtered products
-        if (attrValues.length > 0) {
-          // Check if any filtered product has this attribute type
-          const hasAttribute = productAttrRows.some(par => par.variant_type_id === vt.id);
-          if (hasAttribute) {
-            attributeMap.set(vt.id, {
-              id: vt.id,
-              name: vt.name,
-              slug: vt.slug,
-              display_order: vt.display_order,
-              values: attrValues
-            });
-          }
-        }
-      });
-
-      // Convert to array and sort
-      const availableAttributes = Array.from(attributeMap.values())
-        .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-
-      // Sort attributes by display_order
-      availableAttributes.sort((a, b) =>
-        (a.display_order || 0) - (b.display_order || 0)
-      );
-
-      return {
-        categories: rootCategories,
-        attributes: availableAttributes
-      };
-    } catch (error) {
-      console.error('Error calculating available filters:', error);
-      return { categories: [], attributes: [] };
     }
   }
 

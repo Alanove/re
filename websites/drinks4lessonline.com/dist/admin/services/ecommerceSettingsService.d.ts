@@ -39,8 +39,11 @@ export interface EcommerceSettings {
 }
 export declare class EcommerceSettingsService {
     private static instance;
+    private settingsCache;
+    private readonly CACHE_TTL_MS;
     private constructor();
     static getInstance(): EcommerceSettingsService;
+    invalidateCache(): void;
     getSettings(): Promise<EcommerceSettings>;
     updateSettings(settings: Partial<EcommerceSettings>): Promise<void>;
     getAllShippingZones(): Promise<ShippingZone[]>;

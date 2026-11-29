@@ -1,4 +1,37 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sliderService = exports.SliderService = void 0;
 const database_1 = require("../../src/config/database");
@@ -160,6 +193,8 @@ class SliderService {
             const slide = await this.getSlideById(insertId.toString());
             if (!slide)
                 throw new Error('Failed to retrieve created slide');
+            const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+            HomePageSectionService.getInstance().invalidateStorefrontCache();
             return slide;
         }
         catch (error) {
@@ -252,7 +287,10 @@ class SliderService {
                 }
                 throw updateErr;
             }
-            return await this.getSlideById(id);
+            const updated = await this.getSlideById(id);
+            const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+            HomePageSectionService.getInstance().invalidateStorefrontCache();
+            return updated;
         }
         catch (error) {
             console.error('Error updating slide:', error);
@@ -264,7 +302,12 @@ class SliderService {
             const [result] = await database_1.db.query(`
         DELETE FROM slider WHERE id = ?
       `, [id]);
-            return result.affectedRows > 0;
+            const ok = result.affectedRows > 0;
+            if (ok) {
+                const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+                HomePageSectionService.getInstance().invalidateStorefrontCache();
+            }
+            return ok;
         }
         catch (error) {
             console.error('Error deleting slide:', error);
@@ -283,6 +326,8 @@ class SliderService {
         ids.splice(currentIndex, 1);
         ids.splice(targetIndex, 0, moved);
         await this.writeSequentialOrders(ids);
+        const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+        HomePageSectionService.getInstance().invalidateStorefrontCache();
         return true;
     }
     async moveSlideUp(id) {

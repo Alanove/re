@@ -787,6 +787,126 @@ export class ProductAttributeService {
   }
 
   /**
+   * Batch version of getProductAttributes for listing pages (one query for many products).
+   */
+  public async getProductAttributesForProducts(
+    productIds: number[]
+  ): Promise<Map<number, ProductAttribute[]>> {
+    const result = new Map<number, ProductAttribute[]>();
+    if (!productIds.length) return result;
+    try {
+      const [rows] = await db.query<any>(
+        `SELECT
+          pa.product_id,
+          vt.id AS variant_type_id,
+          vt.name,
+          vt.slug,
+          vt.description,
+          vt.has_image,
+          vt.display_order,
+          vt.is_active,
+          vt.created_at,
+          vt.updated_at,
+          pa.selected_values,
+          vtv.id AS value_id,
+          vtv.value AS value_text,
+          vtv.color_code,
+          vtv.display_order AS value_display_order,
+          vtv.is_active AS value_is_active,
+          vtv.is_preselected,
+          vtv.created_at AS value_created_at,
+          vtv.updated_at AS value_updated_at,
+          vtv.image_url AS vtv_image_url,
+          vtv.thumb_url AS vtv_thumb_url,
+          pi.image_url AS product_image_url,
+          pi.thumb_url AS product_thumb_url
+        FROM product_attributes pa
+        JOIN variant_types vt ON pa.variant_type_id = vt.id
+        LEFT JOIN variant_type_values vtv ON vt.id = vtv.variant_type_id AND vtv.is_active = TRUE
+        LEFT JOIN (
+          SELECT product_id, attribute_value_id,
+            ANY_VALUE(image_url) AS image_url,
+            ANY_VALUE(thumb_url) AS thumb_url
+          FROM product_images
+          WHERE product_id IN (?)
+            AND attribute_value_id IS NOT NULL
+          GROUP BY product_id, attribute_value_id
+        ) pi ON pi.attribute_value_id = vtv.id AND pi.product_id = pa.product_id
+        WHERE pa.product_id IN (?) AND vt.is_active = TRUE
+        ORDER BY pa.product_id, vt.display_order, vt.name, vtv.display_order, vtv.value`,
+        [productIds, productIds]
+      );
+
+      const byProductType = new Map<string, ProductAttribute>();
+      for (const row of rows) {
+        const productId = Number(row.product_id);
+        const typeId = row.variant_type_id as number;
+        const key = `${productId}:${typeId}`;
+        if (!byProductType.has(key)) {
+          let selected: number[] = [];
+          try {
+            const raw = row.selected_values;
+            selected =
+              typeof raw === 'string' ? JSON.parse(raw || '[]') : Array.isArray(raw) ? raw : [];
+          } catch {
+            selected = [];
+          }
+          byProductType.set(key, {
+            id: typeId,
+            name: row.name,
+            slug: row.slug,
+            description: row.description,
+            has_image: row.has_image === 1 || row.has_image === true,
+            display_order: row.display_order,
+            is_active: row.is_active === 1 || row.is_active === true,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+            values: [],
+            selected_values: selected
+          });
+        }
+
+        if (row.value_id != null) {
+          const attr = byProductType.get(key)!;
+          const fromProduct = row.product_image_url && String(row.product_image_url).trim();
+          const imageUrl = fromProduct
+            ? resolveProductImageUrl(productId, fromProduct)
+            : null;
+          const tp = row.product_thumb_url && String(row.product_thumb_url).trim();
+          const thumbUrl = imageUrl
+            ? resolveProductThumbUrl(productId, imageUrl, tp || null)
+            : null;
+
+          attr.values!.push({
+            id: row.value_id,
+            variant_type_id: typeId,
+            value: row.value_text,
+            sku_code: null,
+            color_code: row.color_code || null,
+            display_order: row.value_display_order,
+            is_active: row.value_is_active === 1 || row.value_is_active === true,
+            is_preselected: row.is_preselected === 1 || row.is_preselected === true,
+            created_at: row.value_created_at,
+            updated_at: row.value_updated_at,
+            image_url: imageUrl,
+            thumb_url: thumbUrl || null
+          });
+        }
+      }
+
+      for (const [key, attr] of byProductType) {
+        const productId = Number(key.split(':')[0]);
+        if (!result.has(productId)) result.set(productId, []);
+        result.get(productId)!.push(attr);
+      }
+      return result;
+    } catch (error) {
+      console.error('Error getting product attributes for products:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Add attribute to product
    */
   public async addProductAttribute(productId: number, variantTypeId: number): Promise<void> {

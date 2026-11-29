@@ -44,7 +44,6 @@ const env_config_1 = require("../config/env.config");
 class MiddlewareService {
     constructor() {
         this.categoryCache = { data: null, expires: 0 };
-        this.featuredCache = { data: null, expires: 0 };
         this.CACHE_TTL_MS = 60000;
         this.siteSettingsService = siteSettingsService_1.SiteSettingsService.getInstance();
     }
@@ -67,6 +66,15 @@ class MiddlewareService {
                 res.locals.isHomePage = req.path === '/';
                 res.locals.assetVersion = env_config_1.envConfig.assetVersion;
                 res.locals.isProduction = env_config_1.envConfig.nodeEnv === 'production';
+                const path = req.path || '/';
+                res.locals.storefrontCssOnly =
+                    path === '/' ||
+                        path === '/products' ||
+                        path === '/on-sale' ||
+                        path === '/our-categories' ||
+                        path.startsWith('/shop');
+                res.locals.needFancybox = /^\/shop\/product\//.test(path);
+                res.locals.needBootstrapIcons = path.startsWith('/projects');
                 res.locals.items = pagesService_1.default.getMenuItems();
                 res.locals.menus = {
                     main: pagesService_1.default.getMenu('Main Menu'),
@@ -121,38 +129,6 @@ class MiddlewareService {
                     console.error('Error loading categories:', error);
                     res.locals.categories = [];
                 }
-                try {
-                    if (Date.now() >= this.featuredCache.expires) {
-                        const productService = (await Promise.resolve().then(() => __importStar(require('./productService')))).default;
-                        const featuredResult = await productService.getProducts({
-                            is_active: true,
-                            status: 'published',
-                            is_featured: true,
-                            page: 1,
-                            limit: 10,
-                        });
-                        const pool = featuredResult?.products ?? [];
-                        if (pool.length > 0) {
-                            await productService.attachColorOptionsForListing(pool);
-                        }
-                        this.featuredCache = {
-                            data: pool,
-                            expires: Date.now() + this.CACHE_TTL_MS,
-                        };
-                    }
-                    const pool = this.featuredCache.data ?? [];
-                    if (pool.length > 0) {
-                        const randomIndex = Math.floor(Math.random() * pool.length);
-                        res.locals.randomFeaturedProduct = pool[randomIndex];
-                    }
-                    else {
-                        res.locals.randomFeaturedProduct = null;
-                    }
-                }
-                catch (error) {
-                    console.error('Error loading featured product for menu:', error);
-                    res.locals.randomFeaturedProduct = null;
-                }
                 res.locals.pageTitle = seoData.pageTitle;
                 res.locals.pageDescription = seoData.pageDescription;
                 res.locals.pageKeywords = seoData.pageKeywords;
@@ -176,14 +152,12 @@ class MiddlewareService {
                     const sessionId = req.sessionID;
                     if (userId) {
                         const cart = await cartService.getOrCreateCustomerCart(userId);
-                        const cartItems = await cartService.getCartItems(cart.id);
-                        res.locals.cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+                        res.locals.cartCount = await cartService.getCartItemCount(cart.id);
                     }
                     else {
                         const [cartRows] = await dbInstance.query('SELECT id FROM shopping_carts WHERE session_id = ? LIMIT 1', [sessionId]);
                         if (cartRows.length > 0) {
-                            const cartItems = await cartService.getCartItems(cartRows[0].id);
-                            res.locals.cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+                            res.locals.cartCount = await cartService.getCartItemCount(cartRows[0].id);
                         }
                         else {
                             res.locals.cartCount = 0;

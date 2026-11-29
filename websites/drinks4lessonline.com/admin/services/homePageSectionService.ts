@@ -169,12 +169,19 @@ function mapRow(row: SectionRow): HomeSection {
 
 export class HomePageSectionService {
   private static instance: HomePageSectionService;
+  private storefrontCache: { data: any[] | null; expires: number } = { data: null, expires: 0 };
+  private readonly STOREFRONT_CACHE_TTL_MS = 60_000;
 
   public static getInstance(): HomePageSectionService {
     if (!HomePageSectionService.instance) {
       HomePageSectionService.instance = new HomePageSectionService();
     }
     return HomePageSectionService.instance;
+  }
+
+  /** Drop the resolved homepage cache (admin saves, slider edits, product changes). */
+  public invalidateStorefrontCache(): void {
+    this.storefrontCache = { data: null, expires: 0 };
   }
 
   public async ensureTable(): Promise<void> {
@@ -239,6 +246,7 @@ export class HomePageSectionService {
       'INSERT INTO home_page_blocks (type, sort_order, is_enabled, config) VALUES (?, ?, 1, ?)',
       [type, sortOrder, JSON.stringify(defaultConfig(type))]
     );
+    this.invalidateStorefrontCache();
     return Number((result as { insertId?: number }).insertId);
   }
 
@@ -247,23 +255,30 @@ export class HomePageSectionService {
       'UPDATE home_page_blocks SET config = ?, is_enabled = ? WHERE id = ?',
       [JSON.stringify(config), isEnabled ? 1 : 0, id]
     );
+    this.invalidateStorefrontCache();
   }
 
   public async setEnabled(id: number, isEnabled: boolean): Promise<void> {
     await db.query('UPDATE home_page_blocks SET is_enabled = ? WHERE id = ?', [isEnabled ? 1 : 0, id]);
+    this.invalidateStorefrontCache();
   }
 
   public async remove(id: number): Promise<void> {
     await db.query('DELETE FROM home_page_blocks WHERE id = ?', [id]);
+    this.invalidateStorefrontCache();
   }
 
   public async reorder(ids: number[]): Promise<void> {
     for (let i = 0; i < ids.length; i++) {
       await db.query('UPDATE home_page_blocks SET sort_order = ? WHERE id = ?', [i, ids[i]]);
     }
+    this.invalidateStorefrontCache();
   }
 
   public async resolveForStorefront(): Promise<any[]> {
+    if (this.storefrontCache.data && Date.now() < this.storefrontCache.expires) {
+      return this.storefrontCache.data;
+    }
     const sections = (await this.list()).filter((section) => section.isEnabled);
     const needsSlides = sections.some((section) => section.type === 'slider');
     const needsProducts = sections.some((section) => section.type === 'products');
@@ -342,6 +357,10 @@ export class HomePageSectionService {
         console.error('Skipping homepage section', section.id, error);
       }
     }
+    this.storefrontCache = {
+      data: rendered,
+      expires: Date.now() + this.STOREFRONT_CACHE_TTL_MS
+    };
     return rendered;
   }
 

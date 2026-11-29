@@ -17,25 +17,21 @@ export class HomeController {
   public static async index(req: Request, res: Response): Promise<void> {
     try {
       const homeSections = await homePageSectionService.resolveForStorefront();
-
-      // Wishlist IDs for logged-in user so heart toggles reflect saved state
-      const customerId = (req.session as any).user?.id;
-      let wishlistProductIds: number[] = [];
-      if (customerId) {
-        try {
-          const [wRows] = await db.query<{ product_id: number }>(
-            'SELECT product_id FROM wishlists WHERE customer_id = ?',
-            [customerId]
-          );
-          wishlistProductIds = wRows.map((r) => Number(r.product_id));
-        } catch {
-          wishlistProductIds = [];
-        }
+      // First hero image for <head> preload (LCP)
+      const slider = (homeSections || []).find((s: any) => s.type === 'slider');
+      const firstSlide = slider?.slides?.[0];
+      if (firstSlide) {
+        const raw = firstSlide.image || '/images/d4l/hero.webp';
+        const imgPath = (String(raw).indexOf('http') === 0 || String(raw).charAt(0) === '/')
+          ? String(raw)
+          : ('/images/slide/' + raw);
+        const isBaked = /\/images\/d4l\/hero\.webp/i.test(imgPath);
+        const assetV = (res.locals as any).assetVersion || '1';
+        (res.locals as any).heroPreloadUrl = imgPath + (isBaked ? `?v=${assetV}` : '');
       }
-
+      // wishlistProductIds already set on res.locals by middleware
       res.render('index', {
-        homeSections,
-        wishlistProductIds
+        homeSections
       });
     } catch (error) {
       console.error('Error rendering home page:', error);

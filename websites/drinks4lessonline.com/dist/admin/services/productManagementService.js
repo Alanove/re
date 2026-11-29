@@ -95,6 +95,12 @@ class ProductManagementService {
             if (!product) {
                 throw new Error('Failed to retrieve created product');
             }
+            try {
+                const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+                HomePageSectionService.getInstance().invalidateStorefrontCache();
+            }
+            catch {
+            }
             return product;
         }
         catch (error) {
@@ -137,6 +143,12 @@ class ProductManagementService {
             if (!product) {
                 throw new Error('Product not found');
             }
+            try {
+                const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+                HomePageSectionService.getInstance().invalidateStorefrontCache();
+            }
+            catch {
+            }
             return product;
         }
         catch (error) {
@@ -151,6 +163,12 @@ class ProductManagementService {
                 throw new Error('Cannot delete this product because it is referenced by existing orders. Consider deactivating it instead.');
             }
             await database_1.db.query('DELETE FROM products WHERE id = ?', [id]);
+            try {
+                const { HomePageSectionService } = await Promise.resolve().then(() => __importStar(require('./homePageSectionService')));
+                HomePageSectionService.getInstance().invalidateStorefrontCache();
+            }
+            catch {
+            }
         }
         catch (error) {
             console.error('Error deleting product:', error);

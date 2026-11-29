@@ -56,6 +56,8 @@ export interface EcommerceSettings {
 
 export class EcommerceSettingsService {
   private static instance: EcommerceSettingsService;
+  private settingsCache: { data: EcommerceSettings | null; expires: number } = { data: null, expires: 0 };
+  private readonly CACHE_TTL_MS = 30_000;
 
   private constructor() { }
 
@@ -66,11 +68,19 @@ export class EcommerceSettingsService {
     return EcommerceSettingsService.instance;
   }
 
+  public invalidateCache(): void {
+    this.settingsCache = { data: null, expires: 0 };
+  }
+
   /**
    * Get e-commerce settings from site_settings
    */
   public async getSettings(): Promise<EcommerceSettings> {
     try {
+      if (this.settingsCache.data && Date.now() < this.settingsCache.expires) {
+        return this.settingsCache.data;
+      }
+
       const [rows] = await db.query<any>(
         `SELECT setting_key, setting_value FROM site_settings 
          WHERE setting_key LIKE 'ecommerce_%'`
@@ -125,6 +135,10 @@ export class EcommerceSettingsService {
         (settings as any)[key] = value;
       });
 
+      this.settingsCache = {
+        data: settings,
+        expires: Date.now() + this.CACHE_TTL_MS
+      };
       return settings;
     } catch (error) {
       console.error('Error getting e-commerce settings:', error);
@@ -158,6 +172,7 @@ export class EcommerceSettingsService {
           [settingKey, settingValue, settingValue]
         );
       }
+      this.invalidateCache();
     } catch (error) {
       console.error('Error updating e-commerce settings:', error);
       throw error;

@@ -17,20 +17,19 @@ class HomeController {
     static async index(req, res) {
         try {
             const homeSections = await homePageSectionService.resolveForStorefront();
-            const customerId = req.session.user?.id;
-            let wishlistProductIds = [];
-            if (customerId) {
-                try {
-                    const [wRows] = await database_1.db.query('SELECT product_id FROM wishlists WHERE customer_id = ?', [customerId]);
-                    wishlistProductIds = wRows.map((r) => Number(r.product_id));
-                }
-                catch {
-                    wishlistProductIds = [];
-                }
+            const slider = (homeSections || []).find((s) => s.type === 'slider');
+            const firstSlide = slider?.slides?.[0];
+            if (firstSlide) {
+                const raw = firstSlide.image || '/images/d4l/hero.webp';
+                const imgPath = (String(raw).indexOf('http') === 0 || String(raw).charAt(0) === '/')
+                    ? String(raw)
+                    : ('/images/slide/' + raw);
+                const isBaked = /\/images\/d4l\/hero\.webp/i.test(imgPath);
+                const assetV = res.locals.assetVersion || '1';
+                res.locals.heroPreloadUrl = imgPath + (isBaked ? `?v=${assetV}` : '');
             }
             res.render('index', {
-                homeSections,
-                wishlistProductIds
+                homeSections
             });
         }
         catch (error) {

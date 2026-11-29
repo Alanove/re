@@ -80,6 +80,7 @@ const path = __importStar(require("path"));
 const https = __importStar(require("https"));
 const express_1 = __importDefault(require("express"));
 const express_ejs_layouts_1 = __importDefault(require("express-ejs-layouts"));
+const compression_1 = __importDefault(require("compression"));
 const pagesService_1 = __importDefault(require("./services/pagesService"));
 const paymentService_1 = __importDefault(require("./services/paymentService"));
 const securityService_1 = __importDefault(require("./services/securityService"));
@@ -90,6 +91,16 @@ const env_config_1 = require("./config/env.config");
 const cleanupService_1 = __importDefault(require("./services/cleanupService"));
 const storeColumns_1 = require("./utils/storeColumns");
 const app = (0, express_1.default)();
+app.use((0, compression_1.default)({
+    filter: (req, res) => {
+        if (req.headers['x-no-compression'])
+            return false;
+        const type = String(res.getHeader('Content-Type') || '');
+        if (/^image\//i.test(type))
+            return false;
+        return compression_1.default.filter(req, res);
+    }
+}));
 app.set('trust proxy', 2);
 const canonicalRedirectUrl = process.env.APP_URL?.trim();
 if (canonicalRedirectUrl) {
@@ -111,6 +122,9 @@ app.set('views', [
     path.join(projectRoot, 'views'),
     path.join(projectRoot, 'admin/views')
 ]);
+if (env_config_1.envConfig.nodeEnv === 'production') {
+    app.set('view cache', true);
+}
 const STATIC_CACHE_MS = 365 * 24 * 60 * 60 * 1000;
 const UPLOADS_CACHE_SEC = 7 * 24 * 60 * 60;
 const STATIC_VIDEO_EXT_TO_TYPE = {
@@ -119,15 +133,21 @@ const STATIC_VIDEO_EXT_TO_TYPE = {
     '.webm': 'video/webm',
     '.ogv': 'video/ogg',
 };
+const VERSIONED_ASSET_EXT = new Set([
+    '.css', '.js', '.woff', '.woff2', '.ttf', '.otf', '.map'
+]);
 function setPublicStaticHeaders(res, filePath) {
     const norm = filePath.replace(/\\/g, '/');
+    const ext = path.extname(filePath).toLowerCase();
     if (norm.includes('/uploads/')) {
         res.setHeader('Cache-Control', `public, max-age=${UPLOADS_CACHE_SEC}`);
+    }
+    else if (VERSIONED_ASSET_EXT.has(ext) || norm.includes('/fonts/') || norm.includes('/images/')) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     }
     else {
         res.setHeader('Cache-Control', 'public, max-age=31536000');
     }
-    const ext = path.extname(filePath).toLowerCase();
     const videoType = STATIC_VIDEO_EXT_TO_TYPE[ext];
     if (videoType) {
         res.setHeader('Content-Type', videoType);
@@ -143,8 +163,13 @@ app.use('/admin', express_1.default.static(path.join(projectRoot, 'admin/public'
     redirect: false,
     maxAge: STATIC_CACHE_MS,
     setHeaders(res, filePath) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000');
         const ext = path.extname(filePath).toLowerCase();
+        if (VERSIONED_ASSET_EXT.has(ext)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+        else {
+            res.setHeader('Cache-Control', 'public, max-age=31536000');
+        }
         const videoType = STATIC_VIDEO_EXT_TO_TYPE[ext];
         if (videoType) {
             res.setHeader('Content-Type', videoType);

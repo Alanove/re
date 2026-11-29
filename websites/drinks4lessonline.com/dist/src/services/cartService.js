@@ -69,6 +69,16 @@ class CartService {
             throw error;
         }
     }
+    async getCartItemCount(cartId) {
+        try {
+            const [rows] = await database_1.db.query('SELECT COALESCE(SUM(quantity), 0) AS total FROM cart_items WHERE cart_id = ?', [cartId]);
+            return Number(rows[0]?.total) || 0;
+        }
+        catch (error) {
+            console.error('Error getting cart item count:', error);
+            return 0;
+        }
+    }
     async getCartItems(cartId) {
         try {
             const [rows] = await database_1.db.query(`SELECT 

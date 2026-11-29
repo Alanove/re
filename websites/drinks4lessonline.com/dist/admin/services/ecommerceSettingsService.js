@@ -3,15 +3,24 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EcommerceSettingsService = void 0;
 const database_1 = require("../../src/config/database");
 class EcommerceSettingsService {
-    constructor() { }
+    constructor() {
+        this.settingsCache = { data: null, expires: 0 };
+        this.CACHE_TTL_MS = 30000;
+    }
     static getInstance() {
         if (!EcommerceSettingsService.instance) {
             EcommerceSettingsService.instance = new EcommerceSettingsService();
         }
         return EcommerceSettingsService.instance;
     }
+    invalidateCache() {
+        this.settingsCache = { data: null, expires: 0 };
+    }
     async getSettings() {
         try {
+            if (this.settingsCache.data && Date.now() < this.settingsCache.expires) {
+                return this.settingsCache.data;
+            }
             const [rows] = await database_1.db.query(`SELECT setting_key, setting_value FROM site_settings 
          WHERE setting_key LIKE 'ecommerce_%'`);
             const settings = {};
@@ -57,6 +66,10 @@ class EcommerceSettingsService {
                 }
                 settings[key] = value;
             });
+            this.settingsCache = {
+                data: settings,
+                expires: Date.now() + this.CACHE_TTL_MS
+            };
             return settings;
         }
         catch (error) {
@@ -84,6 +97,7 @@ class EcommerceSettingsService {
            VALUES (?, ?, NOW())
            ON DUPLICATE KEY UPDATE setting_value = ?, updated_at = NOW()`, [settingKey, settingValue, settingValue]);
             }
+            this.invalidateCache();
         }
         catch (error) {
             console.error('Error updating e-commerce settings:', error);

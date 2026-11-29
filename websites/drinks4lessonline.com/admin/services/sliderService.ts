@@ -226,6 +226,8 @@ export class SliderService {
       }
       const slide = await this.getSlideById(insertId.toString());
       if (!slide) throw new Error('Failed to retrieve created slide');
+      const { HomePageSectionService } = await import('./homePageSectionService');
+      HomePageSectionService.getInstance().invalidateStorefrontCache();
       return slide;
     } catch (error) {
       console.error('Error adding slide:', error);
@@ -321,7 +323,10 @@ export class SliderService {
         throw updateErr;
       }
       
-      return await this.getSlideById(id);
+      const updated = await this.getSlideById(id);
+      const { HomePageSectionService } = await import('./homePageSectionService');
+      HomePageSectionService.getInstance().invalidateStorefrontCache();
+      return updated;
     } catch (error) {
       console.error('Error updating slide:', error);
       return null;
@@ -333,8 +338,12 @@ export class SliderService {
       const [result] = await db.query(`
         DELETE FROM slider WHERE id = ?
       `, [id]);
-      
-      return (result as any).affectedRows > 0;
+      const ok = (result as any).affectedRows > 0;
+      if (ok) {
+        const { HomePageSectionService } = await import('./homePageSectionService');
+        HomePageSectionService.getInstance().invalidateStorefrontCache();
+      }
+      return ok;
     } catch (error) {
       console.error('Error deleting slide:', error);
       return false;
@@ -352,6 +361,8 @@ export class SliderService {
     ids.splice(currentIndex, 1);
     ids.splice(targetIndex, 0, moved);
     await this.writeSequentialOrders(ids);
+    const { HomePageSectionService } = await import('./homePageSectionService');
+    HomePageSectionService.getInstance().invalidateStorefrontCache();
     return true;
   }
 

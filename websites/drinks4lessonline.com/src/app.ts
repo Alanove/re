@@ -59,6 +59,7 @@ import * as path from 'path';
 import * as https from 'https';
 import express from 'express';
 import expressLayouts from 'express-ejs-layouts';
+import compression from 'compression';
 import pagesService from './services/pagesService';
 import paymentService from './services/paymentService';
 import securityService from './services/securityService';
@@ -70,6 +71,16 @@ import cleanupService from './services/cleanupService';
 import { ensureStoreColumns } from './utils/storeColumns';
 
 const app = express();
+
+// Gzip HTML/CSS/JS (skip images — already compressed as WebP)
+app.use(compression({
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) return false;
+    const type = String(res.getHeader('Content-Type') || '');
+    if (/^image\//i.test(type)) return false;
+    return compression.filter(req, res);
+  }
+}));
 
 // Trust proxy: 2 = Cloudflare (orange cloud ON) + nginx.
 // Express trusts X-Forwarded-* headers so req.protocol/req.ip are correct.
@@ -107,6 +118,9 @@ app.set('views', [
   path.join(projectRoot, 'views'),
   path.join(projectRoot, 'admin/views')
 ]);
+if (envConfig.nodeEnv === 'production') {
+  app.set('view cache', true);
+}
 
 const STATIC_CACHE_MS = 365 * 24 * 60 * 60 * 1000;
 const UPLOADS_CACHE_SEC = 7 * 24 * 60 * 60;
@@ -123,14 +137,21 @@ const STATIC_VIDEO_EXT_TO_TYPE: Record<string, string> = {
   '.ogv': 'video/ogg',
 };
 
+const VERSIONED_ASSET_EXT = new Set([
+  '.css', '.js', '.woff', '.woff2', '.ttf', '.otf', '.map'
+]);
+
 function setPublicStaticHeaders(res: express.Response, filePath: string): void {
   const norm = filePath.replace(/\\/g, '/');
+  const ext = path.extname(filePath).toLowerCase();
   if (norm.includes('/uploads/')) {
     res.setHeader('Cache-Control', `public, max-age=${UPLOADS_CACHE_SEC}`);
+  } else if (VERSIONED_ASSET_EXT.has(ext) || norm.includes('/fonts/') || norm.includes('/images/')) {
+    // CSS/JS are cache-busted with ?v=ASSET_VERSION; fonts and site images are content-addressed by path.
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   } else {
     res.setHeader('Cache-Control', 'public, max-age=31536000');
   }
-  const ext = path.extname(filePath).toLowerCase();
   const videoType = STATIC_VIDEO_EXT_TO_TYPE[ext];
   if (videoType) {
     res.setHeader('Content-Type', videoType);
@@ -151,8 +172,12 @@ app.use(
     redirect: false,
     maxAge: STATIC_CACHE_MS,
     setHeaders(res: express.Response, filePath: string) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000');
       const ext = path.extname(filePath).toLowerCase();
+      if (VERSIONED_ASSET_EXT.has(ext)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=31536000');
+      }
       const videoType = STATIC_VIDEO_EXT_TO_TYPE[ext];
       if (videoType) {
         res.setHeader('Content-Type', videoType);
