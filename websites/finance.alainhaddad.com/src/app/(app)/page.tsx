@@ -12,6 +12,7 @@ import { MoneyPlaceSelect } from "@/components/money-place-select";
 import { OwedBreakdown } from "@/components/owed-breakdown";
 import { Button } from "@/components/ui/button";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
+import { metalValueBooks, potBalance } from "@/lib/savings";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
 import {
   childSpendingThisMonth,
@@ -140,7 +141,7 @@ export default async function HomePage({
     prisma.savingsAccount.findMany({
       where: { householdId: member.householdId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      include: { txns: { select: { amount: true } } },
     }),
     prisma.moneyTransfer.findMany({
       where: { householdId: member.householdId },
@@ -512,8 +513,20 @@ export default async function HomePage({
       </section>
 
       <MoveMoneyForm
-        places={moneyPlaces.map((place) => ({ id: place.id, name: place.name }))}
-        pots={savingsPots}
+        places={moneyPlaces.map((place) => ({
+          id: place.id,
+          name: place.name,
+          balance: place.balance,
+        }))}
+        pots={savingsPots.map((pot) => ({
+          id: pot.id,
+          name: pot.name,
+          currency: pot.currency,
+          balance:
+            pot.kind === "GOLD" || pot.kind === "SILVER"
+              ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
+              : potBalance(pot.txns),
+        }))}
         currency={currency}
       />
 

@@ -3,6 +3,7 @@ import { MoveMoneyForm } from "@/components/move-money-form";
 import { MoneyPlacesManager } from "@/components/money-places-forms";
 import { prisma } from "@/lib/db";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
+import { metalValueBooks, potBalance } from "@/lib/savings";
 import { requireAdult } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { SavingsPanel } from "./savings-panel";
@@ -22,7 +23,7 @@ export default async function MoneyPage({
     prisma.savingsAccount.findMany({
       where: { householdId: member.householdId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      include: { txns: { select: { amount: true } } },
     }),
   ]);
 
@@ -61,8 +62,20 @@ export default async function MoneyPage({
       {tab === "accounts" ? (
         <div className="space-y-6">
           <MoveMoneyForm
-            places={places.map((place) => ({ id: place.id, name: place.name }))}
-            pots={pots}
+            places={places.map((place) => ({
+              id: place.id,
+              name: place.name,
+              balance: place.balance,
+            }))}
+            pots={pots.map((pot) => ({
+              id: pot.id,
+              name: pot.name,
+              currency: pot.currency,
+              balance:
+                pot.kind === "GOLD" || pot.kind === "SILVER"
+                  ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
+                  : potBalance(pot.txns),
+            }))}
             currency={currency}
           />
           <MoneyPlacesManager places={places} currency={currency} />

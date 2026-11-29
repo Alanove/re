@@ -5,29 +5,42 @@ import { moveMoneyAction } from "@/app/actions/moves";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatMoney } from "@/lib/money";
 import { todayIsoDate } from "@/lib/utils";
 
 export type MoveEndpoint = {
   id: string;
-  name: string;
+  label: string;
   group: "account" | "savings";
 };
+
+function optionLabel(name: string, balance: number, currency: string): string {
+  return `${name} · ${formatMoney(balance, currency)}`;
+}
 
 export function MoveMoneyForm({
   places,
   pots,
   currency,
 }: {
-  places: { id: string; name: string }[];
-  pots: { id: string; name: string }[];
+  places: { id: string; name: string; balance: number }[];
+  pots: { id: string; name: string; balance: number; currency: string }[];
   currency: string;
 }) {
   const endpoints = useMemo<MoveEndpoint[]>(
     () => [
-      ...places.map((place) => ({ id: `place:${place.id}`, name: place.name, group: "account" as const })),
-      ...pots.map((pot) => ({ id: `pot:${pot.id}`, name: pot.name, group: "savings" as const })),
+      ...places.map((place) => ({
+        id: `place:${place.id}`,
+        label: optionLabel(place.name, place.balance, currency),
+        group: "account" as const,
+      })),
+      ...pots.map((pot) => ({
+        id: `pot:${pot.id}`,
+        label: optionLabel(pot.name, pot.balance, pot.currency),
+        group: "savings" as const,
+      })),
     ],
-    [places, pots]
+    [places, pots, currency]
   );
   const [from, setFrom] = useState(endpoints[0]?.id ?? "");
   const [date, setDate] = useState("");
@@ -78,7 +91,7 @@ export function MoveMoneyForm({
               .filter((row) => row.group === "account")
               .map((row) => (
                 <option key={row.id} value={row.id}>
-                  {row.name}
+                  {row.label}
                 </option>
               ))}
           </optgroup>
@@ -88,7 +101,7 @@ export function MoveMoneyForm({
                 .filter((row) => row.group === "savings")
                 .map((row) => (
                   <option key={row.id} value={row.id}>
-                    {row.name}
+                    {row.label}
                   </option>
                 ))}
             </optgroup>
@@ -110,7 +123,7 @@ export function MoveMoneyForm({
                 .filter((row) => row.group === "account")
                 .map((row) => (
                   <option key={row.id} value={row.id}>
-                    {row.name}
+                    {row.label}
                   </option>
                 ))}
             </optgroup>
@@ -121,7 +134,7 @@ export function MoveMoneyForm({
                 .filter((row) => row.group === "savings")
                 .map((row) => (
                   <option key={row.id} value={row.id}>
-                    {row.name}
+                    {row.label}
                   </option>
                 ))}
             </optgroup>
