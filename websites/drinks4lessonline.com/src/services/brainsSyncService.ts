@@ -228,6 +228,8 @@ async function attachImage(local: any, productId: number, filename: string, titl
 export async function syncBrainsStock(): Promise<void> {
   const items = await fetchItems();
   await ensureStoreColumns();
+  const imagesOnDisk = fs.existsSync(IMAGE_DIR);
+  if (!imagesOnDisk) log(`Picture folder missing at ${IMAGE_DIR}; stock updated, publish state left unchanged`);
   const local = await db.getPool().getConnection();
   let updated = 0;
   try {
@@ -303,22 +305,24 @@ export async function syncBrainsStock(): Promise<void> {
           [productId, child]
         );
       }
-      const file = pictureFile(String(item.ProductPicture || ''), sku);
-      const pictured = file ? await attachImage(local, productId, file, name) : false;
-      const allowed = PUBLISH_CATEGORIES.has(categoryName.trim().toLowerCase());
-      const visible = pictured && allowed;
-      if (!file && hadRow) {
-        await removeStoredImage(local, productId);
-        log(`Picture removed sku ${sku}`);
-      } else if (!pictured) {
-        log(`No image for ${name} sku ${sku}`);
-      } else if (!allowed) {
-        log(`Unpublished sku ${sku}: category ${categoryName}`);
+      if (imagesOnDisk) {
+        const file = pictureFile(String(item.ProductPicture || ''), sku);
+        const pictured = file ? await attachImage(local, productId, file, name) : false;
+        const allowed = PUBLISH_CATEGORIES.has(categoryName.trim().toLowerCase());
+        const visible = pictured && allowed;
+        if (!file && hadRow) {
+          await removeStoredImage(local, productId);
+          log(`Picture removed sku ${sku}`);
+        } else if (!pictured) {
+          log(`No image for ${name} sku ${sku}`);
+        } else if (!allowed) {
+          log(`Unpublished sku ${sku}: category ${categoryName}`);
+        }
+        await local.query(
+          `UPDATE products SET status = ?, is_active = ? WHERE id = ?`,
+          [visible ? 'published' : 'draft', visible ? 1 : 0, productId]
+        );
       }
-      await local.query(
-        `UPDATE products SET status = ?, is_active = ? WHERE id = ?`,
-        [visible ? 'published' : 'draft', visible ? 1 : 0, productId]
-      );
       if (!inStock) log(`${name} sku ${sku} : is out of stock`);
       updated += 1;
     }
