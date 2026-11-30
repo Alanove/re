@@ -97,7 +97,7 @@
                     const viewAllLabel = isFashionLine
                         ? (typeof t !== 'undefined' ? t('ecommerce.viewAllCollections') : 'View All Collections')
                         : ('View All ' + (cat.name || item.title));
-                    const viewAllUrl = isFashionLine ? (item.url + (item.url.indexOf('?') === -1 ? '?' : '&') + 'view=all') : item.url;
+                    const viewAllUrl = item.url;
 
                     // Prefer last 5 calendar years; if that is sparse (Bridal gaps, older RTW),
                     // pad with the next-newest collections so the strip is never empty.

@@ -249,11 +249,13 @@ window.HOME_PAGE_BUILDER = {
           let videoPosterUrl = existingCfg.videoPosterUrl?.trim() || '';
 
           const resolvedMode: CategoryDisplayBlockConfig['displayMode'] =
-            displayMode === 'fullscreen'
-              ? 'fullscreen'
-              : displayMode === 'video'
-                ? 'video'
-                : 'shop_the_look';
+            displayMode === 'full'
+              ? 'full'
+              : displayMode === 'fullscreen'
+                ? 'fullscreen'
+                : displayMode === 'video'
+                  ? 'video'
+                  : 'shop_the_look';
 
           const videoFile = fileFromReq(req, 'block_video');
           if (videoFile) {
@@ -273,11 +275,13 @@ window.HOME_PAGE_BUILDER = {
             videoPosterUrl = '';
           }
 
+          const sectionTitle = str(body, 'title').trim();
           const categoryConfig: CategoryDisplayBlockConfig = {
             categoryId: categoryIdRaw ? parseInt(categoryIdRaw, 10) : null,
             displayMode: resolvedMode,
             introHtml: str(body, 'intro_html')
           };
+          if (sectionTitle) categoryConfig.title = sectionTitle;
           if (videoUrl) categoryConfig.videoUrl = videoUrl;
           if (videoPosterUrl) categoryConfig.videoPosterUrl = videoPosterUrl;
           config = categoryConfig;

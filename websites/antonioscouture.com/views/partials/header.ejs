@@ -211,7 +211,7 @@
                                 const viewAllLabelM = isFashionLineM
                                     ? (typeof t !== 'undefined' ? t('ecommerce.viewAllCollections') : 'View All Collections')
                                     : ('View All ' + item.title);
-                                const viewAllUrlM = isFashionLineM ? (item.url + (item.url.indexOf('?') === -1 ? '?' : '&') + 'view=all') : item.url;
+                                const viewAllUrlM = item.url;
 
                                 function resolveMobileCardImg(cat) {
                                     if (!cat) return '';

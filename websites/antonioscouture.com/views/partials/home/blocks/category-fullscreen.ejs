@@ -10,20 +10,21 @@
 <% var posterSrc = block ? homeContentMediaUrl(block.videoPosterUrl) : ''; %>
 <% var imageSrc = block ? homeContentMediaUrl(block.imageUrl) : ''; %>
 <% var category = block && block.category ? block.category : null; %>
+<% var sectionTitle = (block && block.config && block.config.title && String(block.config.title).trim()) ? String(block.config.title).trim() : (category ? category.name : ''); %>
 <% if (category && (videoSrc || imageSrc || posterSrc)) { %>
 <section class="home-fullscreen-category">
-    <a class="home-fullscreen-category-link" href="/shop/category/<%= category.slug %>" aria-label="<%= category.name %>">
+    <a class="home-fullscreen-category-link" href="/shop/category/<%= category.slug %>" aria-label="<%= sectionTitle %>">
         <div class="home-fullscreen-category-media">
             <% if (videoSrc) { %>
                 <video muted loop playsinline autoplay preload="metadata"<% if (posterSrc || imageSrc) { %> poster="<%= posterSrc || imageSrc %>"<% } %>>
                     <source src="<%= videoSrc %>" type="video/mp4" />
                 </video>
             <% } else { %>
-                <img src="<%= imageSrc || posterSrc %>" alt="<%= category.name %>" loading="lazy" />
+                <img src="<%= imageSrc || posterSrc %>" alt="<%= sectionTitle %>" loading="lazy" />
             <% } %>
         </div>
         <div class="home-fullscreen-category-caption">
-            <h2 class="home-fullscreen-category-title"><%= category.name %></h2>
+            <h2 class="home-fullscreen-category-title"><%= sectionTitle %></h2>
         </div>
     </a>
 </section>

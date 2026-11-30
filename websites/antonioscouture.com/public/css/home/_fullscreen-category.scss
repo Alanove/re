@@ -1,4 +1,4 @@
-// Full-bleed horizontal panels: side-by-side on desktop, stacked on mobile.
+// Full-bleed panels: split pairs side-by-side on desktop; solo/full always one viewport.
 // 8px gutters between panels and adjacent homepage sections.
 $home-bleed-gap: 8px;
 
@@ -118,9 +118,10 @@ body.home {
     transition: opacity 0.25s ease;
   }
 
-  // Stack panels on small screens — keep the same 8px gutter
+  // Stack split panels on small screens — keep the same 8px gutter.
+  // True full-screen (--solo) stays one viewport tall at every breakpoint.
   @media (max-width: 991.98px) {
-    .home-fullscreen-row,
+    .home-fullscreen-row:not(.home-fullscreen-row--solo),
     .home-fullscreen-row--split {
       flex-direction: column;
       height: auto;
@@ -129,14 +130,29 @@ body.home {
       background: $white;
     }
 
-    .home-fullscreen-row--split .home-fullscreen-category,
-    .home-fullscreen-category {
+    .home-fullscreen-row:not(.home-fullscreen-row--solo) .home-fullscreen-category,
+    .home-fullscreen-row--split .home-fullscreen-category {
       flex: none;
       width: 100%;
       min-height: 85vh;
       min-height: 85dvh;
       height: 85vh;
       height: 85dvh;
+    }
+
+    .home-fullscreen-row--solo {
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 100vh;
+      min-height: 100dvh;
+
+      .home-fullscreen-category {
+        flex: 1 1 100%;
+        width: 100%;
+        min-height: 100%;
+        height: 100%;
+      }
     }
   }
 }

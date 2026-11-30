@@ -134,7 +134,7 @@ export class ShopController {
         if (categoryData) baseFilters.category_id = categoryData.id;
       }
 
-      // Fashion line: redirect parent to latest collection; hide ecommerce filters
+      // Fashion line: parent shows its collections; hide ecommerce filters
       let fashionLineRootSlug: string | null = null;
       let shopMode: 'default' | 'collections' = 'default';
       let hideSearch = true;
@@ -160,7 +160,7 @@ export class ShopController {
 
           if (categoryData.slug === fashionLineRootSlug && resolvedRoot) {
             const children = getCollectionChildren(resolvedRoot);
-            if (children.length > 0 && req.query.view === 'all') {
+            if (children.length > 0) {
               (res.locals as any).pageTitle = categoryData.name;
               (res.locals as any).pageDescription = categoryData.meta_description || '';
               (res.locals as any).bodyClass =
@@ -171,10 +171,6 @@ export class ShopController {
                 categories: children,
                 filters: {}
               });
-              return;
-            }
-            if (children.length > 0) {
-              res.redirect(`/shop/category/${children[0].slug}`);
               return;
             }
           }

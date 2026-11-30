@@ -82,21 +82,27 @@
         if (b.type === 'category_display' && b.config && b.config.displayMode === 'shop_the_look' && b.products && b.products.length) showHomeConfirmationModal = true;
     });
 
-    function isFullscreenCategoryBlock(b) {
+    function isSplitScreenCategoryBlock(b) {
         return b && b.type === 'category_display' && b.config && b.config.displayMode === 'fullscreen';
     }
+    function isFullScreenCategoryBlock(b) {
+        return b && b.type === 'category_display' && b.config && b.config.displayMode === 'full';
+    }
 
-    // Group consecutive fullscreen category blocks so they sit side-by-side (GH desktop).
+    // Split screen: consecutive blocks pair two-at-a-time (odd leftover stays full width).
+    // Full screen: each block is its own viewport row (never paired).
     var homeBlockGroups = [];
     for (var bi = 0; bi < homeBlocksList.length; bi++) {
         var cur = homeBlocksList[bi];
-        if (isFullscreenCategoryBlock(cur)) {
+        if (isFullScreenCategoryBlock(cur)) {
+            homeBlockGroups.push({ kind: 'fullscreen_row', blocks: [cur], solo: true });
+        } else if (isSplitScreenCategoryBlock(cur)) {
             var pair = [cur];
-            while (bi + 1 < homeBlocksList.length && isFullscreenCategoryBlock(homeBlocksList[bi + 1])) {
+            if (bi + 1 < homeBlocksList.length && isSplitScreenCategoryBlock(homeBlocksList[bi + 1])) {
                 bi++;
                 pair.push(homeBlocksList[bi]);
             }
-            homeBlockGroups.push({ kind: 'fullscreen_row', blocks: pair });
+            homeBlockGroups.push({ kind: 'fullscreen_row', blocks: pair, solo: false });
         } else {
             homeBlockGroups.push({ kind: 'single', block: cur });
         }
@@ -104,7 +110,7 @@
 %>
 <% homeBlockGroups.forEach(function(group) { %>
     <% if (group.kind === 'fullscreen_row') { %>
-        <div class="home-fullscreen-row<%= group.blocks.length > 1 ? ' home-fullscreen-row--split' : '' %>">
+        <div class="home-fullscreen-row<%= group.solo ? ' home-fullscreen-row--solo' : (group.blocks.length > 1 ? ' home-fullscreen-row--split' : '') %>">
             <% group.blocks.forEach(function(block) { %>
                 <%- include('partials/home/blocks/category-fullscreen', { block }) %>
             <% }); %>

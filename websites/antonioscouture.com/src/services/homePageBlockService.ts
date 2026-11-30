@@ -4,7 +4,8 @@ export type HomeBlockType = 'text' | 'products_list' | 'category_display';
 
 export type ProductsListSource = 'featured' | 'new_arrivals' | 'category';
 
-export type CategoryDisplayMode = 'shop_the_look' | 'video' | 'fullscreen';
+/** `fullscreen` = split-screen panels (pair on desktop); `full` = always one viewport panel */
+export type CategoryDisplayMode = 'shop_the_look' | 'video' | 'fullscreen' | 'full';
 
 export type ProductsListLayout = 'default' | 'couture_rail';
 
@@ -25,6 +26,8 @@ export interface ProductsListBlockConfig {
 export interface CategoryDisplayBlockConfig {
   categoryId: number | null;
   displayMode: CategoryDisplayMode;
+  /** Optional homepage heading. When empty, the category name is shown. */
+  title?: string;
   introHtml?: string;
   /** Optional homepage override; when empty, category (parent-fallback) video is used */
   videoUrl?: string;
@@ -118,13 +121,16 @@ function blockLabel(block: HomePageBlock, categoryName?: string): string {
     case 'category_display': {
       const cfg = block.config as CategoryDisplayBlockConfig;
       const mode =
-        cfg.displayMode === 'fullscreen'
-          ? 'Fullscreen'
-          : cfg.displayMode === 'video'
-            ? 'Video'
-            : 'Shop The Look';
+        cfg.displayMode === 'full'
+          ? 'Full screen'
+          : cfg.displayMode === 'fullscreen'
+            ? 'Split screen'
+            : cfg.displayMode === 'video'
+              ? 'Video'
+              : 'Shop The Look';
       const name = categoryName || (cfg.categoryId ? `Category #${cfg.categoryId}` : 'No category');
-      return `Category — ${name} (${mode})`;
+      const heading = cfg.title?.trim() || name;
+      return `Category — ${heading} (${mode})`;
     }
     default:
       return block.type;
@@ -359,17 +365,19 @@ export class HomePageBlockService {
         let videoUrl = '';
         let videoPosterUrl = '';
         let imageUrl = '';
-        if (cfg.displayMode === 'video' || cfg.displayMode === 'fullscreen') {
+        const isBleedPanel =
+          cfg.displayMode === 'fullscreen' || cfg.displayMode === 'full';
+        if (cfg.displayMode === 'video' || isBleedPanel) {
           videoUrl = cfg.videoUrl?.trim() || '';
           videoPosterUrl = cfg.videoPosterUrl?.trim() || '';
-          if (cfg.categoryId && (!videoUrl || !videoPosterUrl || cfg.displayMode === 'fullscreen')) {
+          if (cfg.categoryId && (!videoUrl || !videoPosterUrl || isBleedPanel)) {
             const media = await categoryService.resolveCategoryHeroMedia(cfg.categoryId);
             if (!videoUrl) videoUrl = media.video_url?.trim() || '';
             if (!videoPosterUrl) videoPosterUrl = media.poster_image_url?.trim() || '';
-            if (cfg.displayMode === 'fullscreen') {
+            if (isBleedPanel) {
               imageUrl = media.poster_image_url?.trim() || category?.image_url?.trim() || '';
             }
-          } else if (cfg.displayMode === 'fullscreen' && category?.image_url) {
+          } else if (isBleedPanel && category?.image_url) {
             imageUrl = String(category.image_url).trim();
           }
         }

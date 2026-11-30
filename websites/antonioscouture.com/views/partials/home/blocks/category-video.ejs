@@ -14,6 +14,7 @@
 <% var posterSrc = block ? homeContentMediaUrl(block.videoPosterUrl) : ''; %>
 <% var introHtml = block && block.config ? block.config.introHtml : ''; %>
 <% var category = block && block.category ? block.category : null; %>
+<% var sectionTitle = (block && block.config && block.config.title && String(block.config.title).trim()) ? String(block.config.title).trim() : (category ? category.name : ''); %>
 <% if (videoSrc || introHtml || category) { %>
 <section class="home-bridal-feature">
     <div class="home-bridal-feature-grid">
@@ -28,7 +29,7 @@
             <% if (category) { %>
                 <div class="home-bridal-feature-header">
                     <h3 class="home-bridal-feature-title">
-                        <span class="home-bridal-feature-title-category"><%= category.name %></span>
+                        <span class="home-bridal-feature-title-category"><%= sectionTitle %></span>
                     </h3>
                     <% if (category.description) { %>
                         <p class="home-bridal-feature-description"><%= stripHtml(category.description).slice(0, 320) %></p>

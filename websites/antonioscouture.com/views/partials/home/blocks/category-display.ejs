@@ -1,5 +1,5 @@
 <% if (block && block.config) { %>
-    <% if (block.config.displayMode === 'fullscreen') { %>
+    <% if (block.config.displayMode === 'fullscreen' || block.config.displayMode === 'full') { %>
         <%- include('./category-fullscreen', { block }) %>
     <% } else if (block.config.displayMode === 'video') { %>
         <%- include('./category-video', { block }) %>

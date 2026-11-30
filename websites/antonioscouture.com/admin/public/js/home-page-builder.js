@@ -223,12 +223,25 @@
       '</select>' +
       '</div>' +
       '<div class="mb-3">' +
+      '<label class="form-label">Section title <span class="text-muted fw-normal">(optional)</span></label>' +
+      '<input type="text" class="form-control" id="blockSectionTitle" value="' +
+      escapeHtml(c.title || '') +
+      '" placeholder="Leave empty to use the category name" maxlength="120" />' +
+      '<div class="form-text">Shown on the homepage. Leave blank to use the category name.</div>' +
+      '</div>' +
+      '<div class="mb-3">' +
       '<label class="form-label">Display mode</label>' +
       '<div class="form-check">' +
-      '<input class="form-check-input" type="radio" name="blockDisplayMode" id="modeFullscreen" value="fullscreen"' +
+      '<input class="form-check-input" type="radio" name="blockDisplayMode" id="modeSplit" value="fullscreen"' +
       (mode === 'fullscreen' ? ' checked' : '') +
       ' />' +
-      '<label class="form-check-label" for="modeFullscreen">Fullscreen section (image or video)</label>' +
+      '<label class="form-check-label" for="modeSplit">Split screen (pairs side-by-side; leftover stays full width)</label>' +
+      '</div>' +
+      '<div class="form-check">' +
+      '<input class="form-check-input" type="radio" name="blockDisplayMode" id="modeFull" value="full"' +
+      (mode === 'full' ? ' checked' : '') +
+      ' />' +
+      '<label class="form-check-label" for="modeFull">Full screen (always one viewport panel)</label>' +
       '</div>' +
       '<div class="form-check">' +
       '<input class="form-check-input" type="radio" name="blockDisplayMode" id="modeStl" value="shop_the_look"' +
@@ -244,7 +257,7 @@
       '</div>' +
       '</div>' +
       '<div id="blockVideoFields"' +
-      (mode === 'video' || mode === 'fullscreen' ? '' : ' style="display:none"') +
+      (mode === 'video' || mode === 'fullscreen' || mode === 'full' ? '' : ' style="display:none"') +
       '>' +
       '<p class="text-muted fs-12px mb-3">Optional: upload a homepage-only video. Leave empty to use the category video/image (Admin → Categories).</p>' +
       '<div class="mb-3">' +
@@ -312,7 +325,10 @@
         radio.addEventListener('change', function () {
           var wrap = document.getElementById('blockVideoFields');
           var introWrap = document.getElementById('blockIntroWrap');
-          var needsMedia = radio.value === 'video' || radio.value === 'fullscreen';
+          var needsMedia =
+            radio.value === 'video' ||
+            radio.value === 'fullscreen' ||
+            radio.value === 'full';
           if (wrap) wrap.style.display = needsMedia ? '' : 'none';
           if (introWrap) introWrap.style.display = radio.value === 'video' ? '' : 'none';
           if (radio.value === 'video' && !activeModalEditor) {
@@ -368,8 +384,10 @@
       var modeEl = document.querySelector('input[name="blockDisplayMode"]:checked');
       var modeVal = modeEl ? modeEl.value : 'fullscreen';
       formData.append('category_id', document.getElementById('blockCategoryId').value);
+      var sectionTitleEl = document.getElementById('blockSectionTitle');
+      formData.append('title', sectionTitleEl ? sectionTitleEl.value : '');
       formData.append('display_mode', modeVal);
-      if (modeVal === 'video' || modeVal === 'fullscreen') {
+      if (modeVal === 'video' || modeVal === 'fullscreen' || modeVal === 'full') {
         if (modeVal === 'video') {
           var introHtml = '';
           if (activeModalEditor && activeModalEditor.getHTML) {

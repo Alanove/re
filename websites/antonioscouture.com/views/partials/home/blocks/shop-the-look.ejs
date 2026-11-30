@@ -12,6 +12,7 @@
 %>
 <% if (block && block.config && block.config.displayMode === 'shop_the_look' && block.category && block.products && block.products.length > 0) { %>
     <% var category = block.category; %>
+    <% var sectionTitle = (block.config.title && String(block.config.title).trim()) ? String(block.config.title).trim() : category.name; %>
     <% var lookProducts = block.products.slice(0, 3); %>
     <% var reverse = (typeof blockIndex !== 'undefined' && blockIndex % 2 === 1); %>
     <%
@@ -38,7 +39,7 @@
                 <div class="home-shop-look-header">
                     <h3 class="home-shop-look-title">
                         <span class="home-shop-look-title-tag">Shop The Look</span>
-                        <span class="home-shop-look-title-category"><%= category.name %></span>
+                        <span class="home-shop-look-title-category"><%= sectionTitle %></span>
                     </h3>
                     <% if (category.description) { %>
                         <p><%= stripHtml(category.description).slice(0, 320) %></p>
