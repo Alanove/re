@@ -409,6 +409,17 @@ export default async function HomePage({
     })),
   ];
 
+  const nextMonthLabel = formatMonthName(spendSafe.nextMonth);
+  const safeRows = [
+    { key: "cash", label: "Cash on hand", amount: spendSafe.cash, subtract: false },
+    { key: "loans", label: "Unpaid loans this month", amount: spendSafe.unpaidLoans, subtract: true },
+    { key: "cards", label: "Open card balances", amount: spendSafe.openCards, subtract: true },
+    { key: "bills", label: "Unpaid bills this month", amount: spendSafe.unpaidBills, subtract: true },
+    { key: "set-aside", label: "Forecast set-aside this month", amount: spendSafe.forecastSetAside, subtract: true },
+    { key: "next-loans", label: `Loans in ${nextMonthLabel}`, amount: spendSafe.nextUnpaidLoans, subtract: true },
+    { key: "next-bills", label: `Bills in ${nextMonthLabel}`, amount: spendSafe.nextUnpaidBills, subtract: true },
+  ].filter((row) => row.key === "cash" || row.amount !== 0);
+
   return (
     <div className="space-y-6">
       <header className="flex items-end justify-between gap-3">
@@ -483,8 +494,32 @@ export default async function HomePage({
             {formatMoney(spendSafe.safe, currency)}
           </p>
           <p className="mt-2 text-xs text-muted">
-            After unpaid bills, loans, cards, and {formatMonthName(spendSafe.nextMonth)} set-aside.
+            Cash minus everything still to pay, including {nextMonthLabel} bills and loans.
           </p>
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer text-muted">How this is calculated</summary>
+            <ul className="mt-2 space-y-1">
+              {safeRows.map((row) => (
+                <li key={row.key} className="flex items-center justify-between gap-3">
+                  <span className="text-muted">{row.label}</span>
+                  <span className="tabular">
+                    {row.subtract ? formatMoney(-row.amount, currency) : formatMoney(row.amount, currency)}
+                  </span>
+                </li>
+              ))}
+              <li className="flex items-center justify-between gap-3 border-t border-line pt-1 font-semibold">
+                <span>Safe to spend</span>
+                <span className={cn("tabular", spendSafe.safe < 0 ? "text-short-text" : "text-ink")}>
+                  {formatMoney(spendSafe.safe, currency)}
+                </span>
+              </li>
+            </ul>
+            {spendSafe.safe < 0 ? (
+              <p className="mt-2 text-xs text-muted">
+                Negative means the amounts still to pay are larger than your cash. Nothing is blocked; it is a warning.
+              </p>
+            ) : null}
+          </details>
         </div>
 
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
