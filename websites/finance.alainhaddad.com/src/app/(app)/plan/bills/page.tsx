@@ -1,13 +1,13 @@
 import {
   archiveBillAction,
   createBillAction,
-  markBillPaidAction,
   updateBillAction,
 } from "@/app/actions/plan";
-import { MoneyPlaceSelect } from "@/components/money-place-select";
+import { BillSettleForm } from "@/components/bill-settle-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { billMonthState } from "@/lib/bills";
 import { prisma } from "@/lib/db";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
@@ -52,6 +52,7 @@ export default async function PlanBillsPage() {
         ) : (
           bills.map((bill) => {
             const unpaid = unpaidBillIds.has(bill.id);
+            const state = billMonthState(bill.payments, month);
             return (
               <div key={bill.id} className="space-y-3 rounded-2xl border border-line bg-card p-4 shadow-card">
                 <div className="flex items-start justify-between gap-3">
@@ -61,25 +62,24 @@ export default async function PlanBillsPage() {
                       {formatMoney(bill.amount, currency)} · due day {bill.dueDay}
                       {bill.category ? ` · ${bill.category.name}` : ""}
                       {bill.endMonth ? ` · ends ${bill.endMonth}` : ""}
-                      {unpaid ? " · unpaid this month" : " · paid this month"}
+                      {state === "unpaid"
+                        ? " · unpaid this month"
+                        : state === "dismissed"
+                          ? " · dismissed this month"
+                          : " · paid this month"}
                     </p>
                   </div>
-                  {unpaid && (
-                    <form action={markBillPaidAction} className="flex flex-col gap-2 items-end">
-                      <input type="hidden" name="billId" value={bill.id} />
-                      <input type="hidden" name="month" value={month} />
-                      <MoneyPlaceSelect
-                        places={moneyPlaces}
-                        defaultPlaceId={defaultPlaceId}
-                        currency={currency}
-                        className="min-w-[10rem]"
-                      />
-                      <Button size="sm" type="submit">
-                        Mark paid
-                      </Button>
-                    </form>
-                  )}
                 </div>
+                {unpaid && (
+                  <BillSettleForm
+                    billId={bill.id}
+                    month={month}
+                    amountMinor={bill.amount}
+                    places={moneyPlaces}
+                    defaultPlaceId={defaultPlaceId}
+                    currency={currency}
+                  />
+                )}
                 <details className="text-sm">
                   <summary className="cursor-pointer text-muted">Edit</summary>
                   <form action={updateBillAction} className="mt-2 grid gap-2">

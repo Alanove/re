@@ -60,6 +60,15 @@ export default async function PlanForecastsPage() {
                   </p>
                 )}
                 <p className="text-sm text-muted">{advice.sentence}</p>
+                <form action={archiveForecastAction} className="space-y-1">
+                  <input type="hidden" name="forecastId" value={forecast.id} />
+                  <Button type="submit" size="sm" variant="secondary">
+                    Dismiss
+                  </Button>
+                  <p className="text-xs text-muted">
+                    Not happening? Dismiss removes it from your predictions. No money moves.
+                  </p>
+                </form>
                 <details className="text-sm">
                   <summary className="cursor-pointer text-muted">Edit</summary>
                   <form action={updateForecastAction} className="mt-2 grid gap-2">
@@ -85,12 +94,6 @@ export default async function PlanForecastsPage() {
                     </select>
                     <Button type="submit" size="sm">
                       Save
-                    </Button>
-                  </form>
-                  <form action={archiveForecastAction} className="mt-2">
-                    <input type="hidden" name="forecastId" value={forecast.id} />
-                    <Button type="submit" size="sm" variant="ghost">
-                      Archive
                     </Button>
                   </form>
                 </details>

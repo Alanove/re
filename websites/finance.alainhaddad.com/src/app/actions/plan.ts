@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { billActiveInMonth } from "@/lib/bills";
+import { settleBill } from "@/lib/bill-settlement";
+import { parseBillSettleMode } from "@/lib/bills";
 import { debtLedgerTotals } from "@/lib/debt";
 import { prisma } from "@/lib/db";
 import { toMinorUnits } from "@/lib/money";
@@ -339,87 +340,31 @@ export async function createBillAction(formData: FormData): Promise<void> {
   revalidatePlan();
 }
 
-export async function markBillPaidAction(formData: FormData): Promise<void> {
+async function settleBillFromForm(formData: FormData): Promise<PlanActionResult> {
   const { member } = await requireAdult();
   const billId = String(formData.get("billId") ?? "");
   const month = String(formData.get("month") ?? currentMonth());
   if (!billId || !monthSchema.safeParse(month).success) {
-    return;
+    return { ok: false, error: "Invalid bill or month." };
   }
-
-  const bill = await prisma.bill.findFirst({
-    where: { id: billId, householdId: member.householdId, archivedAt: null },
-  });
-  if (!bill || !billActiveInMonth(bill, month)) {
-    return;
-  }
-
-  const existing = await prisma.billPayment.findUnique({
-    where: { billId_month: { billId, month } },
-  });
-  if (existing) {
-    return;
-  }
-
-  const category =
-    (bill.categoryId
-      ? await prisma.category.findFirst({
-          where: { id: bill.categoryId, householdId: member.householdId },
-        })
-      : null) ??
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId, name: "Home" },
-    })) ??
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId, kind: "FAMILY" },
-    }));
-  if (!category) {
-    return;
-  }
-
-  const place = await resolveMoneyPlaceId({
+  const result = await settleBill({
     householdId: member.householdId,
     memberId: member.id,
     displayName: member.displayName,
+    billId,
+    month,
+    mode: parseBillSettleMode(formData.get("settleMode")),
     moneyPlaceId: String(formData.get("moneyPlaceId") ?? ""),
   });
-  if (!place.ok) {
-    redirect(`/?error=${encodeURIComponent(place.error)}`);
+  if (result.ok) revalidatePlan();
+  return result;
+}
+
+export async function markBillPaidAction(formData: FormData): Promise<void> {
+  const result = await settleBillFromForm(formData);
+  if (!result.ok) {
+    redirect(`/?error=${encodeURIComponent(result.error)}`);
   }
-  const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
-  if (bill.amount > available) {
-    redirect(
-      `/?error=${encodeURIComponent("Not enough in that place for this bill. Add income or borrow first.")}`
-    );
-  }
-
-  const day = Math.min(
-    bill.dueDay,
-    new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
-  );
-  const date = `${month}-${String(day).padStart(2, "0")}`;
-
-  await prisma.$transaction(async (tx) => {
-    const payment = await tx.billPayment.create({
-      data: { billId, month },
-    });
-    await tx.expense.create({
-      data: {
-        householdId: member.householdId,
-        memberId: member.id,
-        moneyPlaceId: place.placeId,
-        categoryId: category.id,
-        amount: bill.amount,
-        date,
-        description: bill.name,
-        funding: "OWN",
-        billPaymentId: payment.id,
-        isCardPayoff: false,
-      },
-    });
-  });
-
-  revalidatePlan();
 }
 
 export async function updateLoanAction(formData: FormData): Promise<void> {
@@ -831,87 +776,7 @@ export async function archiveLoanResultAction(formData: FormData): Promise<PlanA
 }
 
 export async function markBillPaidResultAction(formData: FormData): Promise<PlanActionResult> {
-  const { member } = await requireAdult();
-  const billId = String(formData.get("billId") ?? "");
-  const month = String(formData.get("month") ?? currentMonth());
-  if (!billId || !monthSchema.safeParse(month).success) {
-    return { ok: false, error: "Invalid bill or month." };
-  }
-
-  const bill = await prisma.bill.findFirst({
-    where: { id: billId, householdId: member.householdId, archivedAt: null },
-  });
-  if (!bill || !billActiveInMonth(bill, month)) {
-    return { ok: false, error: "Bill not found or inactive." };
-  }
-
-  const existing = await prisma.billPayment.findUnique({
-    where: { billId_month: { billId, month } },
-  });
-  if (existing) {
-    return { ok: false, error: "Already marked paid for this month." };
-  }
-
-  const category =
-    (bill.categoryId
-      ? await prisma.category.findFirst({
-          where: { id: bill.categoryId, householdId: member.householdId },
-        })
-      : null) ??
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId, name: "Home" },
-    })) ??
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId, kind: "FAMILY" },
-    }));
-  if (!category) {
-    return { ok: false, error: "No expense category found." };
-  }
-
-  const place = await resolveMoneyPlaceId({
-    householdId: member.householdId,
-    memberId: member.id,
-    displayName: member.displayName,
-    moneyPlaceId: String(formData.get("moneyPlaceId") ?? ""),
-  });
-  if (!place.ok) return place;
-
-  const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
-  if (bill.amount > available) {
-    return {
-      ok: false,
-      error: "Not enough in that account for this bill. Pick another account or add funds first.",
-    };
-  }
-
-  const day = Math.min(
-    bill.dueDay,
-    new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
-  );
-  const date = `${month}-${String(day).padStart(2, "0")}`;
-
-  await prisma.$transaction(async (tx) => {
-    const payment = await tx.billPayment.create({
-      data: { billId, month },
-    });
-    await tx.expense.create({
-      data: {
-        householdId: member.householdId,
-        memberId: member.id,
-        moneyPlaceId: place.placeId,
-        categoryId: category.id,
-        amount: bill.amount,
-        date,
-        description: bill.name,
-        funding: "OWN",
-        billPaymentId: payment.id,
-        isCardPayoff: false,
-      },
-    });
-  });
-
-  revalidatePlan();
-  return { ok: true };
+  return settleBillFromForm(formData);
 }
 
 export async function payCardCycleResultAction(formData: FormData): Promise<PlanActionResult> {

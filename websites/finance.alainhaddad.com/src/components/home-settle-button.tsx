@@ -7,6 +7,10 @@ import {
   markLoanPaidResultAction,
   payCardCycleResultAction,
 } from "@/app/actions/plan";
+import {
+  BillSettleFields,
+  billSettleSubmitLabel,
+} from "@/components/bill-settle-fields";
 import { MoneyPlaceSelect, type MoneyPlaceOption } from "@/components/money-place-select";
 import {
   SettleInvoiceDialog,
@@ -21,6 +25,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import type { BillSettleMode } from "@/lib/bills";
 import { formatMoney } from "@/lib/money";
 
 export function HomeQuickPayButton({
@@ -48,13 +53,17 @@ export function HomeQuickPayButton({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [billMode, setBillMode] = useState<BillSettleMode>("charge");
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setError(null);
+        if (!next) {
+          setError(null);
+          setBillMode("charge");
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -106,19 +115,41 @@ export function HomeQuickPayButton({
           )}
           {kind === "card" && <input type="hidden" name="cycleId" value={id} />}
 
-          {places.length > 0 && (
-            <MoneyPlaceSelect
+          {kind === "bill" ? (
+            <BillSettleFields
+              mode={billMode}
+              onModeChange={setBillMode}
               places={places}
               defaultPlaceId={defaultPlaceId}
               currency={currency}
-              label="Pay from account"
+              idPrefix={`home-settle-${id}`}
             />
+          ) : (
+            places.length > 0 && (
+              <MoneyPlaceSelect
+                places={places}
+                defaultPlaceId={defaultPlaceId}
+                currency={currency}
+                label="Pay from account"
+              />
+            )
           )}
 
           {error && <p className="text-sm text-short-text">{error}</p>}
 
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Paying…" : `Confirm payment (${formatMoney(amountMinor, currency)})`}
+          <Button
+            type="submit"
+            className="w-full"
+            variant={kind === "bill" && billMode === "dismiss" ? "secondary" : "default"}
+            disabled={pending}
+          >
+            {pending
+              ? kind === "bill" && billMode !== "charge"
+                ? "Saving…"
+                : "Paying…"
+              : kind === "bill"
+                ? billSettleSubmitLabel(billMode, amountMinor, currency)
+                : `Confirm payment (${formatMoney(amountMinor, currency)})`}
           </Button>
         </form>
       </DialogContent>

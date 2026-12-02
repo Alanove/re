@@ -460,6 +460,9 @@ model BillPayment {
   billId    String
   bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
   month     String
+  /// CHARGED takes money from an account (has an expense). NO_CHARGE marks the month paid
+  /// without touching any account. DISMISSED skips the month.
+  outcome   String   @default("CHARGED")
   paidAt    DateTime @default(now())
   expense   Expense?
 

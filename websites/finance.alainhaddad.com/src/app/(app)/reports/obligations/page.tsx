@@ -1,6 +1,6 @@
 import { ObligationCharts } from "@/components/reports-detail-charts";
 import { ReportRangeBar } from "@/components/report-range-bar";
-import { billActiveInMonth } from "@/lib/bills";
+import { billActiveInMonth, billMonthState } from "@/lib/bills";
 import { prisma } from "@/lib/db";
 import { consolidateHouseholdDebts } from "@/lib/debt-service";
 import { formatMoney } from "@/lib/money";
@@ -104,9 +104,9 @@ export default async function ObligationsReportPage({
     for (const bill of bills) {
       if (!billActiveInMonth(bill, month)) continue;
       if (bill.endMonth && bill.endMonth < month) continue;
-      const paid = bill.payments.some((payment) => payment.month === month);
-      if (paid) paidBills += bill.amount;
-      else unpaidBills += bill.amount;
+      const state = billMonthState(bill.payments, month);
+      if (state === "paid") paidBills += bill.amount;
+      else if (state === "unpaid") unpaidBills += bill.amount;
     }
   }
 
