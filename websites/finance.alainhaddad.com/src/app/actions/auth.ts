@@ -1,14 +1,16 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
-import { headers } from "next/headers";
+import { createHmac, randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isDevAuthAllowedServer } from "@/lib/dev-auth";
 import { seedHouseholdCategories } from "@/lib/seed-categories";
 import { ensureMemberOwnPlace } from "@/lib/money-places";
-import { requireOwner, requireUser } from "@/lib/session";
+import { requireMember, requireOwner, requireUser } from "@/lib/session";
 
 const signupSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -107,6 +109,55 @@ export async function signOutAction() {
     headers: await headers(),
   });
   redirect("/login");
+}
+
+export async function devSignInAction(formData: FormData): Promise<ActionResult> {
+  if (process.env.NODE_ENV !== "development") {
+    return { ok: false, error: "Not available." };
+  }
+  const reqHeaders = await headers();
+  if (!isDevAuthAllowedServer(reqHeaders)) {
+    return { ok: false, error: "Dev login is only allowed on localhost in development." };
+  }
+
+  const requestedUserId = String(formData.get("userId") ?? "").trim();
+
+  const targetUser = requestedUserId
+    ? await prisma.user.findUnique({ where: { id: requestedUserId } })
+    : (
+        await prisma.member.findFirst({
+          where: { role: "OWNER" },
+          include: { user: true },
+          orderBy: { createdAt: "asc" },
+        })
+      )?.user ?? (await prisma.user.findFirst({ orderBy: { createdAt: "asc" } }));
+
+  if (!targetUser) {
+    return { ok: false, error: "No users exist yet. Create a household via Sign up first." };
+  }
+
+  const ctx = await auth.$context;
+  const session = await ctx.internalAdapter.createSession(targetUser.id);
+  const signature = createHmac("sha256", ctx.secret).update(session.token).digest("base64");
+  const signedToken = `${session.token}.${signature}`;
+
+  const cookieDef = ctx.authCookies.sessionToken;
+  const rawSameSite =
+    typeof cookieDef.attributes.sameSite === "string"
+      ? cookieDef.attributes.sameSite.toLowerCase()
+      : "lax";
+  const sameSite: "lax" | "strict" | "none" =
+    rawSameSite === "strict" || rawSameSite === "none" ? rawSameSite : "lax";
+  const cookieStore = await cookies();
+  cookieStore.set(cookieDef.name, signedToken, {
+    httpOnly: cookieDef.attributes.httpOnly ?? true,
+    sameSite,
+    path: cookieDef.attributes.path ?? "/",
+    secure: cookieDef.attributes.secure ?? false,
+    maxAge: ctx.sessionConfig.expiresIn,
+  });
+
+  redirect("/");
 }
 
 const changePasswordSchema = z
@@ -249,4 +300,140 @@ export async function acceptInviteAction(formData: FormData): Promise<ActionResu
 
 export async function ensureSeededCategories(householdId: string) {
   await seedHouseholdCategories(householdId);
+}
+
+const updateProfileSchema = z.object({
+  displayName: z.string().trim().min(1).max(80),
+  email: z.string().trim().email().max(320),
+  syncOwnPlace: z.boolean().default(false),
+});
+
+export async function updateProfileAction(formData: FormData): Promise<ActionResult> {
+  const { session, member } = await requireMember();
+  const parsed = updateProfileSchema.safeParse({
+    displayName: formData.get("displayName"),
+    email: formData.get("email"),
+    syncOwnPlace: formData.get("syncOwnPlace") === "on",
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Check your name and email address." };
+  }
+
+  const normalizedEmail = parsed.data.email.toLowerCase();
+  const currentEmail = session.user.email.toLowerCase();
+  if (normalizedEmail !== currentEmail) {
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existing && existing.id !== member.userId) {
+      return { ok: false, error: "That email address is already in use." };
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: member.userId },
+      data: {
+        name: parsed.data.displayName,
+        email: normalizedEmail,
+      },
+    });
+    await tx.member.update({
+      where: { id: member.id },
+      data: { displayName: parsed.data.displayName },
+    });
+    if (parsed.data.syncOwnPlace) {
+      await tx.moneyPlace.updateMany({
+        where: { memberId: member.id, householdId: member.householdId },
+        data: { name: parsed.data.displayName },
+      });
+    }
+  });
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const updateHouseholdSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  invoiceTaxPercent: z.coerce.number().min(0).max(50),
+});
+
+export async function updateHouseholdAction(formData: FormData): Promise<ActionResult> {
+  const { member } = await requireOwner();
+  const parsed = updateHouseholdSchema.safeParse({
+    name: formData.get("name"),
+    invoiceTaxPercent: formData.get("invoiceTaxPercent") || 0,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Check the household name and tax percentage (0–50%)." };
+  }
+
+  await prisma.household.update({
+    where: { id: member.householdId },
+    data: {
+      name: parsed.data.name,
+      invoiceTaxBps: Math.round(parsed.data.invoiceTaxPercent * 100),
+    },
+  });
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const updateMemberSchema = z.object({
+  memberId: z.string().min(1),
+  displayName: z.string().trim().min(1).max(80),
+  role: z.enum(["OWNER", "ADULT", "CHILD"]).optional(),
+});
+
+export async function updateMemberAction(formData: FormData): Promise<ActionResult> {
+  const { member } = await requireOwner();
+  const parsed = updateMemberSchema.safeParse({
+    memberId: formData.get("memberId"),
+    displayName: formData.get("displayName"),
+    role: formData.get("role") || undefined,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Check the member name and role." };
+  }
+
+  const target = await prisma.member.findFirst({
+    where: { id: parsed.data.memberId, householdId: member.householdId },
+  });
+  if (!target) {
+    return { ok: false, error: "Member not found." };
+  }
+
+  const nextRole =
+    target.role === "OWNER"
+      ? "OWNER"
+      : parsed.data.role === "ADULT" || parsed.data.role === "CHILD"
+        ? parsed.data.role
+        : target.role;
+
+  await prisma.$transaction([
+    prisma.member.update({
+      where: { id: target.id },
+      data: { displayName: parsed.data.displayName, role: nextRole },
+    }),
+    prisma.user.update({
+      where: { id: target.userId },
+      data: { name: parsed.data.displayName },
+    }),
+  ]);
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function revokeInviteAction(formData: FormData): Promise<ActionResult> {
+  const { member } = await requireOwner();
+  const inviteId = String(formData.get("inviteId") ?? "");
+  if (!inviteId) {
+    return { ok: false, error: "Missing invite." };
+  }
+  await prisma.invite.deleteMany({
+    where: { id: inviteId, householdId: member.householdId, usedAt: null },
+  });
+  revalidatePath("/settings/household");
+  return { ok: true };
 }

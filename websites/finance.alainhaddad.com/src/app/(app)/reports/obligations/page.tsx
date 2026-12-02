@@ -41,6 +41,7 @@ export default async function ObligationsReportPage({
     openDebts(member.householdId),
     prisma.loan.findMany({
       where: { householdId: member.householdId, archivedAt: null },
+      include: { payments: { select: { month: true } } },
     }),
     prisma.bill.findMany({
       where: { householdId: member.householdId, archivedAt: null },
@@ -77,14 +78,18 @@ export default async function ObligationsReportPage({
     amount: Math.max(0, debt.amount - debt.repaid) / 100,
   }));
 
-  const asOf = currentMonth();
   const loansChart = loans
     .map((loan) => {
+      const paidMonths = new Set(loan.payments.map((p) => p.month));
       let monthsLeft = 0;
-      let cursor = asOf < loan.startMonth ? loan.startMonth : asOf;
-      while (cursor <= loan.endMonth) {
-        monthsLeft += 1;
+      let cursor = loan.startMonth;
+      let guard = 0;
+      while (cursor <= loan.endMonth && guard < 600) {
+        if (!paidMonths.has(cursor)) {
+          monthsLeft += 1;
+        }
         cursor = addMonths(cursor, 1);
+        guard += 1;
       }
       return {
         name: loan.name,

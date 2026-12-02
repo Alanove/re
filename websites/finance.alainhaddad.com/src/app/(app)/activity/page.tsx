@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { CreditCard as CreditCardIcon, Wallet, X } from "lucide-react";
 import { ActivityFilters } from "@/components/activity-filters";
 import { ActivityList, type ActivityListRow } from "@/components/activity-list";
 import { ensureHouseholdCashLedger } from "@/lib/cash-ledger-service";
 import { prisma } from "@/lib/db";
-import { formatMoney } from "@/lib/money";
-import { toMinorUnits } from "@/lib/money";
+import { formatMoney, toMinorUnits } from "@/lib/money";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
 import { isAdultRole } from "@/lib/roles";
 import { requireMember } from "@/lib/session";
@@ -36,6 +36,17 @@ const rangeIds: ActivityDateRangeId[] = [
   "custom",
 ];
 
+const rangeLabels: Record<ActivityDateRangeId, string> = {
+  this_week: "This week",
+  this_month: "This month",
+  past_week: "Past week",
+  past_month: "Past month",
+  last_3_months: "Last 3 months",
+  this_year: "This year",
+  last_year: "Last year",
+  custom: "Custom dates",
+};
+
 export default async function ActivityPage({
   searchParams,
 }: {
@@ -49,6 +60,8 @@ export default async function ActivityPage({
     q?: string;
     category?: string;
     member?: string;
+    place?: string;
+    card?: string;
   }>;
 }) {
   const { member } = await requireMember();
@@ -66,6 +79,8 @@ export default async function ActivityPage({
   const q = (params.q ?? "").trim();
   const category = params.category ?? "";
   const memberFilter = params.member ?? "";
+  const placeParam = (params.place ?? "").trim();
+  const cardParam = (params.card ?? "").trim();
   const { start, end } = resolveActivityDateRange(range, { from, to });
   const currency = member.household.booksCurrency || member.household.currency;
   const childOnly = !isAdultRole(member.role);
@@ -83,28 +98,51 @@ export default async function ActivityPage({
     maxMinor = null;
   }
 
-  const incomeFilter =
-    filter === "salary"
-      ? { kind: "SALARY" as const }
-      : filter === "freelance"
-        ? { kind: "FREELANCE" as const }
-        : filter === "other"
-          ? { kind: "OTHER" as const }
-          : filter === "card" || filter === "business"
-            ? { id: "__none__" }
-            : {};
-
   await ensureHouseholdCashLedger(member.householdId);
 
-  const [incomes, expenses, categories, businesses, customers, members, moneyPlaces, debtEntries, transfers, savingsMoves] =
+  const [moneyPlaces, creditCards] = await Promise.all([
+    listMoneyPlaceBalances(member.householdId),
+    childOnly
+      ? Promise.resolve([])
+      : prisma.creditCard.findMany({
+          where: { householdId: member.householdId, archivedAt: null },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        }),
+  ]);
+
+  const selectedPlace =
+    !childOnly && placeParam
+      ? moneyPlaces.find((p) => p.id === placeParam) ?? null
+      : null;
+  const selectedCard =
+    !childOnly && !selectedPlace && cardParam
+      ? creditCards.find((c) => c.id === cardParam) ?? null
+      : null;
+
+  const incomeFilter =
+    selectedCard
+      ? { id: "__none__" }
+      : filter === "salary"
+        ? { kind: "SALARY" as const }
+        : filter === "freelance"
+          ? { kind: "FREELANCE" as const }
+          : filter === "other"
+            ? { kind: "OTHER" as const }
+            : filter === "card" || filter === "business"
+              ? { id: "__none__" }
+              : {};
+
+  const [incomes, expenses, categories, businesses, customers, members, debtEntries, transfers, savingsMoves] =
     await Promise.all([
-      childOnly
+      childOnly || selectedCard
         ? Promise.resolve([])
         : prisma.income.findMany({
             where: {
               householdId: member.householdId,
               date: { gte: start, lt: end },
               ...incomeFilter,
+              ...(selectedPlace ? { moneyPlaceId: selectedPlace.id } : {}),
               ...(memberFilter ? { memberId: memberFilter } : {}),
               ...(minMinor !== null ? { amount: { gte: minMinor } } : {}),
             },
@@ -115,13 +153,15 @@ export default async function ActivityPage({
               payslipReceipt: { select: { id: true } },
               invoicePayment: { select: { id: true } },
             },
-            orderBy: { date: "desc" },
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
           }),
       prisma.expense.findMany({
         where: {
           householdId: member.householdId,
           date: { gte: start, lt: end },
           ...(childOnly ? { memberId: member.id } : memberFilter ? { memberId: memberFilter } : {}),
+          ...(selectedPlace ? { moneyPlaceId: selectedPlace.id } : {}),
+          ...(selectedCard ? { creditCardId: selectedCard.id } : {}),
           ...(category ? { categoryId: category } : {}),
           ...(filter === "card" ? { funding: "CARD" } : {}),
           ...(filter === "business"
@@ -139,7 +179,7 @@ export default async function ActivityPage({
           creditCard: true,
           moneyPlace: true,
         },
-        orderBy: { date: "desc" },
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       }),
       prisma.category.findMany({
         where: { householdId: member.householdId },
@@ -161,30 +201,40 @@ export default async function ActivityPage({
             orderBy: { displayName: "asc" },
             select: { id: true, displayName: true },
           }),
-      listMoneyPlaceBalances(member.householdId),
       prisma.debtEntry.findMany({
         where: { debt: { householdId: member.householdId } },
         include: { debt: { select: { person: true } } },
       }),
-      childOnly || filter !== "all"
+      childOnly || selectedCard || filter !== "all" || category
         ? Promise.resolve([])
         : prisma.moneyTransfer.findMany({
             where: {
               householdId: member.householdId,
               date: { gte: start, lt: end },
+              ...(selectedPlace
+                ? {
+                    OR: [
+                      { fromPlaceId: selectedPlace.id },
+                      { toPlaceId: selectedPlace.id },
+                    ],
+                  }
+                : {}),
               ...(memberFilter ? { memberId: memberFilter } : {}),
             },
             include: { fromPlace: true, toPlace: true },
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
           }),
-      childOnly || filter !== "all"
+      childOnly || selectedCard || filter !== "all" || category
         ? Promise.resolve([])
         : prisma.savingsMove.findMany({
             where: {
               householdId: member.householdId,
               date: { gte: start, lt: end },
+              ...(selectedPlace ? { placeId: selectedPlace.id } : {}),
               ...(memberFilter ? { memberId: memberFilter } : {}),
             },
             include: { place: true, savingsAccount: true },
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
           }),
     ]);
 
@@ -217,20 +267,58 @@ export default async function ActivityPage({
     return parts.some((part) => part?.toLowerCase().includes(qLower));
   };
 
-  const query = new URLSearchParams();
-  query.set("range", range);
-  if (from) query.set("from", from);
-  if (to) query.set("to", to);
-  if (min) query.set("min", min);
-  if (max) query.set("max", max);
-  if (q) query.set("q", q);
-  if (category) query.set("category", category);
-  if (memberFilter) query.set("member", memberFilter);
-  const querySuffix = query.toString();
+  function buildUrl(overrides: Record<string, string | null> = {}) {
+    const next = new URLSearchParams();
+    const state: Record<string, string> = {
+      filter,
+      range,
+      from,
+      to,
+      min,
+      max,
+      q,
+      category,
+      member: memberFilter,
+      place: selectedPlace?.id ?? "",
+      card: selectedCard?.id ?? "",
+    };
+    for (const [key, val] of Object.entries(overrides)) {
+      state[key] = val ?? "";
+    }
+    if (state.filter && state.filter !== "all") next.set("filter", state.filter);
+    if (state.range && state.range !== "this_month") next.set("range", state.range);
+    if (state.range === "custom") {
+      if (state.from) next.set("from", state.from);
+      if (state.to) next.set("to", state.to);
+    }
+    if (state.min) next.set("min", state.min);
+    if (state.max) next.set("max", state.max);
+    if (state.q) next.set("q", state.q);
+    if (state.category) next.set("category", state.category);
+    if (state.member) next.set("member", state.member);
+    if (state.place) next.set("place", state.place);
+    if (state.card && !state.place) next.set("card", state.card);
+    const str = next.toString();
+    return str ? `/activity?${str}` : "/activity";
+  }
 
-  const exportParams = new URLSearchParams(query);
+  const exportParams = new URLSearchParams();
   exportParams.set("filter", filter);
+  exportParams.set("range", range);
+  if (range === "custom") {
+    if (from) exportParams.set("from", from);
+    if (to) exportParams.set("to", to);
+  }
+  if (min) exportParams.set("min", min);
+  if (max) exportParams.set("max", max);
+  if (q) exportParams.set("q", q);
+  if (category) exportParams.set("category", category);
+  if (memberFilter) exportParams.set("member", memberFilter);
+  if (selectedPlace) exportParams.set("place", selectedPlace.id);
+  if (selectedCard) exportParams.set("card", selectedCard.id);
   const exportHref = `/activity/export?${exportParams.toString()}`;
+
+  const balanceLabel = selectedPlace ? "bal" : "cash";
 
   const rows: ActivityListRow[] = [
     ...incomes
@@ -260,17 +348,19 @@ export default async function ActivityPage({
           : row.payslipReceipt
             ? "Payslip income can’t be edited here."
             : debtEntry
-              ? "This is tied to a debt. Delete it to undo, or add and settle on Debts."
+              ? "This is tied to a debt. Delete it to undo, or add and settle on Loans & Debts."
               : null;
         return {
           type: "income" as const,
           id: row.id,
           date: row.date,
+          sortTime: row.createdAt.getTime(),
           label,
-          cashAfter: row.householdCashAfter,
+          balanceAfter: selectedPlace ? row.placeBalanceAfter : row.householdCashAfter,
+          balanceLabel,
           meta: [
             debtHint(debtEntry),
-            row.moneyPlace?.name,
+            selectedPlace ? null : row.moneyPlace?.name,
             row.member.displayName,
             customerLabel && !row.description ? "freelance" : null,
           ]
@@ -308,24 +398,31 @@ export default async function ActivityPage({
         const lockReason = row.isCardPayoff
           ? "Card payoff can’t be edited here."
           : row.loanPaymentId
-            ? "Loan payment can’t be edited here."
+            ? "Loan payment can’t be edited here. Manage it on Plan → Loans."
             : row.billPaymentId
               ? "Bill payment can’t be edited here. Archive the bill on Plan if needed."
               : row.debtId || debtEntry
-                ? "This is tied to a debt. Delete it to undo, or add and settle on Debts."
+                ? "This is tied to a debt. Delete it to undo, or add and settle on Loans & Debts."
                 : null;
+        const positive = Boolean(selectedCard && row.isCardPayoff);
         return {
           type: "expense" as const,
           id: row.id,
           date: row.date,
+          sortTime: row.createdAt.getTime(),
           label: row.description || row.category.name,
-          cashAfter: row.householdCashAfter,
+          balanceAfter: selectedCard
+            ? null
+            : selectedPlace
+              ? row.placeBalanceAfter
+              : row.householdCashAfter,
+          balanceLabel,
           meta: [
             debtHint(debtEntry),
             row.category.name,
-            row.moneyPlace?.name,
+            selectedPlace ? null : row.moneyPlace?.name,
             row.business?.name,
-            row.creditCard?.name,
+            selectedCard ? null : row.creditCard?.name,
             row.funding !== "OWN" ? row.funding.toLowerCase() : null,
             row.isCardPayoff ? "payoff" : null,
             childOnly ? null : row.member.displayName,
@@ -333,7 +430,7 @@ export default async function ActivityPage({
             .filter(Boolean)
             .join(" · "),
           amount: row.amount,
-          positive: false,
+          positive,
           description: row.description,
           categoryId: row.categoryId,
           categoryName: row.category.name,
@@ -350,64 +447,117 @@ export default async function ActivityPage({
     ...transfers
       .filter((row) => amountOk(row.amount))
       .filter((row) => matchesQ(row.note, row.fromPlace.name, row.toPlace.name))
-      .flatMap((row) => [
-        {
-          type: "move" as const,
-          id: `${row.id}-out`,
-          date: row.date,
-          label: `To ${row.toPlace.name}`,
-          cashAfter: row.householdCashAfter,
-          meta: row.fromPlace.name,
-          amount: row.amount,
-          positive: false,
-        },
-        {
-          type: "move" as const,
-          id: `${row.id}-in`,
-          date: row.date,
-          label: `From ${row.fromPlace.name}`,
-          cashAfter: row.householdCashAfter,
-          meta: row.toPlace.name,
-          amount: row.amount,
-          positive: true,
-        },
-      ]),
-    ...savingsMoves
-      .filter((row) => amountOk(row.booksAmount))
-      .filter((row) => matchesQ(row.note, row.place.name, row.savingsAccount.name))
       .flatMap((row) => {
-        const intoSavings = row.direction === "TO_SAVINGS";
+        if (selectedPlace) {
+          const isOut = row.fromPlaceId === selectedPlace.id;
+          return [
+            {
+              type: "move" as const,
+              id: `${row.id}-${isOut ? "out" : "in"}`,
+              date: row.date,
+              sortTime: row.createdAt.getTime(),
+              label: isOut ? `Transfer to ${row.toPlace.name}` : `Transfer from ${row.fromPlace.name}`,
+              balanceAfter: isOut ? row.fromPlaceBalanceAfter : row.toPlaceBalanceAfter,
+              balanceLabel: "bal",
+              meta: row.note || "Transfer",
+              amount: row.amount,
+              positive: !isOut,
+            },
+          ];
+        }
         return [
           {
             type: "move" as const,
             id: `${row.id}-out`,
             date: row.date,
-            label: intoSavings ? `To ${row.savingsAccount.name}` : `To ${row.place.name}`,
-            cashAfter: row.householdCashAfter,
-            meta: intoSavings ? row.place.name : row.savingsAccount.name,
-            amount: row.booksAmount,
+            sortTime: row.createdAt.getTime(),
+            label: `Transfer: ${row.fromPlace.name} → ${row.toPlace.name}`,
+            balanceAfter: row.householdCashAfter,
+            balanceLabel: "cash",
+            meta: row.note || "Account transfer",
+            amount: row.amount,
             positive: false,
-          },
-          {
-            type: "move" as const,
-            id: `${row.id}-in`,
-            date: row.date,
-            label: intoSavings ? `From ${row.place.name}` : `From ${row.savingsAccount.name}`,
-            cashAfter: row.householdCashAfter,
-            meta: intoSavings ? row.savingsAccount.name : row.place.name,
-            amount: row.booksAmount,
-            positive: true,
           },
         ];
       }),
-  ].sort((a, b) => b.date.localeCompare(a.date));
+    ...savingsMoves
+      .filter((row) => amountOk(row.booksAmount))
+      .filter((row) => matchesQ(row.note, row.place.name, row.savingsAccount.name))
+      .map((row) => {
+        const intoSavings = row.direction === "TO_SAVINGS";
+        return {
+          type: "move" as const,
+          id: `${row.id}-savings`,
+          date: row.date,
+          sortTime: row.createdAt.getTime(),
+          label: intoSavings
+            ? `Saved to ${row.savingsAccount.name}`
+            : `Withdrew from ${row.savingsAccount.name}`,
+          balanceAfter: selectedPlace ? row.placeBalanceAfter : row.householdCashAfter,
+          balanceLabel,
+          meta: [selectedPlace ? null : row.place.name, row.note].filter(Boolean).join(" · ") || "Savings move",
+          amount: row.booksAmount,
+          positive: !intoSavings,
+        };
+      }),
+  ].sort((a, b) => {
+    const byDate = b.date.localeCompare(a.date);
+    if (byDate !== 0) return byDate;
+    return b.sortTime - a.sortTime;
+  });
+
+  const statementTotals = rows.reduce(
+    (acc, row) => {
+      // In "All accounts", internal transfers between accounts don't change total cash.
+      if (!selectedPlace && row.type === "move" && row.id.endsWith("-out")) {
+        return acc;
+      }
+      if (row.positive) {
+        acc.in += row.amount;
+      } else {
+        acc.out += row.amount;
+      }
+      return acc;
+    },
+    { in: 0, out: 0 }
+  );
+  const net = statementTotals.in - statementTotals.out;
+
+  const activeCategoryName = category
+    ? categories.find((c) => c.id === category)?.name ?? null
+    : null;
+  const activeMemberName = memberFilter
+    ? members.find((m) => m.id === memberFilter)?.displayName ?? null
+    : null;
+
+  const hasExtraFilters = Boolean(
+    q ||
+      category ||
+      memberFilter ||
+      min ||
+      max ||
+      range !== "this_month" ||
+      filter !== "all"
+  );
 
   return (
     <div className="space-y-5">
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Activity</h1>
-          <p className="text-sm text-muted">Tap a row to edit. One list for money in and out.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {selectedPlace
+              ? selectedPlace.name
+              : selectedCard
+                ? `${selectedCard.name} activity`
+                : "Activity"}
+          </h1>
+          <p className="text-sm text-muted">
+            {selectedPlace
+              ? `Account statement · ${rangeLabels[range]}`
+              : selectedCard
+                ? `Credit card activity · ${rangeLabels[range]}`
+                : `All household accounts · ${rangeLabels[range]}`}
+          </p>
         </div>
         <ActivityFilters
           filter={filter}
@@ -419,28 +569,202 @@ export default async function ActivityPage({
           q={q}
           category={category}
           memberId={memberFilter}
+          placeId={selectedPlace?.id ?? ""}
+          cardId={selectedCard?.id ?? ""}
           categories={categories.map((row) => ({ id: row.id, name: row.name }))}
           members={members}
+          moneyPlaces={moneyPlaces.map((row) => ({ id: row.id, name: row.name }))}
           exportHref={exportHref}
         />
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {filters
-          .filter((row) => !childOnly || row.id === "all" || row.id === "card" || row.id === "business")
-          .map((row) => (
+      {!childOnly && (moneyPlaces.length > 0 || creditCards.length > 0) && (
+        <section aria-label="Account filter" className="space-y-2">
+          <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
-              key={row.id}
-              href={`/activity?filter=${row.id}&${querySuffix}`}
+              href={buildUrl({ place: null, card: null })}
               className={cn(
-                "rounded-full px-3 py-1.5 text-sm font-medium",
-                filter === row.id ? "bg-ink text-on-ink" : "bg-card text-ink border border-line"
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition",
+                !selectedPlace && !selectedCard
+                  ? "bg-ink text-on-ink shadow-sm"
+                  : "border border-line bg-card text-ink hover:bg-surface"
               )}
             >
-              {row.label}
+              <Wallet className="h-4 w-4" />
+              All accounts
             </Link>
-          ))}
-      </div>
+            {moneyPlaces.map((place) => {
+              const active = selectedPlace?.id === place.id;
+              return (
+                <Link
+                  key={place.id}
+                  href={buildUrl({ place: place.id, card: null })}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition",
+                    active
+                      ? "bg-ink text-on-ink shadow-sm"
+                      : "border border-line bg-card text-ink hover:bg-surface"
+                  )}
+                >
+                  <span>{place.name}</span>
+                  <span
+                    className={cn(
+                      "tabular text-xs",
+                      active ? "text-on-ink/80" : "text-muted"
+                    )}
+                  >
+                    {formatMoney(place.balance, currency)}
+                  </span>
+                </Link>
+              );
+            })}
+            {creditCards.map((card) => {
+              const active = selectedCard?.id === card.id;
+              return (
+                <Link
+                  key={card.id}
+                  href={buildUrl({ card: card.id, place: null })}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition",
+                    active
+                      ? "bg-ink text-on-ink shadow-sm"
+                      : "border border-line bg-card text-muted hover:text-ink"
+                  )}
+                >
+                  <CreditCardIcon className="h-3.5 w-3.5" />
+                  {card.name}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section
+        className={cn(
+          "grid gap-3",
+          selectedPlace ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"
+        )}
+      >
+        {selectedPlace ? (
+          <div className="rounded-2xl border border-line bg-card p-3.5 shadow-card">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted">
+              Current balance
+            </p>
+            <p className="tabular mt-1 text-xl font-semibold text-ok-text">
+              {formatMoney(selectedPlace.balance, currency)}
+            </p>
+          </div>
+        ) : null}
+        <div className="rounded-2xl border border-line bg-card p-3.5 shadow-card">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Money in</p>
+          <p className="tabular mt-1 text-xl font-semibold text-ok-text">
+            +{formatMoney(statementTotals.in, currency)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line bg-card p-3.5 shadow-card">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Money out</p>
+          <p className="tabular mt-1 text-xl font-semibold text-ink">
+            −{formatMoney(statementTotals.out, currency)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line bg-card p-3.5 shadow-card">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            Net ({rows.length})
+          </p>
+          <p
+            className={cn(
+              "tabular mt-1 text-xl font-semibold",
+              net < 0 ? "text-short-text" : "text-ink"
+            )}
+          >
+            {net >= 0 ? "+" : "−"}
+            {formatMoney(Math.abs(net), currency)}
+          </p>
+        </div>
+      </section>
+
+      {!selectedCard && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {filters
+            .filter(
+              (row) =>
+                !childOnly || row.id === "all" || row.id === "card" || row.id === "business"
+            )
+            .map((row) => (
+              <Link
+                key={row.id}
+                href={buildUrl({ filter: row.id })}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium transition",
+                  filter === row.id
+                    ? "bg-ink text-on-ink"
+                    : "border border-line bg-card text-muted hover:text-ink"
+                )}
+              >
+                {row.label}
+              </Link>
+            ))}
+        </div>
+      )}
+
+      {hasExtraFilters && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {range !== "this_month" && (
+            <Link
+              href={buildUrl({ range: "this_month", from: null, to: null })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-ink"
+            >
+              {range === "custom" && (from || to)
+                ? `${from || "…"} → ${to || "…"}`
+                : rangeLabels[range]}
+              <X className="h-3 w-3 text-muted" />
+            </Link>
+          )}
+          {q && (
+            <Link
+              href={buildUrl({ q: null })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-ink"
+            >
+              “{q}”
+              <X className="h-3 w-3 text-muted" />
+            </Link>
+          )}
+          {activeCategoryName && (
+            <Link
+              href={buildUrl({ category: null })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-ink"
+            >
+              {activeCategoryName}
+              <X className="h-3 w-3 text-muted" />
+            </Link>
+          )}
+          {activeMemberName && (
+            <Link
+              href={buildUrl({ member: null })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-ink"
+            >
+              {activeMemberName}
+              <X className="h-3 w-3 text-muted" />
+            </Link>
+          )}
+          {(min || max) && (
+            <Link
+              href={buildUrl({ min: null, max: null })}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-ink"
+            >
+              Amount {min ? `≥ ${min}` : ""} {max ? `≤ ${max}` : ""}
+              <X className="h-3 w-3 text-muted" />
+            </Link>
+          )}
+          <Link
+            href={selectedPlace ? `/activity?place=${selectedPlace.id}` : "/activity"}
+            className="font-medium text-muted underline hover:text-ink"
+          >
+            Clear filters
+          </Link>
+        </div>
+      )}
 
       <ActivityList
         rows={rows}
@@ -453,6 +777,11 @@ export default async function ActivityPage({
         businesses={businesses.map((row) => ({ id: row.id, name: row.name }))}
         customers={customers}
         moneyPlaces={moneyPlaces}
+        emptyHint={
+          selectedPlace
+            ? `No transactions in ${selectedPlace.name} for ${rangeLabels[range].toLowerCase()}. Try changing the date range.`
+            : "Use Add to record the first amount, or widen the date range."
+        }
       />
     </div>
   );

@@ -80,24 +80,28 @@ export default async function InvoicesReportPage({
     .map(([name, amount]) => ({ name, amount }))
     .sort((a, b) => b.amount - a.amount);
 
+  const outstandingTotal = Math.max(0, invoiced - collected);
+  const collectionRate = invoiced > 0 ? Math.round((collected / invoiced) * 100) : null;
+
   return (
     <div className="space-y-6">
       <header className="space-y-3">
         <div>
-          <h1 className="text-2xl font-semibold">Invoices</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>
           <p className="text-sm text-muted">
-            Invoiced, collected, and outstanding for the selected issue dates.
+            Invoiced, collected, collection rate, and outstanding for the selected issue dates.
           </p>
         </div>
         <ReportRangeBar range={resolved.range} from={resolved.from} to={resolved.to} />
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard label="Invoiced" value={formatMoney(invoiced, currency)} />
         <SummaryCard label="Collected" value={formatMoney(collected, currency)} />
+        <SummaryCard label="Outstanding" value={formatMoney(outstandingTotal, currency)} />
         <SummaryCard
-          label="Outstanding"
-          value={formatMoney(Math.max(0, invoiced - collected), currency)}
+          label="Collection rate"
+          value={collectionRate !== null ? `${collectionRate}%` : "—"}
         />
       </section>
 

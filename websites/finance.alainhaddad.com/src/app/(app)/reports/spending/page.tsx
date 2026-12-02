@@ -17,8 +17,12 @@ export default async function SpendingReportPage({
 
   const chartSpend = data.reportExpenses.filter(isChartSpending);
   const split = fundingSplit(data.reportExpenses);
-  const familySpend = chartSpend.filter((row) => row.categoryKind === "FAMILY");
-  const businessSpend = chartSpend.filter((row) => row.categoryKind === "BUSINESS");
+  const familySpend = chartSpend.filter(
+    (row) => row.categoryKind !== "BUSINESS" && !row.businessName
+  );
+  const businessSpend = chartSpend.filter(
+    (row) => row.categoryKind === "BUSINESS" || Boolean(row.businessName)
+  );
 
   const familyByCategory = sumBy(
     familySpend,
@@ -82,7 +86,7 @@ export default async function SpendingReportPage({
         funding={[
           { name: "Pocket", amount: split.pocket / 100, filter: "all" },
           { name: "Card", amount: split.card / 100, filter: "card" },
-          { name: "Borrowed", amount: split.borrowed / 100, filter: "borrowed" },
+          { name: "Borrowed", amount: split.borrowed / 100, filter: "all" },
         ]}
         familyByCategory={familyByCategory}
         businessByCategory={businessByCategory}

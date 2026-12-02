@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Camera } from "lucide-react";
 import {
   EditActivityDialog,
   type EditableActivity,
@@ -14,7 +14,9 @@ export type ActivityListRow =
       label: string;
       meta: string;
       positive: boolean;
-      cashAfter?: number | null;
+      balanceAfter?: number | null;
+      balanceLabel?: string;
+      sortTime: number;
     })
   | {
       type: "move";
@@ -24,7 +26,9 @@ export type ActivityListRow =
       meta: string;
       amount: number;
       positive: boolean;
-      cashAfter?: number | null;
+      balanceAfter?: number | null;
+      balanceLabel?: string;
+      sortTime: number;
     };
 
 export function ActivityList({
@@ -34,6 +38,7 @@ export function ActivityList({
   businesses,
   customers,
   moneyPlaces,
+  emptyHint = "Use Add to record the first amount, or widen the date range.",
 }: {
   rows: ActivityListRow[];
   currency: string;
@@ -41,6 +46,7 @@ export function ActivityList({
   businesses: { id: string; name: string }[];
   customers: { id: string; name: string }[];
   moneyPlaces: { id: string; name: string; balance: number; memberId: string | null }[];
+  emptyHint?: string;
 }) {
   const [selected, setSelected] = useState<EditableActivity | null>(null);
   const [open, setOpen] = useState(false);
@@ -87,65 +93,113 @@ export function ActivityList({
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-card/60 p-6 text-center">
-        <p className="font-medium">Nothing here yet</p>
-        <p className="mt-1 text-sm text-muted">Use Add to record the first amount.</p>
+      <div className="rounded-2xl border border-dashed border-line bg-card/60 p-8 text-center">
+        <p className="font-medium">No activity matches these filters</p>
+        <p className="mt-1 text-sm text-muted">{emptyHint}</p>
       </div>
     );
   }
 
+  const grouped: { date: string; items: ActivityListRow[] }[] = [];
+  for (const row of rows) {
+    const last = grouped[grouped.length - 1];
+    if (last && last.date === row.date) {
+      last.items.push(row);
+    } else {
+      grouped.push({ date: row.date, items: [row] });
+    }
+  }
+
   return (
     <>
-      <div className="grid gap-2 xl:grid-cols-2">
-        {rows.map((row) => {
-          const body = (
-            <>
-              <div>
-                <p className="font-medium">
-                  {row.label}
-                  {row.type === "expense" && row.hasReceipt ? (
-                    <Camera className="ml-1.5 inline h-3.5 w-3.5 text-muted" aria-label="Has receipt" />
-                  ) : null}
-                </p>
-                <p className="text-sm text-muted">
-                  {row.date}
-                  {row.meta ? ` · ${row.meta}` : ""}
-                  {row.cashAfter != null ? ` · cash after ${formatMoney(row.cashAfter, currency)}` : ""}
-                  {row.type === "move" ? null : <span className="text-muted/80"> · Edit</span>}
-                </p>
-              </div>
-              <p
-                className={cn(
-                  "tabular text-base font-semibold",
-                  row.positive ? "text-ok-text" : "text-ink"
-                )}
-              >
-                {row.positive ? "+" : "−"}
-                {formatMoney(row.amount, currency)}
-              </p>
-            </>
-          );
-          if (row.type === "move") {
-            return (
-              <div
-                key={`${row.type}-${row.id}`}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 text-left shadow-card"
-              >
-                {body}
-              </div>
-            );
-          }
-          return (
-            <button
-              key={`${row.type}-${row.id}`}
-              type="button"
-              onClick={() => openRow(row)}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 text-left shadow-card transition hover:border-ink/40"
-            >
-              {body}
-            </button>
-          );
-        })}
+      <div className="space-y-4">
+        {grouped.map((group) => (
+          <section key={group.date} className="space-y-2">
+            <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+              {group.date}
+            </h2>
+            <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+              {group.items.map((row) => {
+                const Icon =
+                  row.type === "move"
+                    ? ArrowLeftRight
+                    : row.positive
+                      ? ArrowDownLeft
+                      : ArrowUpRight;
+
+                const body = (
+                  <>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={cn(
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line",
+                          row.type === "move"
+                            ? "bg-surface text-muted"
+                            : row.positive
+                              ? "bg-ok/10 text-ok-text border-ok/20"
+                              : "bg-surface text-ink"
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">
+                          {row.label}
+                          {row.type === "expense" && row.hasReceipt ? (
+                            <Camera
+                              className="ml-1.5 inline h-3.5 w-3.5 text-muted"
+                              aria-label="Has receipt"
+                            />
+                          ) : null}
+                        </p>
+                        {row.meta ? (
+                          <p className="truncate text-xs text-muted">{row.meta}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={cn(
+                          "tabular text-sm font-semibold sm:text-base",
+                          row.positive ? "text-ok-text" : "text-ink"
+                        )}
+                      >
+                        {row.positive ? "+" : "−"}
+                        {formatMoney(row.amount, currency)}
+                      </p>
+                      {row.balanceAfter != null ? (
+                        <p className="tabular text-xs text-muted">
+                          {row.balanceLabel ?? "bal"} {formatMoney(row.balanceAfter, currency)}
+                        </p>
+                      ) : null}
+                    </div>
+                  </>
+                );
+
+                if (row.type === "move") {
+                  return (
+                    <div
+                      key={`${row.type}-${row.id}`}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                    >
+                      {body}
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    key={`${row.type}-${row.id}`}
+                    type="button"
+                    onClick={() => openRow(row)}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-surface/80"
+                  >
+                    {body}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       </div>
       <EditActivityDialog
         row={selected}

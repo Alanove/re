@@ -1,7 +1,4 @@
-import Link from "next/link";
-import { voidInvoiceAction } from "@/app/actions/work";
-import { InvoiceBuilder, RecordPaymentForm } from "@/components/invoice-builder";
-import { Button } from "@/components/ui/button";
+import { InvoicesBoard, type OpenInvoiceItem } from "@/components/invoices-board";
 import { prisma } from "@/lib/db";
 import {
   invoiceRemainder,
@@ -9,9 +6,10 @@ import {
   lineTotal,
   receiptCopy,
 } from "@/lib/invoice";
-import { formatMoney } from "@/lib/money";
+import { listMoneyPlaceBalances } from "@/lib/money-places";
 import { seedBillableCategories } from "@/lib/seed-billable";
 import { requireAdult } from "@/lib/session";
+import { todayIsoDate } from "@/lib/utils";
 import { whatsappInvoiceUrl, whatsappReceiptUrl } from "@/lib/whatsapp";
 
 export default async function WorkInvoicesPage({
@@ -22,46 +20,50 @@ export default async function WorkInvoicesPage({
   const { member } = await requireAdult();
   await seedBillableCategories(member.householdId);
 
-  const currency = member.household.currency;
+  const currency = member.household.booksCurrency || member.household.currency;
   const params = searchParams ? await searchParams : {};
+  const today = todayIsoDate();
 
-  const [customers, invoices, businesses, billableCategories] = await Promise.all([
-    prisma.customer.findMany({
-      where: { householdId: member.householdId },
-      include: { services: { orderBy: { renewalDate: "asc" } } },
-      orderBy: { name: "asc" },
-    }),
-    prisma.invoice.findMany({
-      where: { householdId: member.householdId },
-      include: {
-        customer: true,
-        lines: { include: { category: true }, orderBy: { sortOrder: "asc" } },
-        payments: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
-      },
-      orderBy: { issueDate: "desc" },
-    }),
-    prisma.business.findMany({
-      where: { householdId: member.householdId },
-      orderBy: { name: "asc" },
-    }),
-    prisma.billableCategory.findMany({
-      where: { householdId: member.householdId },
-      orderBy: { name: "asc" },
-    }),
-  ]);
+  const [customers, invoices, businesses, billableCategories, moneyPlaces] =
+    await Promise.all([
+      prisma.customer.findMany({
+        where: { householdId: member.householdId },
+        include: { services: { orderBy: { renewalDate: "asc" } } },
+        orderBy: { name: "asc" },
+      }),
+      prisma.invoice.findMany({
+        where: {
+          householdId: member.householdId,
+          status: { in: ["UNPAID", "PARTIAL"] },
+        },
+        include: {
+          customer: true,
+          lines: { include: { category: true }, orderBy: { sortOrder: "asc" } },
+          payments: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
+        },
+        orderBy: [{ dueDate: "asc" }, { issueDate: "desc" }],
+      }),
+      prisma.business.findMany({
+        where: { householdId: member.householdId },
+        orderBy: { name: "asc" },
+      }),
+      prisma.billableCategory.findMany({
+        where: { householdId: member.householdId },
+        orderBy: { name: "asc" },
+      }),
+      listMoneyPlaceBalances(member.householdId),
+    ]);
+
+  const defaultPlaceId =
+    moneyPlaces.find((place) => place.memberId === member.id)?.id ?? moneyPlaces[0]?.id;
 
   const renewals = customers.flatMap((customer) =>
     customer.services.map((service) => ({ customer, service }))
   );
 
-  const openInvoices = invoices.filter((invoice) =>
-    ["UNPAID", "PARTIAL"].includes(invoice.status)
-  );
-
-  const presetService =
-    params.serviceId
-      ? renewals.find(({ service }) => service.id === params.serviceId)?.service
-      : null;
+  const presetService = params.serviceId
+    ? renewals.find(({ service }) => service.id === params.serviceId)?.service
+    : null;
   const presetCategory =
     presetService &&
     billableCategories.find(
@@ -84,196 +86,102 @@ export default async function WorkInvoicesPage({
       ]
     : undefined;
 
-  return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-semibold">Invoices</h1>
-        <p className="text-sm text-muted">Create invoices and collect open balances.</p>
-      </header>
-
-      <section id="new-invoice" className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">New invoice</h2>
-        <InvoiceBuilder
-          customers={customers.map((customer) => ({ id: customer.id, name: customer.name }))}
-          businesses={businesses}
-          categories={billableCategories}
-          currency={currency}
-          initialCustomerId={params.invoiceCustomer}
-          initialLines={builderInitialLines}
-        />
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Open invoices</h2>
-        {openInvoices.length === 0 ? (
-          <Empty hint="Create an invoice from a renewal or from scratch" />
-        ) : (
-          <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
-          {openInvoices.map((invoice) => {
-            const total = invoiceTotal(invoice.lines, invoice.taxBps);
-            const remainder = invoiceRemainder(invoice.lines, invoice.taxBps, invoice.payments);
-            const canEdit = invoice.payments.length === 0;
-            const wa = whatsappInvoiceUrl({
+  const openInvoiceItems: OpenInvoiceItem[] = invoices.map((invoice) => {
+    const totalMinor = invoiceTotal(invoice.lines, invoice.taxBps);
+    const remainderMinor = invoiceRemainder(
+      invoice.lines,
+      invoice.taxBps,
+      invoice.payments
+    );
+    const wa = whatsappInvoiceUrl({
+      phone: invoice.customer.phone,
+      customerName: invoice.customer.name,
+      invoiceNumber: invoice.number,
+      totalMinor,
+      currency,
+      lines: invoice.lines.map((line) => ({
+        description: line.description,
+        quantity: line.quantity,
+        lineTotal: lineTotal(line),
+      })),
+    });
+    return {
+      id: invoice.id,
+      number: invoice.number,
+      status: invoice.status,
+      issueDate: invoice.issueDate,
+      dueDate: invoice.dueDate,
+      notes: invoice.notes,
+      customerId: invoice.customerId,
+      customerName: invoice.customer.name,
+      customerPhone: invoice.customer.phone,
+      businessId: invoice.businessId,
+      totalMinor,
+      remainderMinor,
+      overdue: invoice.dueDate < today,
+      whatsappUrl: wa,
+      lines: invoice.lines.map((line) => ({
+        id: line.id,
+        description: line.description,
+        categoryId: line.categoryId,
+        categoryName: line.category?.name ?? null,
+        quantity: line.quantity,
+        unitAmount: line.unitAmount,
+        discountAmount: line.discountAmount,
+        totalMinor: lineTotal(line),
+      })),
+      payments: invoice.payments.map((payment) => {
+        const copy = receiptCopy({
+          lines: invoice.lines,
+          taxBps: invoice.taxBps,
+          payments: invoice.payments,
+          paymentId: payment.id,
+          currencyLabel: currency,
+        });
+        const receiptWhatsappUrl = copy
+          ? whatsappReceiptUrl({
               phone: invoice.customer.phone,
               customerName: invoice.customer.name,
               invoiceNumber: invoice.number,
-              totalMinor: total,
+              paidMinor: copy.paidAmount,
+              totalMinor: copy.invoiceTotal,
+              stillToPayMinor: copy.stillToPay,
               currency,
-              lines: invoice.lines.map((line) => ({
-                description: line.description,
-                quantity: line.quantity,
-                lineTotal: lineTotal(line),
-              })),
-            });
-            return (
-              <div key={invoice.id} className="space-y-3 rounded-2xl border border-line bg-card p-4 shadow-card">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium">
-                      {invoice.number} · {invoice.customer.name}
-                    </p>
-                    <p className="text-sm text-muted">
-                      {invoice.status} · {invoice.issueDate} · total{" "}
-                      {formatMoney(total, currency)} · still owed{" "}
-                      {formatMoney(remainder, currency)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button asChild size="sm" variant="secondary">
-                      <a href={wa} target="_blank" rel="noreferrer">
-                        Send invoice
-                      </a>
-                    </Button>
-                    <Button asChild size="sm" variant="secondary">
-                      <Link href={`/work/invoices/${invoice.id}/pdf`} target="_blank">
-                        PDF
-                      </Link>
-                    </Button>
-                    {canEdit ? (
-                      <form action={voidInvoiceAction}>
-                        <input type="hidden" name="invoiceId" value={invoice.id} />
-                        <Button size="sm" type="submit" variant="ghost">
-                          Void
-                        </Button>
-                      </form>
-                    ) : null}
-                  </div>
-                </div>
+              summary: copy.summary,
+            })
+          : null;
+        return {
+          id: payment.id,
+          date: payment.date,
+          amount: payment.amount,
+          isPartial: Boolean(copy?.isPartial),
+          receiptWhatsappUrl,
+        };
+      }),
+    };
+  });
 
-                <ul className="space-y-1 text-sm text-muted">
-                  {invoice.lines.map((line) => (
-                    <li key={line.id}>
-                      {line.description}
-                      {line.category ? ` · ${line.category.name}` : ""} · qty {line.quantity} ·{" "}
-                      {formatMoney(lineTotal(line), currency)}
-                      {line.discountAmount > 0
-                        ? ` (−${formatMoney(line.discountAmount, currency)})`
-                        : ""}
-                    </li>
-                  ))}
-                </ul>
-
-                {invoice.payments.length > 0 ? (
-                  <div className="space-y-2 border-t border-line pt-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                      Payments
-                    </p>
-                    {invoice.payments.map((payment) => {
-                      const copy = receiptCopy({
-                        lines: invoice.lines,
-                        taxBps: invoice.taxBps,
-                        payments: invoice.payments,
-                        paymentId: payment.id,
-                        currencyLabel: currency,
-                      });
-                      const receiptWa = copy
-                        ? whatsappReceiptUrl({
-                            phone: invoice.customer.phone,
-                            customerName: invoice.customer.name,
-                            invoiceNumber: invoice.number,
-                            paidMinor: copy.paidAmount,
-                            totalMinor: copy.invoiceTotal,
-                            stillToPayMinor: copy.stillToPay,
-                            currency,
-                            summary: copy.summary,
-                          })
-                        : null;
-                      return (
-                        <div
-                          key={payment.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface/70 px-3 py-2 text-sm"
-                        >
-                          <span>
-                            {payment.date} · {formatMoney(payment.amount, currency)}
-                            {copy?.isPartial ? " · partial" : " · settled"}
-                          </span>
-                          <div className="flex gap-2">
-                            {receiptWa ? (
-                              <Button asChild size="sm" variant="secondary">
-                                <a href={receiptWa} target="_blank" rel="noreferrer">
-                                  Send receipt
-                                </a>
-                              </Button>
-                            ) : null}
-                            <Button asChild size="sm" variant="secondary">
-                              <Link href={`/work/payments/${payment.id}/receipt`} target="_blank">
-                                Receipt PDF
-                              </Link>
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : null}
-
-                <RecordPaymentForm
-                  invoiceId={invoice.id}
-                  remainderMinor={remainder}
-                  currency={currency}
-                />
-
-                {canEdit ? (
-                  <details className="rounded-xl border border-line p-3">
-                    <summary className="cursor-pointer text-sm font-medium">Edit lines</summary>
-                    <div className="mt-3">
-                      <InvoiceBuilder
-                        mode="edit"
-                        invoiceId={invoice.id}
-                        customers={[{ id: invoice.customerId, name: invoice.customer.name }]}
-                        businesses={businesses}
-                        categories={billableCategories}
-                        currency={currency}
-                        initialCustomerId={invoice.customerId}
-                        initialBusinessId={invoice.businessId ?? ""}
-                        initialIssueDate={invoice.issueDate}
-                        initialDueDate={invoice.dueDate}
-                        initialNotes={invoice.notes}
-                        initialLines={invoice.lines.map((line) => ({
-                          description: line.description,
-                          categoryId: line.categoryId,
-                          quantity: line.quantity,
-                          unitAmount: line.unitAmount,
-                          discountAmount: line.discountAmount,
-                        }))}
-                      />
-                    </div>
-                  </details>
-                ) : null}
-              </div>
-            );
-          })}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function Empty({ hint }: { hint: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-card/60 p-4 text-sm text-muted">
-      {hint}
-    </div>
+    <InvoicesBoard
+      openInvoices={openInvoiceItems}
+      customers={customers.map((c) => ({ id: c.id, name: c.name }))}
+      businesses={businesses.map((b) => ({ id: b.id, name: b.name }))}
+      categories={billableCategories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        defaultPrice: c.defaultPrice,
+      }))}
+      moneyPlaces={moneyPlaces.map((p) => ({
+        id: p.id,
+        name: p.name,
+        balance: p.balance,
+        memberId: p.memberId,
+      }))}
+      defaultPlaceId={defaultPlaceId}
+      currency={currency}
+      initialCustomerId={params.invoiceCustomer}
+      initialLines={builderInitialLines}
+      autoOpenCreate={Boolean(params.invoiceCustomer || params.serviceId)}
+    />
   );
 }

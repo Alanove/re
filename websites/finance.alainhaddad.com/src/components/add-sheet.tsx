@@ -23,12 +23,14 @@ import { transferMoneyAction } from "@/app/actions/places";
 import { recordInvoicePaymentAction } from "@/app/actions/work";
 import { CategoryCombobox } from "@/components/category-combobox";
 import { CustomerCombobox } from "@/components/customer-combobox";
+import { NameCombobox } from "@/components/name-combobox";
 import { MoneyPlaceSelect } from "@/components/money-place-select";
 import { ReceiptCapture } from "@/components/receipt-capture";
 import { netReceived } from "@/lib/debt";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/lib/money";
 import type { Role } from "@/lib/roles";
 import { canAddIncome, canManageDebts } from "@/lib/roles";
+import { cn } from "@/lib/utils";
 
 type OpenInvoice = {
   id: string;
@@ -37,7 +39,7 @@ type OpenInvoice = {
   remainder: number;
 };
 
-type Kind = "income" | "expense" | "borrowed" | "repay" | "transfer";
+type Kind = "expense" | "income" | "transfer" | "borrowed" | "repay";
 type IncomeKind = "SALARY" | "FREELANCE" | "OTHER";
 
 const CATEGORY_MEMORY_KEY = "ff-category-by-desc";
@@ -100,6 +102,11 @@ export function AddSheet({
   defaultPlaceId?: string;
   trigger?: "fab" | "sidebar";
 }) {
+  const initialFromPlace =
+    (defaultPlaceId && moneyPlaces.some((p) => p.id === defaultPlaceId)
+      ? defaultPlaceId
+      : moneyPlaces[0]?.id) ?? "";
+
   const [open, setOpen] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
   const [kind, setKind] = useState<Kind>("expense");
@@ -116,13 +123,18 @@ export function AddSheet({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [showMore, setShowMore] = useState(false);
+  const [showBorrowTerms, setShowBorrowTerms] = useState(false);
   const [borrowAmount, setBorrowAmount] = useState("");
   const [borrowFee, setBorrowFee] = useState("");
   const [repayDebtId, setRepayDebtId] = useState(debts[0]?.id ?? "");
   const [repayAmount, setRepayAmount] = useState(
-    debts[0] ? String(debts[0].remaining / 100) : ""
+    debts[0] ? fromMinorUnits(debts[0].remaining).toFixed(2) : ""
   );
   const [description, setDescription] = useState("");
+  const [transferFromId, setTransferFromId] = useState(initialFromPlace);
+  const [transferToId, setTransferToId] = useState(
+    moneyPlaces.find((p) => p.id !== initialFromPlace)?.id ?? ""
+  );
 
   const selectedCategory = useMemo(
     () => categories.find((category) => category.id === categoryId),
@@ -133,8 +145,8 @@ export function AddSheet({
     { id: "expense", label: "Expense", show: true },
     { id: "income", label: "Income", show: canAddIncome(role) },
     { id: "transfer", label: "Transfer", show: moneyPlaces.length > 1 },
-    { id: "borrowed", label: "Borrowed", show: canManageDebts(role) },
-    { id: "repay", label: "Paid back", show: canManageDebts(role) },
+    { id: "borrowed", label: "Borrow", show: canManageDebts(role) },
+    { id: "repay", label: "Pay back", show: canManageDebts(role) && debts.length > 0 },
   ];
 
   const visibleChoices = choices.filter((choice) => choice.show);
@@ -143,6 +155,10 @@ export function AddSheet({
     setKind(next);
     setError(null);
     setShowMore(false);
+    if (next === "repay" && debts.length > 0 && !repayDebtId) {
+      setRepayDebtId(debts[0]!.id);
+      setRepayAmount(fromMinorUnits(debts[0]!.remaining).toFixed(2));
+    }
   }
 
   const borrowPreview = useMemo(() => {
@@ -173,11 +189,14 @@ export function AddSheet({
     setReceiptInvoiceNumber("");
     setError(null);
     setShowMore(false);
+    setShowBorrowTerms(false);
     setBorrowAmount("");
     setBorrowFee("");
     setRepayDebtId(debts[0]?.id ?? "");
-    setRepayAmount(debts[0] ? String(debts[0].remaining / 100) : "");
+    setRepayAmount(debts[0] ? fromMinorUnits(debts[0].remaining).toFixed(2) : "");
     setDescription("");
+    setTransferFromId(initialFromPlace);
+    setTransferToId(moneyPlaces.find((p) => p.id !== initialFromPlace)?.id ?? "");
     setSheetKey((value) => value + 1);
   }
 
@@ -189,7 +208,11 @@ export function AddSheet({
         : [],
     [openInvoices, customerId, incomeKind]
   );
-  const selectedInvoice = customerOpenInvoices.find((invoice) => invoice.id === invoiceId);
+  const selectedInvoice = openInvoices.find((invoice) => invoice.id === invoiceId);
+  const transferToChoices = useMemo(
+    () => moneyPlaces.filter((place) => place.id !== transferFromId),
+    [moneyPlaces, transferFromId]
+  );
 
   function selectCustomer(next: { id: string; name: string }) {
     setCustomerId(next.id);
@@ -202,6 +225,7 @@ export function AddSheet({
       setInvoiceId("");
       return;
     }
+    setIncomeKind("FREELANCE");
     const owner = customers.find((row) => row.id === invoice.customerId);
     if (owner) {
       setCustomerId(owner.id);
@@ -223,11 +247,19 @@ export function AddSheet({
         const place = moneyPlaces.find((row) => row.id === placeId);
         const available = place?.balance ?? cashAvailable;
         if (ownAmount > available) {
-          setError("Not enough in that place. Use another place, card, or borrow.");
+          setError("Not enough in that account. Use another account, card, or borrow.");
           return;
         }
       } catch {
         // server will validate
+      }
+    }
+    if (kind === "transfer") {
+      formData.set("fromPlaceId", transferFromId);
+      formData.set("toPlaceId", transferToId);
+      if (!transferFromId || !transferToId || transferFromId === transferToId) {
+        setError("Pick two different accounts.");
+        return;
       }
     }
     const matchedInvoice =
@@ -289,6 +321,17 @@ export function AddSheet({
     }
   }
 
+  const dialogTitle =
+    kind === "expense"
+      ? "Add expense"
+      : kind === "income"
+        ? "Add income"
+        : kind === "transfer"
+          ? "Transfer money"
+          : kind === "borrowed"
+            ? "Borrow from someone"
+            : "Pay back someone";
+
   return (
     <Dialog
       open={open}
@@ -304,7 +347,11 @@ export function AddSheet({
             Add
           </Button>
         ) : (
-          <Button size="icon" className="-mt-6 h-14 w-14 rounded-full shadow-lg" aria-label="Add">
+          <Button
+            size="icon"
+            className="-mt-6 h-14 w-14 rounded-full shadow-lg"
+            aria-label="Add"
+          >
             <Plus className="h-6 w-6" />
           </Button>
         )}
@@ -345,463 +392,517 @@ export function AddSheet({
           </>
         ) : (
           <>
-        <DialogHeader>
-          <DialogTitle>
-            {kind === "expense"
-              ? "Add expense"
-              : kind === "income"
-                ? "Add income"
-                : kind === "borrowed"
-                  ? "I borrowed"
-                  : "I paid something back"}
-          </DialogTitle>
-          <DialogDescription>
-            Description is one line. Extra fields sit under More.
-          </DialogDescription>
-        </DialogHeader>
+            <DialogHeader>
+              <DialogTitle>{dialogTitle}</DialogTitle>
+              <DialogDescription>
+                Pick what you&apos;re recording below. Extra fields sit under More.
+              </DialogDescription>
+            </DialogHeader>
 
-        <form action={onSubmit} className="space-y-3">
-          <div className="space-y-1">
-            <Label htmlFor="amount">{kind === "borrowed" ? "Amount owed" : "Amount"}</Label>
-            {kind === "borrowed" ? (
-              <Input
-                id="amount"
-                name="amount"
-                inputMode="decimal"
-                placeholder="0.00"
-                required
-                autoFocus
-                value={borrowAmount}
-                onChange={(event) => setBorrowAmount(event.target.value)}
-              />
-            ) : kind === "repay" ? (
-              <Input
-                id="amount"
-                name="amount"
-                inputMode="decimal"
-                placeholder="0.00"
-                required
-                autoFocus
-                value={repayAmount}
-                onChange={(event) => setRepayAmount(event.target.value)}
-              />
-            ) : (
-              <Input
-                key={kind}
-                id="amount"
-                name="amount"
-                inputMode="decimal"
-                placeholder="0.00"
-                required
-                autoFocus
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-            )}
-            {selectedInvoice ? (
-              <p className="text-xs text-muted">
-                Still owed on {selectedInvoice.number}:{" "}
-                {formatMoney(selectedInvoice.remainder, currency)}. Enter any part or the full
-                amount.
-              </p>
-            ) : null}
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="description">Description</Label>
-            <Input
-              key={`desc-${kind}`}
-              id="description"
-              name="description"
-              placeholder="One line"
-              value={description}
-              onChange={(event) => onDescriptionChange(event.target.value)}
-            />
-          </div>
-
-          {(kind === "income" ||
-            kind === "borrowed" ||
-            kind === "repay" ||
-            (kind === "expense" && funding === "OWN")) &&
-            moneyPlaces.length > 0 && (
-              <MoneyPlaceSelect
-                key={`place-${sheetKey}-${kind}`}
-                places={moneyPlaces}
-                defaultPlaceId={defaultPlaceId}
-                currency={currency}
-                label={kind === "income" || kind === "borrowed" ? "Into" : "From"}
-              />
-            )}
-
-          {kind === "transfer" && moneyPlaces.length > 1 && (
-            <>
-              <MoneyPlaceSelect
-                key={`from-${sheetKey}`}
-                name="fromPlaceId"
-                places={moneyPlaces}
-                defaultPlaceId={defaultPlaceId}
-                currency={currency}
-                label="From"
-              />
-              <MoneyPlaceSelect
-                key={`to-${sheetKey}`}
-                name="toPlaceId"
-                places={moneyPlaces.filter((place) => place.id !== defaultPlaceId)}
-                defaultPlaceId={
-                  moneyPlaces.find((place) => place.id !== defaultPlaceId)?.id
-                }
-                currency={currency}
-                label="To"
-              />
-            </>
-          )}
-
-          {kind === "income" && (
-            <>
-              <div className="space-y-1">
-                <Label htmlFor="kind">Kind</Label>
-                <select
-                  id="kind"
-                  name="kind"
-                  className="h-11 w-full rounded-xl border border-line bg-card px-3"
-                  value={incomeKind}
-                  onChange={(event) => {
-                    setIncomeKind(event.target.value as IncomeKind);
-                    setInvoiceId("");
-                  }}
-                >
-                  <option value="SALARY">Salary</option>
-                  <option value="FREELANCE">Freelance</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
-              {incomeKind === "FREELANCE" && (
-                <div className="space-y-2">
-                  {recentCustomers.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {recentCustomers.map((customer) => (
-                        <Button
-                          key={customer.id}
-                          type="button"
-                          size="sm"
-                          variant={customerId === customer.id ? "default" : "secondary"}
-                          onClick={() =>
-                            selectCustomer({ id: customer.id, name: customer.name })
-                          }
-                        >
-                          {customer.name}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                  <CustomerCombobox
-                    customers={customers}
-                    valueId={customerId}
-                    valueName={customerName}
-                    onChange={selectCustomer}
-                  />
-                  {customerOpenInvoices.length > 0 ? (
-                    <div className="space-y-2 rounded-2xl border border-line bg-surface/60 p-3">
-                      <p className="text-sm font-medium">Apply to open invoice</p>
-                      <p className="text-xs text-muted">
-                        Optional. Pick an invoice to record a full or partial payment.
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={invoiceId ? "secondary" : "default"}
-                          onClick={() => selectInvoice(null)}
-                        >
-                          None
-                        </Button>
-                        {customerOpenInvoices.map((invoice) => (
-                          <Button
-                            key={invoice.id}
-                            type="button"
-                            size="sm"
-                            variant={invoiceId === invoice.id ? "default" : "secondary"}
-                            onClick={() => selectInvoice(invoice)}
-                          >
-                            {invoice.number} · {formatMoney(invoice.remainder, currency)}
-                          </Button>
-                        ))}
-                      </div>
-                      {invoiceId ? (
-                        <input type="hidden" name="invoiceId" value={invoiceId} />
-                      ) : null}
-                    </div>
-                  ) : customerId ? (
-                    <p className="text-xs text-muted">
-                      No open invoices for this customer. Saves as regular freelance income.
-                    </p>
-                  ) : (
-                    <p className="text-xs text-muted">
-                      Name is enough to save. Contact details can wait.
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          {kind === "expense" && (
-            <>
-              <input type="hidden" name="funding" value={funding} />
-              <CategoryCombobox
-                key={`category-${sheetKey}`}
-                categories={categories}
-                valueId={categoryId}
-                onChange={(next) => setCategoryId(next.id)}
-              />
-              <ReceiptCapture key={`receipt-${sheetKey}`} />
-              <div className="flex flex-wrap gap-2">
-                {(["OWN", "CARD", "BORROWED"] as const)
-                  .filter((value) => canManageDebts(role) || value === "OWN")
-                  .map((value) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      size="sm"
-                      variant={funding === value ? "default" : "secondary"}
-                      onClick={() => setFunding(value)}
-                    >
-                      {value === "OWN" ? "Own money" : value === "CARD" ? "Card" : "Borrowed"}
-                    </Button>
-                  ))}
-              </div>
-              {funding === "CARD" && (
-                <div className="space-y-1">
-                  <Label htmlFor="creditCardId">Card</Label>
-                  <select
-                    id="creditCardId"
-                    name="creditCardId"
-                    className="h-11 w-full rounded-xl border border-line bg-card px-3"
-                    required
-                    defaultValue={cards[0]?.id}
-                  >
-                    {cards.map((card) => (
-                      <option key={card.id} value={card.id}>
-                        {card.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {funding === "BORROWED" && (
-                <div className="space-y-1">
-                  <Label htmlFor="debtPerson">Borrowed from</Label>
-                  <Input
-                    id="debtPerson"
-                    name="debtPerson"
-                    list="debt-people"
-                    required
-                    placeholder="Existing or new"
-                  />
-                </div>
-              )}
-              {selectedCategory?.requiresBusiness && (
-                <div className="space-y-1">
-                  <Label htmlFor="businessId">Business</Label>
-                  <select
-                    id="businessId"
-                    name="businessId"
-                    className="h-11 w-full rounded-xl border border-line bg-card px-3"
-                    required
-                    defaultValue={businesses[0]?.id}
-                  >
-                    {businesses.map((business) => (
-                      <option key={business.id} value={business.id}>
-                        {business.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </>
-          )}
-
-          {kind === "borrowed" && (
-            <>
-              <div className="space-y-1">
-                <Label htmlFor="person">From</Label>
-                <Input
-                  id="person"
-                  name="person"
-                  list="debt-people"
-                  required
-                  placeholder="Existing or new"
-                />
-                <datalist id="debt-people">
-                  {people.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="feeFixed">One-time fee (taken from advance)</Label>
-                <Input
-                  id="feeFixed"
-                  name="feeFixed"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={borrowFee}
-                  onChange={(event) => setBorrowFee(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="monthlyInterestPercent">Monthly interest %</Label>
-                <Input
-                  id="monthlyInterestPercent"
-                  name="monthlyInterestPercent"
-                  inputMode="decimal"
-                  placeholder="0"
-                  defaultValue="0"
-                />
-              </div>
-              {borrowPreview && (
-                <p className="rounded-2xl border border-line bg-card p-3 text-sm text-muted">
-                  You receive{" "}
-                  <span className="font-medium text-ink">
-                    {formatMoney(borrowPreview.receive, currency)}
-                  </span>
-                  {" · "}
-                  You owe{" "}
-                  <span className="font-medium text-ink">
-                    {formatMoney(borrowPreview.owe, currency)}
-                  </span>
-                </p>
-              )}
-            </>
-          )}
-
-          {kind === "repay" && (
-            <div className="space-y-1">
-              <Label htmlFor="debtId">To whom</Label>
-              <select
-                id="debtId"
-                name="debtId"
-                className="h-11 w-full rounded-xl border border-line bg-card px-3"
-                required
-                value={repayDebtId}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  setRepayDebtId(id);
-                  const debt = debts.find((row) => row.id === id);
-                  if (debt) {
-                    setRepayAmount(String(debt.remaining / 100));
-                  }
-                }}
+            {visibleChoices.length > 1 && (
+              <div
+                role="tablist"
+                aria-label="Record type"
+                className="mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-card p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                {debts.map((debt) => (
-                  <option key={debt.id} value={debt.id}>
-                    {debt.person} · {(debt.remaining / 100).toLocaleString("en-US")} left
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="text-sm font-medium text-muted underline"
-            onClick={() => setShowMore((value) => !value)}
-          >
-            {showMore ? "Hide more" : "More"}
-          </button>
-
-          {showMore && (
-            <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
-              <div className="space-y-1">
-                <Label htmlFor="date">Date</Label>
-                <Input id="date" name="date" type="date" />
-              </div>
-              {kind === "income" && incomeKind === "FREELANCE" && (
-                <>
-                  <div className="space-y-1">
-                    <Label htmlFor="customerPhone">Customer phone</Label>
-                    <Input
-                      id="customerPhone"
-                      name="customerPhone"
-                      placeholder="Optional"
-                      autoComplete="tel"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="customerEmail">Customer email</Label>
-                    <Input
-                      id="customerEmail"
-                      name="customerEmail"
-                      type="email"
-                      placeholder="Optional — edit later on Work"
-                      autoComplete="email"
-                    />
-                  </div>
-                </>
-              )}
-              {canAddIncome(role) && !onlyAdult && kind !== "repay" && kind !== "borrowed" && (
-                <div className="space-y-1">
-                  <Label htmlFor="memberId">Member</Label>
-                  <select
-                    id="memberId"
-                    name="memberId"
-                    className="h-11 w-full rounded-xl border border-line bg-card px-3"
-                    defaultValue={members[0]?.id}
-                  >
-                    {members.map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {row.displayName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {kind === "expense" && !selectedCategory?.requiresBusiness && businesses.length > 0 && (
-                <div className="space-y-1">
-                  <Label htmlFor="businessIdMore">Business</Label>
-                  <select
-                    id="businessIdMore"
-                    name="businessId"
-                    className="h-11 w-full rounded-xl border border-line bg-card px-3"
-                    defaultValue=""
-                  >
-                    <option value="">None</option>
-                    {businesses.map((business) => (
-                      <option key={business.id} value={business.id}>
-                        {business.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-          )}
-
-          {error && <p className="text-sm text-short-text">{error}</p>}
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
-          </Button>
-
-          {visibleChoices.length > 1 && (
-            <div className="border-t border-line pt-3">
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">
-                Or record
-              </p>
-              <div className="flex flex-wrap gap-2">
                 {visibleChoices.map((choice) => (
-                  <Button
+                  <button
                     key={choice.id}
                     type="button"
-                    size="sm"
-                    variant={kind === choice.id ? "default" : "secondary"}
+                    role="tab"
+                    aria-selected={kind === choice.id}
                     onClick={() => switchKind(choice.id)}
+                    className={cn(
+                      "flex-1 shrink-0 rounded-xl px-2.5 py-2 text-xs font-medium whitespace-nowrap transition",
+                      kind === choice.id
+                        ? "bg-ink text-on-ink shadow-sm"
+                        : "text-muted hover:text-ink"
+                    )}
                   >
                     {choice.label}
-                  </Button>
+                  </button>
                 ))}
               </div>
-            </div>
-          )}
-        </form>
+            )}
+
+            <form action={onSubmit} className="space-y-3">
+              {kind === "income" && openInvoices.length > 0 && !invoiceId && (
+                <div className="space-y-1.5 rounded-2xl border border-line bg-card p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Quick settle open invoice
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {openInvoices.slice(0, 6).map((inv) => {
+                      const owner = customers.find((c) => c.id === inv.customerId);
+                      return (
+                        <button
+                          key={inv.id}
+                          type="button"
+                          onClick={() => selectInvoice(inv)}
+                          className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-ink/50"
+                        >
+                          {owner?.name ? `${owner.name} · ` : ""}
+                          {inv.number} ({formatMoney(inv.remainder, currency)})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <Label htmlFor="amount">{kind === "borrowed" ? "Amount borrowed" : "Amount"}</Label>
+                {kind === "borrowed" ? (
+                  <Input
+                    id="amount"
+                    name="amount"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    required
+                    autoFocus
+                    value={borrowAmount}
+                    onChange={(event) => setBorrowAmount(event.target.value)}
+                  />
+                ) : kind === "repay" ? (
+                  <Input
+                    id="amount"
+                    name="amount"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    required
+                    autoFocus
+                    value={repayAmount}
+                    onChange={(event) => setRepayAmount(event.target.value)}
+                  />
+                ) : (
+                  <Input
+                    key={kind}
+                    id="amount"
+                    name="amount"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    required
+                    autoFocus
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                  />
+                )}
+                {selectedInvoice ? (
+                  <p className="text-xs text-muted">
+                    Settling {selectedInvoice.number} · still owed{" "}
+                    {formatMoney(selectedInvoice.remainder, currency)}.{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => selectInvoice(null)}
+                    >
+                      Clear
+                    </button>
+                  </p>
+                ) : null}
+              </div>
+
+              {kind !== "transfer" ? (
+                <div className="space-y-1">
+                  <Label htmlFor="description">Description</Label>
+                  <Input
+                    key={`desc-${kind}`}
+                    id="description"
+                    name="description"
+                    placeholder="One line (optional)"
+                    value={description}
+                    onChange={(event) => onDescriptionChange(event.target.value)}
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <Label htmlFor="note">Note (optional)</Label>
+                  <Input id="note" name="note" placeholder="e.g. ATM withdrawal" />
+                </div>
+              )}
+
+              {(kind === "income" ||
+                kind === "borrowed" ||
+                kind === "repay" ||
+                (kind === "expense" && funding === "OWN")) &&
+                moneyPlaces.length > 0 && (
+                  <MoneyPlaceSelect
+                    key={`place-${sheetKey}-${kind}`}
+                    places={moneyPlaces}
+                    defaultPlaceId={defaultPlaceId}
+                    currency={currency}
+                    label={kind === "income" || kind === "borrowed" ? "Into account" : "From account"}
+                  />
+                )}
+
+              {kind === "transfer" && moneyPlaces.length > 1 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <span className="text-sm font-medium text-ink">From</span>
+                    <select
+                      name="fromPlaceId"
+                      value={transferFromId}
+                      onChange={(event) => {
+                        const nextFrom = event.target.value;
+                        setTransferFromId(nextFrom);
+                        if (transferToId === nextFrom) {
+                          const nextTo = moneyPlaces.find((p) => p.id !== nextFrom)?.id ?? "";
+                          setTransferToId(nextTo);
+                        }
+                      }}
+                      className="h-11 w-full rounded-xl border border-line bg-card px-3 text-ink"
+                      required
+                    >
+                      {moneyPlaces.map((place) => (
+                        <option key={place.id} value={place.id}>
+                          {place.name} · {formatMoney(place.balance, currency)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-sm font-medium text-ink">To</span>
+                    <select
+                      name="toPlaceId"
+                      value={transferToId}
+                      onChange={(event) => setTransferToId(event.target.value)}
+                      className="h-11 w-full rounded-xl border border-line bg-card px-3 text-ink"
+                      required
+                    >
+                      {transferToChoices.map((place) => (
+                        <option key={place.id} value={place.id}>
+                          {place.name} · {formatMoney(place.balance, currency)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+
+              {kind === "income" && (
+                <>
+                  <div className="space-y-1">
+                    <Label htmlFor="kind">Kind</Label>
+                    <select
+                      id="kind"
+                      name="kind"
+                      className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                      value={incomeKind}
+                      onChange={(event) => {
+                        setIncomeKind(event.target.value as IncomeKind);
+                        setInvoiceId("");
+                      }}
+                    >
+                      <option value="SALARY">Salary</option>
+                      <option value="FREELANCE">Freelance</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </div>
+                  {incomeKind === "FREELANCE" && (
+                    <div className="space-y-2">
+                      {recentCustomers.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {recentCustomers.map((customer) => (
+                            <Button
+                              key={customer.id}
+                              type="button"
+                              size="sm"
+                              variant={customerId === customer.id ? "default" : "secondary"}
+                              onClick={() =>
+                                selectCustomer({ id: customer.id, name: customer.name })
+                              }
+                            >
+                              {customer.name}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                      <CustomerCombobox
+                        customers={customers}
+                        valueId={customerId}
+                        valueName={customerName}
+                        onChange={selectCustomer}
+                      />
+                      {customerOpenInvoices.length > 0 ? (
+                        <div className="space-y-2 rounded-2xl border border-line bg-card p-3">
+                          <p className="text-sm font-medium">Apply to open invoice</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={invoiceId ? "secondary" : "default"}
+                              onClick={() => selectInvoice(null)}
+                            >
+                              None
+                            </Button>
+                            {customerOpenInvoices.map((invoice) => (
+                              <Button
+                                key={invoice.id}
+                                type="button"
+                                size="sm"
+                                variant={invoiceId === invoice.id ? "default" : "secondary"}
+                                onClick={() => selectInvoice(invoice)}
+                              >
+                                {invoice.number} · {formatMoney(invoice.remainder, currency)}
+                              </Button>
+                            ))}
+                          </div>
+                          {invoiceId ? (
+                            <input type="hidden" name="invoiceId" value={invoiceId} />
+                          ) : null}
+                        </div>
+                      ) : customerId ? (
+                        <p className="text-xs text-muted">
+                          No open invoices for this customer. Saves as regular freelance income.
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {kind === "expense" && (
+                <>
+                  <input type="hidden" name="funding" value={funding} />
+                  <CategoryCombobox
+                    key={`category-${sheetKey}`}
+                    categories={categories}
+                    valueId={categoryId}
+                    onChange={(next) => setCategoryId(next.id)}
+                  />
+                  <ReceiptCapture key={`receipt-${sheetKey}`} />
+                  <div className="flex flex-wrap gap-2">
+                    {(["OWN", "CARD", "BORROWED"] as const)
+                      .filter((value) => canManageDebts(role) || value === "OWN")
+                      .map((value) => (
+                        <Button
+                          key={value}
+                          type="button"
+                          size="sm"
+                          variant={funding === value ? "default" : "secondary"}
+                          onClick={() => setFunding(value)}
+                        >
+                          {value === "OWN"
+                            ? "Own money"
+                            : value === "CARD"
+                              ? "Card"
+                              : "Borrowed"}
+                        </Button>
+                      ))}
+                  </div>
+                  {funding === "CARD" && (
+                    <div className="space-y-1">
+                      <Label htmlFor="creditCardId">Card</Label>
+                      <select
+                        id="creditCardId"
+                        name="creditCardId"
+                        className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                        required
+                        defaultValue={cards[0]?.id}
+                      >
+                        {cards.map((card) => (
+                          <option key={card.id} value={card.id}>
+                            {card.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {funding === "BORROWED" && (
+                    <NameCombobox
+                      id="debtPerson"
+                      name="debtPerson"
+                      label="Borrowed from"
+                      names={people}
+                    />
+                  )}
+                  {selectedCategory?.requiresBusiness && (
+                    <div className="space-y-1">
+                      <Label htmlFor="businessId">Business</Label>
+                      <select
+                        id="businessId"
+                        name="businessId"
+                        className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                        required
+                        defaultValue={businesses[0]?.id}
+                      >
+                        {businesses.map((business) => (
+                          <option key={business.id} value={business.id}>
+                            {business.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {kind === "borrowed" && (
+                <>
+                  <NameCombobox id="person" name="person" label="From whom" names={people} />
+                  <div>
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-muted underline hover:text-ink"
+                      onClick={() => setShowBorrowTerms((prev) => !prev)}
+                    >
+                      {showBorrowTerms ? "Hide fee & interest" : "+ Add fee or monthly interest"}
+                    </button>
+                  </div>
+                  {showBorrowTerms && (
+                    <div className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-card p-3">
+                      <div className="space-y-1">
+                        <Label htmlFor="feeFixed">One-time fee</Label>
+                        <Input
+                          id="feeFixed"
+                          name="feeFixed"
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={borrowFee}
+                          onChange={(event) => setBorrowFee(event.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="monthlyInterestPercent">Monthly interest %</Label>
+                        <Input
+                          id="monthlyInterestPercent"
+                          name="monthlyInterestPercent"
+                          inputMode="decimal"
+                          placeholder="0"
+                          defaultValue="0"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {borrowPreview && borrowFee && Number(borrowFee) > 0 && (
+                    <p className="rounded-2xl border border-line bg-card p-3 text-sm text-muted">
+                      You receive{" "}
+                      <span className="font-medium text-ink">
+                        {formatMoney(borrowPreview.receive, currency)}
+                      </span>
+                      {" · "}
+                      You owe{" "}
+                      <span className="font-medium text-ink">
+                        {formatMoney(borrowPreview.owe, currency)}
+                      </span>
+                    </p>
+                  )}
+                </>
+              )}
+
+              {kind === "repay" && (
+                <div className="space-y-1">
+                  <Label htmlFor="debtId">To whom</Label>
+                  <select
+                    id="debtId"
+                    name="debtId"
+                    className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                    required
+                    value={repayDebtId}
+                    onChange={(event) => {
+                      const id = event.target.value;
+                      setRepayDebtId(id);
+                      const debt = debts.find((row) => row.id === id);
+                      if (debt) {
+                        setRepayAmount(fromMinorUnits(debt.remaining).toFixed(2));
+                      }
+                    }}
+                  >
+                    {debts.map((debt) => (
+                      <option key={debt.id} value={debt.id}>
+                        {debt.person} · {formatMoney(debt.remaining, currency)} left
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="text-sm font-medium text-muted underline"
+                onClick={() => setShowMore((value) => !value)}
+              >
+                {showMore ? "Hide more" : "More options"}
+              </button>
+
+              {showMore && (
+                <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="date">Date</Label>
+                    <Input id="date" name="date" type="date" />
+                  </div>
+                  {kind === "income" && incomeKind === "FREELANCE" && (
+                    <>
+                      <div className="space-y-1">
+                        <Label htmlFor="customerPhone">Customer phone</Label>
+                        <Input
+                          id="customerPhone"
+                          name="customerPhone"
+                          placeholder="Optional"
+                          autoComplete="tel"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="customerEmail">Customer email</Label>
+                        <Input
+                          id="customerEmail"
+                          name="customerEmail"
+                          type="email"
+                          placeholder="Optional — edit later on Work"
+                          autoComplete="email"
+                        />
+                      </div>
+                    </>
+                  )}
+                  {canAddIncome(role) &&
+                    !onlyAdult &&
+                    kind !== "repay" &&
+                    kind !== "borrowed" &&
+                    kind !== "transfer" && (
+                      <div className="space-y-1">
+                        <Label htmlFor="memberId">Member</Label>
+                        <select
+                          id="memberId"
+                          name="memberId"
+                          className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                          defaultValue={members[0]?.id}
+                        >
+                          {members.map((row) => (
+                            <option key={row.id} value={row.id}>
+                              {row.displayName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  {kind === "expense" &&
+                    !selectedCategory?.requiresBusiness &&
+                    businesses.length > 0 && (
+                      <div className="space-y-1">
+                        <Label htmlFor="businessIdMore">Business</Label>
+                        <select
+                          id="businessIdMore"
+                          name="businessId"
+                          className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                          defaultValue=""
+                        >
+                          <option value="">None</option>
+                          {businesses.map((business) => (
+                            <option key={business.id} value={business.id}>
+                              {business.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                </div>
+              )}
+
+              {error && <p className="text-sm text-short-text">{error}</p>}
+              <Button type="submit" className="w-full" disabled={pending}>
+                {pending ? "Saving…" : "Save"}
+              </Button>
+            </form>
           </>
         )}
       </DialogContent>

@@ -1,18 +1,15 @@
 import Link from "next/link";
-import { signOutAction } from "@/app/actions/auth";
+import { ArrowRight } from "lucide-react";
 import {
-  payCardCycleAction,
-  markBillPaidAction,
-  markLoanPaidAction,
-} from "@/app/actions/plan";
-import { PersonDebtCard } from "@/components/person-debt-card";
+  HomeQuickPayButton,
+  HomeSettleInvoiceButton,
+} from "@/components/home-settle-button";
 import { MarkPayslipSheet } from "@/components/mark-payslip-sheet";
-import { MoveMoneyForm } from "@/components/move-money-form";
-import { MoneyPlaceSelect } from "@/components/money-place-select";
 import { OwedBreakdown } from "@/components/owed-breakdown";
-import { Button } from "@/components/ui/button";
+import { PersonDebtCard } from "@/components/person-debt-card";
+import { prisma } from "@/lib/db";
+import { invoiceRemainder, invoiceTotal } from "@/lib/invoice";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
-import { metalValueBooks, potBalance } from "@/lib/savings";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
 import {
   childSpendingThisMonth,
@@ -30,7 +27,6 @@ import {
 import { isAdultRole } from "@/lib/roles";
 import { requireMember } from "@/lib/session";
 import { cn, currentMonth, formatMonthName, todayIsoDate } from "@/lib/utils";
-import { prisma } from "@/lib/db";
 
 export default async function HomePage({
   searchParams,
@@ -39,7 +35,6 @@ export default async function HomePage({
 }) {
   const { member } = await requireMember();
   const params = searchParams ? await searchParams : {};
-  // Home shows Cash, Still owe, settle list, and coming up.
   const currency = member.household.booksCurrency || member.household.currency;
   const month = currentMonth();
   const today = todayIsoDate();
@@ -49,20 +44,15 @@ export default async function HomePage({
     const spent = await childSpendingThisMonth(member.householdId, member.id, month);
     return (
       <div className="space-y-6">
-        <header className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm text-muted">Your spending this month</p>
-            <p className="tabular mt-2 text-5xl font-semibold tracking-tight text-ink">
-              {formatMoney(spent, currency)}
-            </p>
-          </div>
-          <form action={signOutAction}>
-            <Button variant="ghost" size="sm" type="submit">
-              Sign out
-            </Button>
-          </form>
+        <header>
+          <p className="text-sm text-muted">Your spending this month</p>
+          <p className="tabular mt-2 text-5xl font-semibold tracking-tight text-ink">
+            {formatMoney(spent, currency)}
+          </p>
         </header>
-        <p className="text-sm text-muted">Use Add to record an expense. Activity shows your list.</p>
+        <p className="text-sm text-muted">
+          Use Add to record an expense. Activity shows your list.
+        </p>
       </div>
     );
   }
@@ -95,9 +85,9 @@ export default async function HomePage({
     spendSafe,
     position,
     moneyPlaces,
-    savingsPots,
     recentTransfers,
     recentSavingsMoves,
+    openInvoiceRows,
   ] = await Promise.all([
     prisma.forecast.findMany({
       where: { householdId: member.householdId, archivedAt: null, month: { gte: month } },
@@ -115,13 +105,13 @@ export default async function HomePage({
     }),
     prisma.income.findMany({
       where: { householdId: member.householdId },
-      include: { customer: true },
+      include: { customer: true, moneyPlace: true },
       orderBy: { createdAt: "desc" },
       take: 5,
     }),
     prisma.expense.findMany({
       where: { householdId: member.householdId },
-      include: { category: true },
+      include: { category: true, moneyPlace: true },
       orderBy: { createdAt: "desc" },
       take: 5,
     }),
@@ -138,22 +128,30 @@ export default async function HomePage({
     safeToSpend(member.householdId, month),
     householdPosition(member.householdId, month),
     listMoneyPlaceBalances(member.householdId),
-    prisma.savingsAccount.findMany({
-      where: { householdId: member.householdId },
-      orderBy: { name: "asc" },
-      include: { txns: { select: { amount: true } } },
-    }),
     prisma.moneyTransfer.findMany({
       where: { householdId: member.householdId },
       include: { fromPlace: true, toPlace: true },
       orderBy: { createdAt: "desc" },
-      take: 4,
+      take: 3,
     }),
     prisma.savingsMove.findMany({
       where: { householdId: member.householdId },
       include: { place: true, savingsAccount: true },
       orderBy: { createdAt: "desc" },
-      take: 4,
+      take: 3,
+    }),
+    prisma.invoice.findMany({
+      where: {
+        householdId: member.householdId,
+        status: { in: ["UNPAID", "PARTIAL"] },
+      },
+      include: {
+        customer: true,
+        lines: true,
+        payments: true,
+      },
+      orderBy: [{ dueDate: "asc" }, { issueDate: "desc" }],
+      take: 6,
     }),
   ]);
 
@@ -161,6 +159,25 @@ export default async function HomePage({
   const unpaidLoans = unpaidLoanLists.flat();
   const defaultPlaceId =
     moneyPlaces.find((place) => place.memberId === member.id)?.id ?? moneyPlaces[0]?.id;
+  const placeOptions = moneyPlaces.map((p) => ({
+    id: p.id,
+    name: p.name,
+    balance: p.balance,
+    memberId: p.memberId,
+  }));
+
+  const openInvoices = openInvoiceRows
+    .map((invoice) => ({
+      id: invoice.id,
+      number: invoice.number,
+      dueDate: invoice.dueDate,
+      overdue: invoice.dueDate < today,
+      customerName: invoice.customer.name,
+      customerPhone: invoice.customer.phone,
+      totalMinor: invoiceTotal(invoice.lines, invoice.taxBps),
+      remainderMinor: invoiceRemainder(invoice.lines, invoice.taxBps, invoice.payments),
+    }))
+    .filter((invoice) => invoice.remainderMinor > 0);
 
   const recentActivity = [
     ...recentIncomes.map((row) => {
@@ -175,9 +192,9 @@ export default async function HomePage({
         createdAt: row.createdAt,
         date: row.date,
         label,
+        account: row.moneyPlace?.name ?? null,
         amount: row.amount,
         positive: true,
-        cashAfter: row.householdCashAfter,
       };
     }),
     ...recentExpenses.map((row) => ({
@@ -185,56 +202,36 @@ export default async function HomePage({
       createdAt: row.createdAt,
       date: row.date,
       label: row.description || row.category.name,
+      account: row.moneyPlace?.name ?? null,
       amount: row.amount,
       positive: false,
-      cashAfter: row.householdCashAfter,
     })),
-    ...recentTransfers.flatMap((row) => [
-      {
-        id: `${row.id}-out`,
-        createdAt: row.createdAt,
-        date: row.date,
-        label: `To ${row.toPlace.name}`,
-        amount: row.amount,
-        positive: false,
-        cashAfter: row.householdCashAfter,
-      },
-      {
-        id: `${row.id}-in`,
-        createdAt: row.createdAt,
-        date: row.date,
-        label: `From ${row.fromPlace.name}`,
-        amount: row.amount,
-        positive: true,
-        cashAfter: row.householdCashAfter,
-      },
-    ]),
-    ...recentSavingsMoves.flatMap((row) => {
+    ...recentTransfers.map((row) => ({
+      id: `${row.id}-transfer`,
+      createdAt: row.createdAt,
+      date: row.date,
+      label: `${row.fromPlace.name} → ${row.toPlace.name}`,
+      account: "Transfer",
+      amount: row.amount,
+      positive: false,
+    })),
+    ...recentSavingsMoves.map((row) => {
       const intoSavings = row.direction === "TO_SAVINGS";
-      return [
-        {
-          id: `${row.id}-out`,
-          createdAt: row.createdAt,
-          date: row.date,
-          label: intoSavings ? `To ${row.savingsAccount.name}` : `To ${row.place.name}`,
-          amount: row.booksAmount,
-          positive: false,
-          cashAfter: row.householdCashAfter,
-        },
-        {
-          id: `${row.id}-in`,
-          createdAt: row.createdAt,
-          date: row.date,
-          label: intoSavings ? `From ${row.place.name}` : `From ${row.savingsAccount.name}`,
-          amount: row.booksAmount,
-          positive: true,
-          cashAfter: row.householdCashAfter,
-        },
-      ];
+      return {
+        id: `${row.id}-savings`,
+        createdAt: row.createdAt,
+        date: row.date,
+        label: intoSavings
+          ? `Saved to ${row.savingsAccount.name}`
+          : `From ${row.savingsAccount.name}`,
+        account: row.place.name,
+        amount: row.booksAmount,
+        positive: !intoSavings,
+      };
     }),
   ]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .slice(0, 5);
+    .slice(0, 6);
 
   const comingUp = [
     ...unpaidBills.map((row) => ({
@@ -297,8 +294,8 @@ export default async function HomePage({
       .map((promptMonth) => ({
         key: `payslip-${template.id}-${promptMonth}`,
         label: `${template.name} · ${promptMonth}`,
+        sub: template.salaryCurrency,
         amount: null as number | null,
-        amountLabel: template.salaryCurrency,
         action: (
           <MarkPayslipSheet
             templateId={template.id}
@@ -326,75 +323,64 @@ export default async function HomePage({
     ...payslipSettle,
     ...unpaidBills.map((bill) => ({
       key: `bill-${bill.id}-${bill.month}`,
-      label: `${bill.name} · due ${bill.dueDate}`,
+      label: bill.name,
+      sub: `Bill · due ${bill.dueDate}`,
       amount: bill.amount as number | null,
-      amountLabel: null as string | null,
       action: (
-        <form action={markBillPaidAction} className="flex flex-col gap-2 sm:items-end">
-          <input type="hidden" name="billId" value={bill.id} />
-          <input type="hidden" name="month" value={bill.month} />
-          <MoneyPlaceSelect
-            places={moneyPlaces}
-            defaultPlaceId={defaultPlaceId}
-            currency={currency}
-            className="min-w-[10rem]"
-          />
-          <Button size="sm" type="submit">
-            Mark paid
-          </Button>
-        </form>
+        <HomeQuickPayButton
+          kind="bill"
+          id={bill.id}
+          month={bill.month}
+          title={bill.name}
+          amountMinor={bill.amount}
+          places={placeOptions}
+          defaultPlaceId={defaultPlaceId}
+          currency={currency}
+        />
       ),
     })),
     ...summary.cards
       .filter((card) => card.total > 0)
       .map((card) => ({
         key: `card-${card.id}`,
-        label:
-          card.dueDate <= today
-            ? `${card.cardName} due`
-            : `${card.cardName} · due ${card.dueDate}`,
+        label: card.cardName,
+        sub: card.dueDate <= today ? "Card · due now" : `Card · due ${card.dueDate}`,
         amount: card.total as number | null,
-        amountLabel: null as string | null,
         action: (
-          <form action={payCardCycleAction} className="flex flex-col gap-2 sm:items-end">
-            <input type="hidden" name="cycleId" value={card.id} />
-            <MoneyPlaceSelect
-              places={moneyPlaces}
-              defaultPlaceId={defaultPlaceId}
-              currency={currency}
-              className="min-w-[10rem]"
-            />
-            <Button size="sm" type="submit">
-              I paid the card
-            </Button>
-          </form>
+          <HomeQuickPayButton
+            kind="card"
+            id={card.id}
+            title={card.cardName}
+            amountMinor={card.total}
+            places={placeOptions}
+            defaultPlaceId={defaultPlaceId}
+            currency={currency}
+            buttonLabel="Pay card"
+          />
         ),
       })),
     ...unpaidLoans.map((loan) => ({
       key: `loan-${loan.id}-${loan.month}`,
-      label: `${loan.name} · ${loan.month}`,
-      amount: loan.monthlyAmount,
-      amountLabel: null as string | null,
+      label: loan.name,
+      sub: `Loan · ${loan.month}`,
+      amount: loan.monthlyAmount as number | null,
       action: (
-        <form action={markLoanPaidAction} className="flex flex-col gap-2 sm:items-end">
-          <input type="hidden" name="loanId" value={loan.id} />
-          <input type="hidden" name="month" value={loan.month} />
-          <MoneyPlaceSelect
-            places={moneyPlaces}
-            defaultPlaceId={defaultPlaceId}
-            currency={currency}
-            className="min-w-[10rem]"
-          />
-          <Button size="sm" type="submit">
-            Mark paid
-          </Button>
-        </form>
+        <HomeQuickPayButton
+          kind="loan"
+          id={loan.id}
+          month={loan.month}
+          title={`${loan.name} (${loan.month})`}
+          amountMinor={loan.monthlyAmount}
+          places={placeOptions}
+          defaultPlaceId={defaultPlaceId}
+          currency={currency}
+        />
       ),
     })),
   ];
 
   const emptyHint =
-    settleItems.length === 0 && comingUp.length === 0
+    settleItems.length === 0 && comingUp.length === 0 && openInvoices.length === 0
       ? summary.cash === 0 && summary.owed === 0
         ? payslipTemplates.length === 0
           ? "Set currencies and add your payslip"
@@ -425,51 +411,65 @@ export default async function HomePage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-muted">{member.household.name}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            {formatMonthName(month)}
+          </p>
           <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <Link href="/settings" className="text-sm text-muted underline lg:hidden">
-            Settings
-          </Link>
-          <form action={signOutAction}>
-            <Button variant="ghost" size="sm" type="submit">
-              Sign out
-            </Button>
-          </form>
-        </div>
+        <Link
+          href="/money"
+          className="text-sm font-medium text-muted underline-offset-2 hover:text-ink hover:underline"
+        >
+          Move money →
+        </Link>
       </header>
 
       {params.error ? (
-        <p className="rounded-2xl border border-line bg-card p-3 text-sm text-short-text">
+        <p className="rounded-2xl border border-short/30 bg-card p-3 text-sm text-short-text">
           {params.error}
         </p>
       ) : null}
 
+      {/* Top KPI Row */}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card sm:col-span-2 xl:col-span-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Cash</p>
-          <p className="tabular mt-2 text-4xl font-semibold tracking-tight text-ok-text xl:text-3xl">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Cash</p>
+            <Link href="/money" className="text-xs font-medium text-muted hover:text-ink underline">
+              Manage
+            </Link>
+          </div>
+          <p className="tabular mt-2 text-3xl font-semibold tracking-tight text-ok-text">
             {formatMoney(summary.cash, currency)}
           </p>
           {moneyPlaces.length > 0 ? (
-            <ul className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
+            <ul className="mt-3 space-y-1 border-t border-line pt-2.5 text-sm">
               {moneyPlaces.map((place) => (
-                <li key={place.id} className="flex items-center justify-between gap-2">
-                  <span className={place.memberId === member.id ? "font-medium" : "text-muted"}>
-                    {place.name}
-                  </span>
-                  <span className="tabular text-ink">{formatMoney(place.balance, currency)}</span>
+                <li key={place.id}>
+                  <Link
+                    href={`/activity?place=${place.id}`}
+                    className="group flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 -mx-1.5 transition hover:bg-surface"
+                  >
+                    <span
+                      className={cn(
+                        "truncate group-hover:underline",
+                        place.memberId === member.id ? "font-medium text-ink" : "text-muted"
+                      )}
+                    >
+                      {place.name}
+                    </span>
+                    <span className="tabular shrink-0 text-ink">
+                      {formatMoney(place.balance, currency)}
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
           ) : null}
-          <Link href="/money" className="mt-2 inline-block text-xs text-muted underline">
-            Manage accounts
-          </Link>
         </div>
+
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             Safe to spend
@@ -482,11 +482,11 @@ export default async function HomePage({
           >
             {formatMoney(spendSafe.safe, currency)}
           </p>
-          <p className="mt-2 hidden text-xs text-muted lg:block">
-            After this month’s unpaid bills, loans, cards, and forecast set-aside, and bills and loans
-            due in {formatMonthName(spendSafe.nextMonth)}.
+          <p className="mt-2 text-xs text-muted">
+            After unpaid bills, loans, cards, and {formatMonthName(spendSafe.nextMonth)} set-aside.
           </p>
         </div>
+
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Still owe</p>
           <p className="tabular mt-2 text-2xl font-semibold tracking-tight text-ink">
@@ -495,61 +495,131 @@ export default async function HomePage({
           <div className="mt-2 space-y-1">
             <OwedBreakdown owed={summary.owed} currency={currency} items={owedItems} />
             {summary.cards.some((card) => card.total > 0) ? (
-              <p className="text-xs text-muted">
-                Card spend sits in Still owe until you pay the card.
-              </p>
+              <p className="text-xs text-muted">Includes open card balances.</p>
             ) : null}
           </div>
         </div>
+
         <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Position</p>
           <p className="tabular mt-2 text-2xl font-semibold tracking-tight text-ink">
             {formatMoney(position.position, currency)}
           </p>
-          <p className="mt-2 hidden text-xs text-muted lg:block">
+          <p className="mt-2 text-xs text-muted">
             Cash + savings − cards − debts − loans
           </p>
         </div>
       </section>
 
-      <div className="hidden lg:block">
-        <MoveMoneyForm
-          currentMemberId={member.id}
-          places={moneyPlaces.map((place) => ({
-            id: place.id,
-            name: place.name,
-            balance: place.balance,
-            memberId: place.memberId,
-            memberName: place.memberName,
-          }))}
-          pots={savingsPots.map((pot) => ({
-            id: pot.id,
-            name: pot.name,
-            currency: pot.currency,
-            kind: pot.kind,
-            unitPricePerGram: pot.unitPricePerGram,
-            balance:
-              pot.kind === "GOLD" || pot.kind === "SILVER"
-                ? metalValueBooks(pot.quantityMg, pot.unitPricePerGram)
-                : potBalance(pot.txns),
-          }))}
-          rates={fxRates.map((row) => ({
-            fromCurrency: row.fromCurrency,
-            toCurrency: row.toCurrency,
-            rate: row.rate,
-          }))}
-          currency={currency}
-        />
-      </div>
+      {/* Actionable Queues First: To Settle & Awaiting Invoice Payment */}
+      {(settleItems.length > 0 || openInvoices.length > 0) && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {settleItems.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  To settle ({settleItems.length})
+                </h2>
+                <Link
+                  href="/plan/bills"
+                  className="text-xs font-medium text-muted hover:text-ink underline"
+                >
+                  Open Plan
+                </Link>
+              </div>
+              <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                {settleItems.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">{item.label}</p>
+                      <p className="text-xs text-muted">
+                        {item.sub}
+                        {item.amount != null
+                          ? ` · ${formatMoney(item.amount, currency)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="shrink-0">{item.action}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+          {openInvoices.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Invoices awaiting payment ({openInvoices.length})
+                </h2>
+                <Link
+                  href="/work/invoices"
+                  className="text-xs font-medium text-muted hover:text-ink underline"
+                >
+                  All invoices
+                </Link>
+              </div>
+              <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                {openInvoices.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium text-ink">{inv.customerName}</p>
+                        {inv.overdue ? (
+                          <span className="rounded-full bg-short/10 px-2 py-0.5 text-[10px] font-semibold text-short-text">
+                            Overdue
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="tabular text-xs text-muted">
+                        {inv.number} · due {inv.dueDate} ·{" "}
+                        <span className="font-medium text-ink">
+                          {formatMoney(inv.remainderMinor, currency)}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <HomeSettleInvoiceButton
+                        invoice={{
+                          id: inv.id,
+                          number: inv.number,
+                          customerName: inv.customerName,
+                          customerPhone: inv.customerPhone,
+                          totalMinor: inv.totalMinor,
+                          remainderMinor: inv.remainderMinor,
+                        }}
+                        places={placeOptions}
+                        defaultPlaceId={defaultPlaceId}
+                        currency={currency}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Activity + Coming Up */}
+      <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
               Recent activity
             </h2>
-            <Link href="/activity" className="text-sm font-medium text-ink underline">
-              More
+            <Link
+              href="/activity"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink hover:underline"
+            >
+              All activity
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {recentActivity.length === 0 ? (
@@ -557,24 +627,22 @@ export default async function HomePage({
               Nothing yet. Use Add — new expenses show up here right away.
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-card">
               {recentActivity.map((row) => (
                 <div
                   key={row.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 shadow-card"
+                  className="flex items-center justify-between gap-3 px-4 py-3"
                 >
-                  <div>
-                    <p className="font-medium">{row.label}</p>
-                    <p className="text-sm text-muted">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">{row.label}</p>
+                    <p className="text-xs text-muted">
                       {row.date}
-                      {row.cashAfter != null
-                        ? ` · cash after ${formatMoney(row.cashAfter, currency)}`
-                        : ""}
+                      {row.account ? ` · ${row.account}` : ""}
                     </p>
                   </div>
                   <p
                     className={cn(
-                      "tabular text-sm font-semibold",
+                      "tabular shrink-0 text-sm font-semibold",
                       row.positive ? "text-ok-text" : "text-ink"
                     )}
                   >
@@ -587,83 +655,71 @@ export default async function HomePage({
           )}
         </section>
 
-        {settleItems.length > 0 ? (
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-              To settle
-            </h2>
-            <div className="space-y-2">
-              {settleItems.map((item) => (
-                <div
-                  key={item.key}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 shadow-card"
-                >
-                  <div>
-                    <p className="font-medium">{item.label}</p>
-                    <p className="tabular text-sm text-muted">
-                      {item.amount === null
-                        ? item.amountLabel ?? ""
-                        : formatMoney(item.amount, currency)}
+        <div className="space-y-6">
+          {comingUp.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Coming up
+              </h2>
+              <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                {comingUp.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-surface/70"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">{item.label}</p>
+                      <p className="text-xs text-muted">{item.when}</p>
+                    </div>
+                    <p className="tabular shrink-0 text-sm font-medium text-ink">
+                      {formatMoney(item.amount, currency)}
                     </p>
-                  </div>
-                  {item.action}
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
-        {comingUp.length > 0 ? (
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Coming up
-            </h2>
-            <div className="space-y-2">
-              {comingUp.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="flex items-center justify-between rounded-2xl border border-line bg-card p-4 shadow-card"
-                >
-                  <div>
-                    <p className="font-medium">{item.label}</p>
-                    <p className="text-sm text-muted">{item.when}</p>
-                  </div>
-                  <p className="tabular text-sm font-medium">
-                    {formatMoney(item.amount, currency)}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {forecastCards[0] ? (
-          <section className="rounded-2xl border border-line bg-card p-4 shadow-card">
-            <p className="text-sm font-semibold uppercase tracking-wide text-muted">
-              Forecast
-            </p>
-            <p className="mt-2 font-medium">{forecastCards[0].forecast.name}</p>
-            <p className="mt-2 text-sm text-muted">{forecastCards[0].advice.sentence}</p>
-          </section>
-        ) : null}
+          {forecastCards[0] ? (
+            <section className="rounded-2xl border border-line bg-card p-4 shadow-card">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Forecast
+              </p>
+              <p className="mt-1.5 font-medium text-ink">
+                {forecastCards[0].forecast.name}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {forecastCards[0].advice.sentence}
+              </p>
+            </section>
+          ) : null}
+        </div>
       </div>
 
+      {/* People You Owe — compact cards with 1-click Settle */}
       {summary.debts.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-            People you owe
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              People you owe ({summary.debts.length})
+            </h2>
+            <Link
+              href="/plan/debts"
+              className="text-xs font-medium text-muted hover:text-ink underline"
+            >
+              Manage & history
+            </Link>
+          </div>
           <div className="grid gap-3 lg:grid-cols-2">
             {summary.debts.map((debt) => (
               <PersonDebtCard
                 key={debt.id}
                 debt={debt}
                 currency={currency}
-                next="/"
-                places={moneyPlaces}
+                places={placeOptions}
                 defaultPlaceId={defaultPlaceId}
-                detailed
+                detailed={false}
               />
             ))}
           </div>
@@ -674,10 +730,10 @@ export default async function HomePage({
         <div className="rounded-2xl border border-dashed border-line bg-card/60 p-6 text-center">
           <p className="font-medium">{emptyHint}</p>
           <Link
-            href={payslipTemplates.length === 0 ? "/settings/payslip" : "/plan/bills"}
+            href={payslipTemplates.length === 0 ? "/settings/payslip" : "/plan/loans"}
             className="mt-2 inline-block text-sm text-ok-text underline"
           >
-            {payslipTemplates.length === 0 ? "Open Settings" : "Open Plan"}
+            {payslipTemplates.length === 0 ? "Open Settings" : "Open Loans"}
           </Link>
         </div>
       ) : null}

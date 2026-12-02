@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { convertMinor } from "@/lib/fx";
 import { invoiceRemainder, invoiceTotal } from "@/lib/invoice";
 import { formatMoney } from "@/lib/money";
+import { listMoneyPlaceBalances } from "@/lib/money-places";
 import { openCardCycles, openDebts } from "@/lib/money-service";
 import {
   resolveReportPageRange,
@@ -52,6 +53,7 @@ export default async function ReportsPage({
     rates,
     cards,
     debts,
+    moneyPlaces,
   ] = await Promise.all([
     prisma.income.findMany({
       where: { householdId: member.householdId, ...dateFilter },
@@ -98,6 +100,7 @@ export default async function ReportsPage({
     prisma.fxRate.findMany({ where: { householdId: member.householdId } }),
     openCardCycles(member.householdId),
     openDebts(member.householdId),
+    listMoneyPlaceBalances(member.householdId),
   ]);
 
   const reportIncomes: ReportIncome[] = incomes.map((row) => ({
@@ -291,41 +294,59 @@ export default async function ReportsPage({
     debts.reduce((sum, debt) => sum + Math.max(0, debt.amount - debt.repaid), 0);
 
   const rangeQuery = resolved.activityQuery;
+  const savingsRate =
+    current.income > 0 ? Math.round((current.leftover / current.income) * 100) : null;
+  const accountBalances = moneyPlaces
+    .map((p) => ({ id: p.id, name: p.name, amount: Math.max(0, p.balance) / 100 }))
+    .sort((a, b) => b.amount - a.amount);
 
   return (
     <div className="space-y-6">
       <header className="space-y-3">
         <div>
-          <h1 className="text-2xl font-semibold">Reports</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
           <p className="text-sm text-muted">
-            Leftover matches Home. Tap a bar to open Activity with that filter.
+            Leftover matches Home. Tap any bar or slice to open Activity with that filter.
           </p>
         </div>
         <ReportRangeBar range={resolved.range} from={resolved.from} to={resolved.to} />
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           label="Income"
           value={formatMoney(current.income, currency)}
-          previous={
-            prevFilter ? formatMoney(previous.income, currency) : null
-          }
+          currentRaw={current.income}
+          previousRaw={prevFilter ? previous.income : null}
+          previousLabel={prevFilter ? formatMoney(previous.income, currency) : null}
         />
         <SummaryCard
           label="Pocket spending"
           value={formatMoney(current.pocket, currency)}
-          previous={
-            prevFilter ? formatMoney(previous.pocket, currency) : null
-          }
+          currentRaw={current.pocket}
+          previousRaw={prevFilter ? previous.pocket : null}
+          previousLabel={prevFilter ? formatMoney(previous.pocket, currency) : null}
+          invertDelta
         />
         <SummaryCard
           label="Leftover"
           value={formatMoney(current.leftover, currency)}
-          previous={
-            prevFilter ? formatMoney(previous.leftover, currency) : null
+          currentRaw={current.leftover}
+          previousRaw={prevFilter ? previous.leftover : null}
+          previousLabel={prevFilter ? formatMoney(previous.leftover, currency) : null}
+          emphasize={current.leftover >= 0 ? "ok" : "short"}
+        />
+        <SummaryCard
+          label="Savings rate"
+          value={savingsRate !== null ? `${savingsRate}%` : "—"}
+          currentRaw={0}
+          previousRaw={null}
+          previousLabel={
+            savingsRate !== null ? "Share of income kept as leftover" : "Add income to calculate"
           }
-          emphasize
+          emphasize={
+            savingsRate === null ? undefined : savingsRate >= 0 ? "ok" : "short"
+          }
         />
       </section>
 
@@ -338,6 +359,7 @@ export default async function ReportsPage({
         businessByCategory={businessByCategory}
         businessByBusiness={businessByBusiness}
         byMember={byMember}
+        accounts={accountBalances}
         rangeQuery={rangeQuery}
       />
 
@@ -379,21 +401,59 @@ export default async function ReportsPage({
 function SummaryCard({
   label,
   value,
-  previous,
+  currentRaw,
+  previousRaw,
+  previousLabel,
   emphasize,
+  invertDelta,
 }: {
   label: string;
   value: string;
-  previous: string | null;
-  emphasize?: boolean;
+  currentRaw: number;
+  previousRaw: number | null;
+  previousLabel: string | null;
+  emphasize?: "ok" | "short";
+  invertDelta?: boolean;
 }) {
+  const delta =
+    previousRaw !== null && previousRaw !== 0
+      ? Math.round(((currentRaw - previousRaw) / Math.abs(previousRaw)) * 100)
+      : null;
+  const favorable =
+    delta === null ? null : invertDelta ? delta <= 0 : delta >= 0;
+
   return (
     <div className="rounded-2xl border border-line bg-card p-4 shadow-card">
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`tabular mt-1 text-2xl font-semibold ${emphasize ? "text-ok-text" : "text-ink"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+        {delta !== null ? (
+          <span
+            className={`tabular rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              favorable
+                ? "bg-ok/10 text-ok-text"
+                : "bg-short/10 text-short-text"
+            }`}
+          >
+            {delta > 0 ? `+${delta}%` : `${delta}%`}
+          </span>
+        ) : null}
+      </div>
+      <p
+        className={`tabular mt-1.5 text-2xl font-semibold ${
+          emphasize === "ok"
+            ? "text-ok-text"
+            : emphasize === "short"
+              ? "text-short-text"
+              : "text-ink"
+        }`}
+      >
         {value}
       </p>
-      {previous ? <p className="mt-1 text-xs text-muted">Prev window {previous}</p> : null}
+      {previousLabel ? (
+        <p className="mt-1 text-xs text-muted">
+          {previousRaw !== null ? `Prev window ${previousLabel}` : previousLabel}
+        </p>
+      ) : null}
     </div>
   );
 }

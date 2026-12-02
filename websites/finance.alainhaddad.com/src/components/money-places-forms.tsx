@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
   archiveMoneyPlaceAction,
@@ -64,11 +65,19 @@ function PlaceEditor({ place, currency }: { place: PlaceRow; currency: string })
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted">{place.kind}</p>
-          <p className="text-lg font-semibold">{formatMoney(place.balance, currency)}</p>
+          <p className="tabular text-lg font-semibold">{formatMoney(place.balance, currency)}</p>
         </div>
-        {isOwn && (
-          <span className="text-xs text-muted">{place.memberName || "Own account"}</span>
-        )}
+        <div className="flex flex-col items-end gap-1">
+          {isOwn && (
+            <span className="text-xs text-muted">{place.memberName || "Own account"}</span>
+          )}
+          <Link
+            href={`/activity?place=${place.id}`}
+            className="text-xs font-medium text-ink underline underline-offset-2 hover:opacity-80"
+          >
+            View activity →
+          </Link>
+        </div>
       </div>
       <div className="space-y-1">
         <Label htmlFor={`name-${place.id}`}>Name</Label>

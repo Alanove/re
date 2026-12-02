@@ -943,10 +943,20 @@ export async function addBorrowedFormAction(formData: FormData): Promise<void> {
   if (!result.ok) redirectWithError(formData, "/", result.error);
 }
 
+export async function deleteDebtEntryAction(formData: FormData): Promise<ActionResult> {
+  const { member } = await requireAdult();
+  const entryId = String(formData.get("entryId") ?? "");
+  if (!entryId) return { ok: false, error: "Missing debt line." };
+  const result = await deleteDebtEntryForHousehold(member.householdId, entryId);
+  if (result.ok) revalidateBooks();
+  return result;
+}
+
 export async function deleteDebtEntryFormAction(formData: FormData): Promise<void> {
   const { member } = await requireAdult();
   const entryId = String(formData.get("entryId") ?? "");
   if (!entryId) redirectWithError(formData, "/plan/debts", "Missing debt line.");
   const result = await deleteDebtEntryForHousehold(member.householdId, entryId);
   if (!result.ok) redirectWithError(formData, "/plan/debts", result.error);
+  revalidateBooks();
 }

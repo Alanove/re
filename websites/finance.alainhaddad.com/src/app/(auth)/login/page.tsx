@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signInAction } from "@/app/actions/auth";
 import { AuthForm, Field } from "@/components/auth-form";
+import { DevLoginPanel, type DevUserOption } from "@/components/dev-login-button";
 import { prisma } from "@/lib/db";
+import { isDevAuthAllowedServer } from "@/lib/dev-auth";
 import { getSessionUser } from "@/lib/session";
 
 export default async function LoginPage() {
@@ -12,6 +15,23 @@ export default async function LoginPage() {
   }
 
   const householdCount = await prisma.household.count();
+  const allowDevLogin =
+    process.env.NODE_ENV === "development" && isDevAuthAllowedServer(await headers());
+
+  let devUsers: DevUserOption[] = [];
+  if (allowDevLogin) {
+    const members = await prisma.member.findMany({
+      include: { user: { select: { id: true, email: true, name: true } } },
+      orderBy: [{ role: "desc" }, { createdAt: "asc" }],
+      take: 5,
+    });
+    devUsers = members.map((m) => ({
+      userId: m.user.id,
+      displayName: m.displayName || m.user.name,
+      email: m.user.email,
+      role: m.role,
+    }));
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4">
@@ -22,6 +42,7 @@ export default async function LoginPage() {
           <Field id="email" name="email" label="Email" type="email" required />
           <Field id="password" name="password" label="Password" type="password" required />
         </AuthForm>
+        {allowDevLogin && devUsers.length > 0 ? <DevLoginPanel users={devUsers} /> : null}
         <p className="mt-4 text-sm text-muted">
           {householdCount === 0 ? (
             <>

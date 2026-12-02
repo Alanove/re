@@ -6,7 +6,10 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Legend,
+  Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -14,9 +17,11 @@ import {
 } from "recharts";
 import {
   ChartCard,
+  ChartTooltip,
+  DonutChartCard,
+  RankedBarsCard,
   activityHref,
   moneyTick,
-  moneyTooltip,
   monthBounds,
 } from "@/components/report-charts-shared";
 import { useChartColors } from "@/lib/chart-colors";
@@ -30,6 +35,7 @@ type Props = {
   businessByCategory: { name: string; amount: number; categoryId: string }[];
   businessByBusiness: { name: string; amount: number }[];
   byMember: { name: string; amount: number; memberId: string }[];
+  accounts?: { id: string; name: string; amount: number }[];
   rangeQuery: string;
 };
 
@@ -37,7 +43,6 @@ export function ReportsCharts(props: Props) {
   const router = useRouter();
   const colors = useChartColors();
   const tick = moneyTick(props.currency);
-  const tooltipFormatter = moneyTooltip(props.currency);
 
   function href(extra: Record<string, string>) {
     return activityHref(props.rangeQuery, extra);
@@ -56,165 +61,228 @@ export function ReportsCharts(props: Props) {
     );
   }
 
+  const incomeColors = [colors.income, colors.spending, colors.accent];
+  const fundingColors = [colors.spending, colors.warning, colors.negative];
+
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard title="Leftover by month" empty={props.leftoverByMonth.length === 0}>
+      <ChartCard
+        title="Income vs pocket spending & leftover trend"
+        subtitle="Tap a bar to view month"
+        empty={props.leftoverByMonth.length === 0}
+        heightClass="h-72"
+        className="lg:col-span-2"
+      >
+        <ResponsiveContainer>
+          <ComposedChart data={props.leftoverByMonth}>
+            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} vertical={false} />
+            <XAxis
+              dataKey="month"
+              tick={{ fontSize: 11, fill: colors.muted }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: colors.muted }}
+              tickFormatter={tick}
+              axisLine={false}
+              tickLine={false}
+              width={72}
+            />
+            <ReferenceLine y={0} stroke={colors.line} />
+            <Tooltip
+              cursor={{ fill: colors.cursor }}
+              content={(p) => (
+                <ChartTooltip
+                  active={p.active}
+                  payload={p.payload as never}
+                  label={p.label}
+                  currency={props.currency}
+                />
+              )}
+            />
+            <Legend wrapperStyle={{ fontSize: 12, color: colors.muted }} />
+            <Bar
+              dataKey="income"
+              fill={colors.income}
+              name="Income"
+              radius={[6, 6, 0, 0]}
+              className="cursor-pointer"
+              onClick={(data) => openMonth((data as { month?: string }).month)}
+            />
+            <Bar
+              dataKey="pocket"
+              fill={colors.spending}
+              name="Pocket spending"
+              radius={[6, 6, 0, 0]}
+              className="cursor-pointer"
+              onClick={(data) => openMonth((data as { month?: string }).month)}
+            />
+            <Line
+              type="monotone"
+              dataKey="leftover"
+              name="Leftover"
+              stroke={colors.warning}
+              strokeWidth={2.5}
+              dot={{ r: 3.5, fill: colors.warning, strokeWidth: 0 }}
+              activeDot={{ r: 5 }}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </ChartCard>
+
+      <ChartCard
+        title="Monthly surplus / deficit"
+        subtitle="Tap a bar to view month"
+        empty={props.leftoverByMonth.length === 0}
+      >
         <ResponsiveContainer>
           <BarChart data={props.leftoverByMonth}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={tick} width={72} />
-            <Tooltip formatter={tooltipFormatter as never} />
+            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} vertical={false} />
+            <XAxis
+              dataKey="month"
+              tick={{ fontSize: 11, fill: colors.muted }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              tick={{ fontSize: 11, fill: colors.muted }}
+              tickFormatter={tick}
+              axisLine={false}
+              tickLine={false}
+              width={72}
+            />
+            <ReferenceLine y={0} stroke={colors.muted} strokeOpacity={0.5} />
+            <Tooltip
+              cursor={{ fill: colors.cursor }}
+              content={(p) => (
+                <ChartTooltip
+                  active={p.active}
+                  payload={p.payload as never}
+                  label={p.label}
+                  currency={props.currency}
+                />
+              )}
+            />
             <Bar
               dataKey="leftover"
               name="Leftover"
+              radius={[6, 6, 6, 6]}
+              className="cursor-pointer"
               onClick={(data) => openMonth((data as { month?: string }).month)}
             >
               {props.leftoverByMonth.map((row) => (
-                <Cell key={row.month} fill={row.leftover < 0 ? colors.short : colors.ok} />
+                <Cell
+                  key={row.month}
+                  fill={row.leftover < 0 ? colors.negative : colors.income}
+                />
               ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
 
-      <ChartCard title="Income vs pocket spending" empty={props.leftoverByMonth.length === 0}>
-        <ResponsiveContainer>
-          <BarChart data={props.leftoverByMonth}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={tick} width={72} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Legend />
-            <Bar
-              dataKey="income"
-              fill={colors.ok}
-              name="Income"
-              onClick={(data) => openMonth((data as { month?: string }).month)}
-            />
-            <Bar
-              dataKey="pocket"
-              fill={colors.ink}
-              name="Pocket"
-              onClick={(data) => openMonth((data as { month?: string }).month)}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      {props.accounts && props.accounts.length > 0 ? (
+        <RankedBarsCard
+          title="Cash by account today"
+          subtitle="Tap an account for statement"
+          currency={props.currency}
+          colors={colors}
+          data={props.accounts.map((acc) => ({
+            key: acc.id,
+            name: acc.name,
+            amount: acc.amount,
+          }))}
+          onSelect={(item) => {
+            if (item.key) router.push(`/activity?place=${item.key}`);
+          }}
+        />
+      ) : null}
 
-      <ChartCard title="Income split" empty={props.incomeSplit.every((row) => row.amount === 0)}>
-        <ResponsiveContainer>
-          <BarChart data={props.incomeSplit}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis dataKey="kind" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={tick} width={72} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Bar
-              dataKey="amount"
-              fill={colors.ok}
-              onClick={(data) => {
-                const filter = (data as { filter?: string }).filter ?? "all";
-                router.push(href({ filter }));
-              }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      <DonutChartCard
+        title="Income mix"
+        subtitle="Tap a slice for Activity"
+        currency={props.currency}
+        colors={colors}
+        centerLabel="Income"
+        data={props.incomeSplit.map((row, idx) => ({
+          key: row.filter,
+          name: row.kind,
+          value: row.amount,
+          color: incomeColors[idx % incomeColors.length],
+        }))}
+        onSelect={(item) => router.push(href({ filter: item.key ?? "all" }))}
+      />
 
-      <ChartCard
+      <DonutChartCard
         title="Spending by funding"
-        empty={props.fundingSplit.every((row) => row.amount === 0)}
-      >
-        <ResponsiveContainer>
-          <BarChart data={props.fundingSplit}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={tick} width={72} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Bar
-              dataKey="amount"
-              fill={colors.ink}
-              onClick={(data) => {
-                const filter = (data as { filter?: string }).filter ?? "all";
-                router.push(href({ filter }));
-              }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+        subtitle="Tap a slice for Activity"
+        currency={props.currency}
+        colors={colors}
+        centerLabel="Spending"
+        data={props.fundingSplit.map((row, idx) => ({
+          key: row.filter,
+          name: row.name,
+          value: row.amount,
+          color: fundingColors[idx % fundingColors.length],
+        }))}
+        onSelect={(item) => router.push(href({ filter: item.key ?? "all" }))}
+      />
 
-      <ChartCard title="Family spending by category" empty={props.familyByCategory.length === 0}>
-        <ResponsiveContainer>
-          <BarChart data={props.familyByCategory} layout="vertical" margin={{ left: 24 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={tick} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={88} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Bar
-              dataKey="amount"
-              fill={colors.ink}
-              onClick={(data) => {
-                const categoryId = (data as { categoryId?: string }).categoryId;
-                router.push(href({ filter: "all", category: categoryId ?? "" }));
-              }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      <RankedBarsCard
+        title="Family spending by category"
+        subtitle="Tap a category for Activity"
+        currency={props.currency}
+        colors={colors}
+        data={props.familyByCategory.map((row) => ({
+          key: row.categoryId,
+          name: row.name,
+          amount: row.amount,
+        }))}
+        onSelect={(item) =>
+          router.push(href({ filter: "all", category: item.key ?? "" }))
+        }
+      />
 
-      <ChartCard title="Business costs by category" empty={props.businessByCategory.length === 0}>
-        <ResponsiveContainer>
-          <BarChart data={props.businessByCategory} layout="vertical" margin={{ left: 24 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={tick} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={88} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Bar
-              dataKey="amount"
-              fill={colors.ok}
-              onClick={(data) => {
-                const categoryId = (data as { categoryId?: string }).categoryId;
-                router.push(href({ filter: "business", category: categoryId ?? "" }));
-              }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      <RankedBarsCard
+        title="Business costs by category"
+        subtitle="Tap a category for Activity"
+        currency={props.currency}
+        colors={colors}
+        data={props.businessByCategory.map((row) => ({
+          key: row.categoryId,
+          name: row.name,
+          amount: row.amount,
+        }))}
+        onSelect={(item) =>
+          router.push(href({ filter: "business", category: item.key ?? "" }))
+        }
+      />
 
-      <ChartCard title="Business costs by business" empty={props.businessByBusiness.length === 0}>
-        <ResponsiveContainer>
-          <BarChart data={props.businessByBusiness}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={tick} width={72} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Bar
-              dataKey="amount"
-              fill={colors.ink}
-              onClick={() => router.push(href({ filter: "business" }))}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      <RankedBarsCard
+        title="Business costs by business"
+        subtitle="Tap for business Activity"
+        currency={props.currency}
+        colors={colors}
+        data={props.businessByBusiness}
+        onSelect={() => router.push(href({ filter: "business" }))}
+      />
 
-      <ChartCard title="Who spent" empty={props.byMember.length === 0}>
-        <ResponsiveContainer>
-          <BarChart data={props.byMember}>
-            <CartesianGrid strokeDasharray="3 3" stroke={colors.line} />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={tick} width={72} />
-            <Tooltip formatter={tooltipFormatter as never} />
-            <Bar
-              dataKey="amount"
-              fill={colors.ok}
-              onClick={(data) => {
-                const memberId = (data as { memberId?: string }).memberId;
-                router.push(href({ filter: "all", member: memberId ?? "" }));
-              }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      <DonutChartCard
+        title="Who spent"
+        subtitle="Tap a person for Activity"
+        currency={props.currency}
+        colors={colors}
+        centerLabel="Spent"
+        data={props.byMember.map((row) => ({
+          key: row.memberId,
+          name: row.name,
+          value: row.amount,
+        }))}
+        onSelect={(item) =>
+          router.push(href({ filter: "all", member: item.key ?? "" }))
+        }
+      />
     </div>
   );
 }

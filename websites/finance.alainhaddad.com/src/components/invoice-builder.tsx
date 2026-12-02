@@ -62,6 +62,7 @@ export function InvoiceBuilder({
   initialDueDate,
   initialNotes,
   initialLines,
+  onSuccess,
 }: {
   customers: Customer[];
   businesses: Business[];
@@ -81,6 +82,7 @@ export function InvoiceBuilder({
     unitAmount: number;
     discountAmount: number;
   }[];
+  onSuccess?: () => void;
 }) {
   const router = useRouter();
   const reactId = useId();
@@ -173,6 +175,7 @@ export function InvoiceBuilder({
         setDueDate(todayIsoDate());
       }
       router.refresh();
+      onSuccess?.();
     });
   }
 

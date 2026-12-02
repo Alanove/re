@@ -80,6 +80,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell
       role={member.role}
+      userProfile={{
+        displayName: member.displayName,
+        role: member.role,
+        householdName: member.household.name,
+      }}
       addContext={{
         categories: categories.map((row) => ({
           id: row.id,

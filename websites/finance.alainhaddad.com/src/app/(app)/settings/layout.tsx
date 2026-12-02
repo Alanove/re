@@ -11,12 +11,11 @@ export default async function SettingsLayout({
   const adult = isAdultRole(member.role);
 
   const links = [
+    { href: "/settings/profile", label: "Profile" },
     { href: "/settings/household", label: "Household" },
-    { href: "/settings/password", label: "Password" },
     ...(adult
       ? [
           { href: "/settings/money", label: "Money" },
-          { href: "/settings/places", label: "Places" },
           { href: "/settings/payslip", label: "Payslip" },
           { href: "/settings/invoices", label: "Invoices" },
         ]

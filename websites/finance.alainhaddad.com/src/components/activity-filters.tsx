@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { Download, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -44,8 +45,11 @@ export function ActivityFilters({
   q,
   category,
   memberId,
+  placeId,
+  cardId,
   categories,
   members,
+  moneyPlaces,
   exportHref,
 }: {
   filter: string;
@@ -57,8 +61,11 @@ export function ActivityFilters({
   q: string;
   category: string;
   memberId: string;
+  placeId: string;
+  cardId: string;
   categories: { id: string; name: string }[];
   members: { id: string; displayName: string }[];
+  moneyPlaces: { id: string; name: string }[];
   exportHref: string;
 }) {
   const router = useRouter();
@@ -75,6 +82,29 @@ export function ActivityFilters({
   const [nextQ, setNextQ] = useState(q);
   const [nextCategory, setNextCategory] = useState(category);
   const [nextMember, setNextMember] = useState(memberId);
+  const [nextPlace, setNextPlace] = useState(placeId);
+
+  useEffect(() => {
+    setNextRange(range);
+    setNextFrom(from);
+    setNextTo(to);
+    setAmountMode(min && max ? "custom" : min && !max ? min : "");
+    setNextMin(min);
+    setNextMax(max);
+    setNextQ(q);
+    setNextCategory(category);
+    setNextMember(memberId);
+    setNextPlace(placeId);
+  }, [range, from, to, min, max, q, category, memberId, placeId]);
+
+  const activeCount = [
+    range !== "this_month",
+    Boolean(q),
+    Boolean(category),
+    Boolean(memberId),
+    Boolean(min || max),
+    Boolean(placeId),
+  ].filter(Boolean).length;
 
   function buildParams() {
     const params = new URLSearchParams();
@@ -93,6 +123,11 @@ export function ActivityFilters({
     if (nextQ.trim()) params.set("q", nextQ.trim());
     if (nextCategory) params.set("category", nextCategory);
     if (nextMember) params.set("member", nextMember);
+    if (nextPlace) {
+      params.set("place", nextPlace);
+    } else if (cardId) {
+      params.set("card", cardId);
+    }
     return params;
   }
 
@@ -104,24 +139,50 @@ export function ActivityFilters({
     });
   }
 
+  function resetAll() {
+    setNextRange("this_month");
+    setNextFrom("");
+    setNextTo("");
+    setAmountMode("");
+    setNextMin("");
+    setNextMax("");
+    setNextQ("");
+    setNextCategory("");
+    setNextMember("");
+    setNextPlace("");
+    startTransition(() => {
+      router.push("/activity");
+      setOpen(false);
+    });
+  }
+
   return (
     <div className="flex items-center gap-2">
       <a
         href={exportHref}
-        className="inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-sm font-medium text-ink"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-medium text-ink transition hover:bg-surface"
       >
+        <Download className="h-4 w-4 text-muted" />
         CSV
       </a>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button type="button" size="sm" variant="secondary">
+            <SlidersHorizontal className="h-4 w-4" />
             Filters
+            {activeCount > 0 ? (
+              <span className="ml-0.5 rounded-full bg-ink px-1.5 py-0.5 text-[11px] leading-none text-on-ink">
+                {activeCount}
+              </span>
+            ) : null}
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Activity filters</DialogTitle>
-            <DialogDescription>Narrow by search, date, person, and amount.</DialogDescription>
+            <DialogDescription>
+              Filter by account, date range, search, category, person, or amount.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -130,9 +191,27 @@ export function ActivityFilters({
                 id="activity-q"
                 value={nextQ}
                 onChange={(e) => setNextQ(e.target.value)}
-                placeholder="Description or category"
+                placeholder="Description, customer, category, or account"
               />
             </div>
+            {moneyPlaces.length > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="activity-place">Account</Label>
+                <select
+                  id="activity-place"
+                  className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                  value={nextPlace}
+                  onChange={(e) => setNextPlace(e.target.value)}
+                >
+                  <option value="">All accounts</option>
+                  {moneyPlaces.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             {categories.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="activity-category">Category</Label>
@@ -186,8 +265,16 @@ export function ActivityFilters({
               </div>
               {nextRange === "custom" && (
                 <div className="grid grid-cols-2 gap-2">
-                  <Input type="date" value={nextFrom} onChange={(e) => setNextFrom(e.target.value)} />
-                  <Input type="date" value={nextTo} onChange={(e) => setNextTo(e.target.value)} />
+                  <Input
+                    type="date"
+                    value={nextFrom}
+                    onChange={(e) => setNextFrom(e.target.value)}
+                  />
+                  <Input
+                    type="date"
+                    value={nextTo}
+                    onChange={(e) => setNextTo(e.target.value)}
+                  />
                 </div>
               )}
             </div>
@@ -223,9 +310,20 @@ export function ActivityFilters({
                 </div>
               )}
             </div>
-            <Button type="button" className="w-full" disabled={pending} onClick={apply}>
-              {pending ? "Applying…" : "Apply filters"}
-            </Button>
+            <div className="flex gap-2 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
+                disabled={pending}
+                onClick={resetAll}
+              >
+                Reset
+              </Button>
+              <Button type="button" className="flex-[2]" disabled={pending} onClick={apply}>
+                {pending ? "Applying…" : "Apply filters"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

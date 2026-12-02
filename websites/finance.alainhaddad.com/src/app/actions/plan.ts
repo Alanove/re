@@ -641,3 +641,347 @@ export async function archiveDebtAction(formData: FormData): Promise<void> {
   });
   revalidatePlan();
 }
+
+export type PlanActionResult = { ok: true } | { ok: false; error: string };
+
+export async function createLoanResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const schema = z.object({
+    name: z.string().trim().min(1).max(80),
+    monthlyAmount: amountSchema,
+    startMonth: monthSchema,
+    endMonth: monthSchema,
+  });
+  const parsed = schema.safeParse({
+    name: formData.get("name"),
+    monthlyAmount: formData.get("monthlyAmount"),
+    startMonth: formData.get("startMonth"),
+    endMonth: formData.get("endMonth"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Check the loan name, monthly amount, and months." };
+  }
+  if (parsed.data.endMonth < parsed.data.startMonth) {
+    return { ok: false, error: "End month must be on or after the start month." };
+  }
+
+  await prisma.loan.create({
+    data: {
+      householdId: member.householdId,
+      name: parsed.data.name,
+      monthlyAmount: parsed.data.monthlyAmount,
+      startMonth: parsed.data.startMonth,
+      endMonth: parsed.data.endMonth,
+    },
+  });
+  revalidatePlan();
+  return { ok: true };
+}
+
+export async function updateLoanResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const schema = z.object({
+    loanId: z.string().min(1),
+    name: z.string().trim().min(1).max(80),
+    monthlyAmount: amountSchema,
+    startMonth: monthSchema,
+    endMonth: monthSchema,
+  });
+  const parsed = schema.safeParse({
+    loanId: formData.get("loanId"),
+    name: formData.get("name"),
+    monthlyAmount: formData.get("monthlyAmount"),
+    startMonth: formData.get("startMonth"),
+    endMonth: formData.get("endMonth"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: "Check the loan fields." };
+  }
+  if (parsed.data.endMonth < parsed.data.startMonth) {
+    return { ok: false, error: "End month must be on or after the start month." };
+  }
+  await prisma.loan.updateMany({
+    where: { id: parsed.data.loanId, householdId: member.householdId, archivedAt: null },
+    data: {
+      name: parsed.data.name,
+      monthlyAmount: parsed.data.monthlyAmount,
+      startMonth: parsed.data.startMonth,
+      endMonth: parsed.data.endMonth,
+    },
+  });
+  revalidatePlan();
+  return { ok: true };
+}
+
+export async function markLoanPaidResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const loanId = String(formData.get("loanId") ?? "");
+  const month = String(formData.get("month") ?? currentMonth());
+  const dateRaw = String(formData.get("date") ?? "").trim();
+  const paymentDate = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : todayIsoDate();
+
+  if (!loanId || !monthSchema.safeParse(month).success) {
+    return { ok: false, error: "Pick a valid loan and month." };
+  }
+
+  const loan = await prisma.loan.findFirst({
+    where: { id: loanId, householdId: member.householdId, archivedAt: null },
+  });
+  if (!loan) {
+    return { ok: false, error: "Loan not found." };
+  }
+  if (month < loan.startMonth || month > loan.endMonth) {
+    return { ok: false, error: "That month is outside this loan’s schedule." };
+  }
+
+  const existing = await prisma.loanPayment.findUnique({
+    where: { loanId_month: { loanId, month } },
+  });
+  if (existing) {
+    return { ok: false, error: `${month} is already marked paid.` };
+  }
+
+  const category =
+    (await prisma.category.findFirst({
+      where: { householdId: member.householdId, name: "Home" },
+    })) ??
+    (await prisma.category.findFirst({
+      where: { householdId: member.householdId, kind: "FAMILY" },
+    }));
+  if (!category) {
+    return { ok: false, error: "No expense category found for this loan." };
+  }
+
+  const place = await resolveMoneyPlaceId({
+    householdId: member.householdId,
+    memberId: member.id,
+    displayName: member.displayName,
+    moneyPlaceId: String(formData.get("moneyPlaceId") ?? ""),
+  });
+  if (!place.ok) return place;
+
+  const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
+  if (loan.monthlyAmount > available) {
+    return {
+      ok: false,
+      error: "Not enough in that account for this loan payment. Pick another account or add funds first.",
+    };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const payment = await tx.loanPayment.create({
+      data: { loanId, month },
+    });
+    await tx.expense.create({
+      data: {
+        householdId: member.householdId,
+        memberId: member.id,
+        moneyPlaceId: place.placeId,
+        categoryId: category.id,
+        amount: loan.monthlyAmount,
+        date: paymentDate,
+        description: `${loan.name} installment (${month})`,
+        funding: "OWN",
+        loanPaymentId: payment.id,
+        isCardPayoff: false,
+      },
+    });
+  });
+
+  revalidatePlan();
+  return { ok: true };
+}
+
+export async function undoLoanPaymentAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const paymentId = String(formData.get("paymentId") ?? "");
+  if (!paymentId) {
+    return { ok: false, error: "Missing loan payment." };
+  }
+
+  const payment = await prisma.loanPayment.findFirst({
+    where: { id: paymentId, loan: { householdId: member.householdId } },
+    include: { expense: true },
+  });
+  if (!payment) {
+    return { ok: false, error: "Payment not found." };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    if (payment.expense) {
+      await tx.expense.delete({ where: { id: payment.expense.id } });
+    }
+    await tx.loanPayment.delete({ where: { id: payment.id } });
+  });
+
+  revalidatePlan();
+  return { ok: true };
+}
+
+export async function archiveLoanResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const loanId = String(formData.get("loanId") ?? "");
+  if (!loanId) return { ok: false, error: "Missing loan." };
+  await prisma.loan.updateMany({
+    where: { id: loanId, householdId: member.householdId },
+    data: { archivedAt: new Date() },
+  });
+  revalidatePlan();
+  return { ok: true };
+}
+
+export async function markBillPaidResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const billId = String(formData.get("billId") ?? "");
+  const month = String(formData.get("month") ?? currentMonth());
+  if (!billId || !monthSchema.safeParse(month).success) {
+    return { ok: false, error: "Invalid bill or month." };
+  }
+
+  const bill = await prisma.bill.findFirst({
+    where: { id: billId, householdId: member.householdId, archivedAt: null },
+  });
+  if (!bill || !billActiveInMonth(bill, month)) {
+    return { ok: false, error: "Bill not found or inactive." };
+  }
+
+  const existing = await prisma.billPayment.findUnique({
+    where: { billId_month: { billId, month } },
+  });
+  if (existing) {
+    return { ok: false, error: "Already marked paid for this month." };
+  }
+
+  const category =
+    (bill.categoryId
+      ? await prisma.category.findFirst({
+          where: { id: bill.categoryId, householdId: member.householdId },
+        })
+      : null) ??
+    (await prisma.category.findFirst({
+      where: { householdId: member.householdId, name: "Home" },
+    })) ??
+    (await prisma.category.findFirst({
+      where: { householdId: member.householdId, kind: "FAMILY" },
+    }));
+  if (!category) {
+    return { ok: false, error: "No expense category found." };
+  }
+
+  const place = await resolveMoneyPlaceId({
+    householdId: member.householdId,
+    memberId: member.id,
+    displayName: member.displayName,
+    moneyPlaceId: String(formData.get("moneyPlaceId") ?? ""),
+  });
+  if (!place.ok) return place;
+
+  const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
+  if (bill.amount > available) {
+    return {
+      ok: false,
+      error: "Not enough in that account for this bill. Pick another account or add funds first.",
+    };
+  }
+
+  const day = Math.min(
+    bill.dueDay,
+    new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
+  );
+  const date = `${month}-${String(day).padStart(2, "0")}`;
+
+  await prisma.$transaction(async (tx) => {
+    const payment = await tx.billPayment.create({
+      data: { billId, month },
+    });
+    await tx.expense.create({
+      data: {
+        householdId: member.householdId,
+        memberId: member.id,
+        moneyPlaceId: place.placeId,
+        categoryId: category.id,
+        amount: bill.amount,
+        date,
+        description: bill.name,
+        funding: "OWN",
+        billPaymentId: payment.id,
+        isCardPayoff: false,
+      },
+    });
+  });
+
+  revalidatePlan();
+  return { ok: true };
+}
+
+export async function payCardCycleResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const cycleId = String(formData.get("cycleId") ?? "");
+  if (!cycleId) return { ok: false, error: "Missing card cycle." };
+
+  const cycle = await prisma.cardCycle.findFirst({
+    where: {
+      id: cycleId,
+      settledAt: null,
+      creditCard: { householdId: member.householdId },
+    },
+    include: {
+      expenses: { where: { isCardPayoff: false } },
+      creditCard: true,
+    },
+  });
+  if (!cycle) return { ok: false, error: "Card cycle not found or already paid." };
+
+  const total = cycle.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  if (total <= 0) return { ok: false, error: "Nothing to pay on this cycle." };
+
+  const place = await resolveMoneyPlaceId({
+    householdId: member.householdId,
+    memberId: member.id,
+    displayName: member.displayName,
+    moneyPlaceId: String(formData.get("moneyPlaceId") ?? ""),
+  });
+  if (!place.ok) return place;
+
+  const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
+  if (total > available) {
+    return {
+      ok: false,
+      error: "Not enough in that account to pay the card. Pick another account or add funds first.",
+    };
+  }
+
+  const category =
+    (await prisma.category.findFirst({
+      where: { householdId: member.householdId, name: "Home" },
+    })) ??
+    (await prisma.category.findFirst({
+      where: { householdId: member.householdId },
+    }));
+  if (!category) return { ok: false, error: "No expense category found." };
+
+  await prisma.$transaction(async (tx) => {
+    await tx.cardCycle.update({
+      where: { id: cycle.id },
+      data: { settledAt: new Date(), settledAmount: total },
+    });
+    await tx.expense.create({
+      data: {
+        householdId: member.householdId,
+        memberId: member.id,
+        moneyPlaceId: place.placeId,
+        categoryId: category.id,
+        amount: total,
+        date: todayIsoDate(),
+        description: `${cycle.creditCard.name} payoff`,
+        funding: "OWN",
+        creditCardId: cycle.creditCardId,
+        cardCycleId: cycle.id,
+        isCardPayoff: true,
+      },
+    });
+  });
+
+  revalidatePlan();
+  return { ok: true };
+}
