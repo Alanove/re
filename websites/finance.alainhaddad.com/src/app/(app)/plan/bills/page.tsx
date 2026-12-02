@@ -4,6 +4,7 @@ import {
   updateBillAction,
 } from "@/app/actions/plan";
 import { BillSettleForm } from "@/components/bill-settle-fields";
+import { BillUndoButton } from "@/components/bill-undo-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -79,6 +80,9 @@ export default async function PlanBillsPage() {
                     defaultPlaceId={defaultPlaceId}
                     currency={currency}
                   />
+                )}
+                {!unpaid && bill.payments[0] && (
+                  <BillUndoButton paymentId={bill.payments[0].id} />
                 )}
                 <details className="text-sm">
                   <summary className="cursor-pointer text-muted">Edit</summary>

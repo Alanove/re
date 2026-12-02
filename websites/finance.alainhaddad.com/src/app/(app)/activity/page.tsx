@@ -400,7 +400,7 @@ export default async function ActivityPage({
           : row.loanPaymentId
             ? "Loan payment can’t be edited here. Manage it on Plan → Loans."
             : row.billPaymentId
-              ? "Bill payment can’t be edited here. Archive the bill on Plan if needed."
+              ? "Bill payment can’t be deleted here. Undo it on Plan → Bills."
               : row.debtId || debtEntry
                 ? "This is tied to a debt. Delete it to undo, or add and settle on Loans & Debts."
                 : null;

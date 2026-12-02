@@ -779,6 +779,29 @@ export async function markBillPaidResultAction(formData: FormData): Promise<Plan
   return settleBillFromForm(formData);
 }
 
+/** Removes a bill's settlement for one month: deletes its expense (money goes back) and reopens the month. */
+export async function undoBillPaymentResultAction(formData: FormData): Promise<PlanActionResult> {
+  const { member } = await requireAdult();
+  const paymentId = String(formData.get("paymentId") ?? "");
+  if (!paymentId) return { ok: false, error: "Missing bill payment." };
+
+  const payment = await prisma.billPayment.findFirst({
+    where: { id: paymentId, bill: { householdId: member.householdId } },
+    include: { expense: true },
+  });
+  if (!payment) return { ok: false, error: "Bill payment not found." };
+
+  await prisma.$transaction(async (tx) => {
+    if (payment.expense) {
+      await tx.expense.delete({ where: { id: payment.expense.id } });
+    }
+    await tx.billPayment.delete({ where: { id: payment.id } });
+  });
+
+  revalidatePlan();
+  return { ok: true };
+}
+
 export async function payCardCycleResultAction(formData: FormData): Promise<PlanActionResult> {
   const { member } = await requireAdult();
   const cycleId = String(formData.get("cycleId") ?? "");
