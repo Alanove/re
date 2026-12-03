@@ -9,6 +9,8 @@ import { OwedBreakdown } from "@/components/owed-breakdown";
 import { PersonDebtCard } from "@/components/person-debt-card";
 import { prisma } from "@/lib/db";
 import { invoiceRemainder, invoiceTotal } from "@/lib/invoice";
+import { renewalIsDue } from "@/lib/invoice-renewal";
+import { listPendingRenewals } from "@/lib/invoice-renewal-service";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
 import {
@@ -233,7 +235,19 @@ export default async function HomePage({
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 6);
 
+  // Yearly invoice reminders appear here once they are inside the reminder window.
+  const dueInvoiceRenewals = (await listPendingRenewals(member.householdId)).filter(
+    (row) => renewalIsDue(row.nextDate, today)
+  );
+
   const comingUp = [
+    ...dueInvoiceRenewals.map((row) => ({
+      id: `invoice-renewal-${row.id}`,
+      label: `${row.customerName}: ${row.description}`,
+      when: row.nextDate,
+      amount: row.totalMinor,
+      href: "/work/renewals",
+    })),
     ...unpaidBills.map((row) => ({
       id: `bill-${row.id}`,
       label: row.name,

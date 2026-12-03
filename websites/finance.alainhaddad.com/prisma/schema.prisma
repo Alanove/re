@@ -83,6 +83,7 @@ model Household {
   bills              Bill[]
   customers          Customer[]
   invoices           Invoice[]
+  invoiceRenewals    InvoiceRenewal[]
   billableCategories BillableCategory[]
   fxRates            FxRate[]
   payslipTemplates   PayslipTemplate[]
@@ -483,6 +484,7 @@ model Customer {
   services    Service[]
   invoices    Invoice[]
   incomes     Income[]
+  invoiceRenewals InvoiceRenewal[]
 
   @@index([householdId])
 }
@@ -534,14 +536,41 @@ model Invoice {
   dueDate      String
   taxBps       Int              @default(0)
   notes        String           @default("")
+  /// NONE | YEARLY. YEARLY invoices create an InvoiceRenewal reminder once fully paid.
+  recurrence   String           @default("NONE")
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
   lines        InvoiceLine[]
   payments     InvoicePayment[]
   incomes      Income[]
+  renewalSource  InvoiceRenewal? @relation("RenewalSource")
+  renewalIssued  InvoiceRenewal[] @relation("RenewalIssued")
 
   @@unique([householdId, number])
   @@index([householdId, status])
+}
+
+/// Reminder to re-issue a yearly invoice. One per source invoice.
+model InvoiceRenewal {
+  id               String    @id @default(cuid())
+  householdId      String
+  household        Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  customerId       String
+  customer         Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sourceInvoiceId  String    @unique
+  sourceInvoice    Invoice   @relation("RenewalSource", fields: [sourceInvoiceId], references: [id], onDelete: Cascade)
+  /// Source invoice due date plus one year (YYYY-MM-DD).
+  nextDate         String
+  /// PENDING | ISSUED | DISMISSED
+  status           String    @default("PENDING")
+  issuedInvoiceId  String?
+  issuedInvoice    Invoice?  @relation("RenewalIssued", fields: [issuedInvoiceId], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([householdId, status, nextDate])
+  @@index([customerId])
+  @@index([issuedInvoiceId])
 }
 
 model InvoiceLine {

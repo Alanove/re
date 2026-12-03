@@ -8,6 +8,13 @@ import {
   invoiceRemainder,
   lineTotal,
 } from "@/lib/invoice";
+import { parseRecurrence } from "@/lib/invoice-renewal";
+import {
+  dismissRenewal,
+  issueRenewal,
+  RenewalError,
+  syncRenewalForInvoice,
+} from "@/lib/invoice-renewal-service";
 import { toMinorUnits } from "@/lib/money";
 import { resolveMoneyPlaceId } from "@/lib/money-places";
 import { requireAdult } from "@/lib/session";
@@ -310,6 +317,8 @@ export async function createInvoiceAction(formData: FormData): Promise<ActionRes
     issueDate: dateSchema.default(todayIsoDate()),
     dueDate: dateSchema.default(todayIsoDate()),
     notes: z.string().trim().max(1000).default(""),
+    recurrence: z.enum(["NONE", "YEARLY"]).default("NONE"),
+    renewalId: z.string().trim().max(64).default(""),
   });
   const parsed = schema.safeParse({
     customerId: formData.get("customerId"),
@@ -317,6 +326,8 @@ export async function createInvoiceAction(formData: FormData): Promise<ActionRes
     issueDate: formData.get("issueDate") || todayIsoDate(),
     dueDate: formData.get("dueDate") || todayIsoDate(),
     notes: formData.get("notes") ?? "",
+    recurrence: parseRecurrence(formData.get("recurrence")),
+    renewalId: formData.get("renewalId") ?? "",
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the invoice fields." };
@@ -351,33 +362,54 @@ export async function createInvoiceAction(formData: FormData): Promise<ActionRes
     }
   }
 
-  const count = await prisma.invoice.count({ where: { householdId: member.householdId } });
-  const number = `INV-${String(count + 1).padStart(4, "0")}`;
+  let invoice: { id: string };
+  try {
+    invoice = await prisma.$transaction(async (tx) => {
+      const count = await tx.invoice.count({ where: { householdId: member.householdId } });
+      const number = `INV-${String(count + 1).padStart(4, "0")}`;
 
-  const invoice = await prisma.invoice.create({
-    data: {
-      householdId: member.householdId,
-      customerId: customer.id,
-      memberId: member.id,
-      businessId: parsed.data.businessId || null,
-      number,
-      status: "UNPAID",
-      issueDate: parsed.data.issueDate,
-      dueDate: parsed.data.dueDate,
-      taxBps: member.household.invoiceTaxBps,
-      notes: parsed.data.notes,
-      lines: {
-        create: lines.map((line, index) => ({
-          description: line.description,
-          categoryId: line.categoryId,
-          quantity: line.quantity,
-          unitAmount: line.unitAmount,
-          discountAmount: line.discountAmount,
-          sortOrder: index,
-        })),
-      },
-    },
-  });
+      const created = await tx.invoice.create({
+        data: {
+          householdId: member.householdId,
+          customerId: customer.id,
+          memberId: member.id,
+          businessId: parsed.data.businessId || null,
+          number,
+          status: "UNPAID",
+          issueDate: parsed.data.issueDate,
+          dueDate: parsed.data.dueDate,
+          taxBps: member.household.invoiceTaxBps,
+          notes: parsed.data.notes,
+          recurrence: parsed.data.recurrence,
+          lines: {
+            create: lines.map((line, index) => ({
+              description: line.description,
+              categoryId: line.categoryId,
+              quantity: line.quantity,
+              unitAmount: line.unitAmount,
+              discountAmount: line.discountAmount,
+              sortOrder: index,
+            })),
+          },
+        },
+      });
+
+      if (parsed.data.renewalId) {
+        await issueRenewal(tx, {
+          renewalId: parsed.data.renewalId,
+          householdId: member.householdId,
+          issuedInvoiceId: created.id,
+        });
+      }
+      return created;
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof RenewalError ? error.message : "Could not create the invoice.",
+    };
+  }
 
   revalidateWork();
   return { ok: true, id: invoice.id };
@@ -406,12 +438,14 @@ export async function updateInvoiceAction(formData: FormData): Promise<ActionRes
     dueDate: dateSchema,
     notes: z.string().trim().max(1000).default(""),
     businessId: z.string().optional().or(z.literal("")),
+    recurrence: z.enum(["NONE", "YEARLY"]).default("NONE"),
   });
   const parsed = schema.safeParse({
     issueDate: formData.get("issueDate") || invoice.issueDate,
     dueDate: formData.get("dueDate") || invoice.dueDate,
     notes: formData.get("notes") ?? invoice.notes,
     businessId: formData.get("businessId") ?? invoice.businessId ?? "",
+    recurrence: parseRecurrence(formData.get("recurrence")),
   });
   if (!parsed.success) {
     return { ok: false, error: "Check the invoice fields." };
@@ -431,6 +465,7 @@ export async function updateInvoiceAction(formData: FormData): Promise<ActionRes
         dueDate: parsed.data.dueDate,
         notes: parsed.data.notes,
         businessId: parsed.data.businessId || null,
+        recurrence: parsed.data.recurrence,
         status: "UNPAID",
         lines: {
           create: lines.map((line, index) => ({
@@ -529,6 +564,7 @@ export async function recordInvoicePaymentAction(formData: FormData): Promise<Ac
       where: { id: invoice.id },
       data: { status },
     });
+    await syncRenewalForInvoice(tx, invoice.id);
 
     return created;
   });
@@ -555,6 +591,19 @@ export async function voidInvoiceAction(formData: FormData): Promise<void> {
     where: { id: invoice.id },
     data: { status: "VOID" },
   });
+  revalidateWork();
+}
+
+/** Stop repeating a yearly invoice: its pending reminder is dismissed and never recreated. */
+export async function dismissInvoiceRenewalAction(formData: FormData): Promise<void> {
+  const { member } = await requireAdult();
+  const parsed = z.object({ renewalId: z.string().trim().min(1).max(64) }).safeParse({
+    renewalId: formData.get("renewalId"),
+  });
+  if (!parsed.success) {
+    return;
+  }
+  await dismissRenewal(member.householdId, parsed.data.renewalId);
   revalidateWork();
 }
 

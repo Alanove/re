@@ -20,6 +20,7 @@ import {
   recordPersonRepay,
 } from "@/lib/debt-service";
 import { deriveInvoiceStatus } from "@/lib/invoice";
+import { syncRenewalForInvoice } from "@/lib/invoice-renewal-service";
 import { toMinorUnits } from "@/lib/money";
 import {
   getMoneyPlaceBalance,
@@ -691,6 +692,7 @@ export async function deleteIncomeAction(formData: FormData): Promise<ActionResu
         where: { id: invoiceId },
         data: { status },
       });
+      await syncRenewalForInvoice(tx, invoiceId);
     });
   } else {
     try {

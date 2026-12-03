@@ -38,6 +38,7 @@ export type OpenInvoiceItem = {
   issueDate: string;
   dueDate: string;
   notes: string;
+  recurrence: string;
   customerId: string;
   customerName: string;
   customerPhone: string;
@@ -76,6 +77,11 @@ export function InvoicesBoard({
   defaultPlaceId,
   currency,
   initialCustomerId,
+  initialBusinessId,
+  initialDueDate,
+  initialNotes,
+  initialRecurrence,
+  renewalId,
   initialLines,
   autoOpenCreate = false,
 }: {
@@ -87,6 +93,12 @@ export function InvoicesBoard({
   defaultPlaceId?: string;
   currency: string;
   initialCustomerId?: string;
+  initialBusinessId?: string;
+  initialDueDate?: string;
+  initialNotes?: string;
+  initialRecurrence?: string;
+  /** Pending renewal being re-issued from the Renewals page. */
+  renewalId?: string;
   initialLines?: {
     description: string;
     categoryId: string | null;
@@ -441,6 +453,11 @@ export function InvoicesBoard({
             categories={categories}
             currency={currency}
             initialCustomerId={initialCustomerId}
+            initialBusinessId={initialBusinessId}
+            initialDueDate={initialDueDate}
+            initialNotes={initialNotes}
+            initialRecurrence={initialRecurrence}
+            renewalId={renewalId}
             initialLines={initialLines}
             onSuccess={() => setCreateOpen(false)}
           />
@@ -474,6 +491,7 @@ export function InvoicesBoard({
               initialIssueDate={editing.issueDate}
               initialDueDate={editing.dueDate}
               initialNotes={editing.notes}
+              initialRecurrence={editing.recurrence}
               initialLines={editing.lines.map((line) => ({
                 description: line.description,
                 categoryId: line.categoryId,

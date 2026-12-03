@@ -6,6 +6,7 @@ import {
   lineTotal,
   receiptCopy,
 } from "@/lib/invoice";
+import { loadRenewalForReissue } from "@/lib/invoice-renewal-service";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
 import { seedBillableCategories } from "@/lib/seed-billable";
 import { requireAdult } from "@/lib/session";
@@ -15,7 +16,11 @@ import { whatsappInvoiceUrl, whatsappReceiptUrl } from "@/lib/whatsapp";
 export default async function WorkInvoicesPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ invoiceCustomer?: string; serviceId?: string }>;
+  searchParams?: Promise<{
+    invoiceCustomer?: string;
+    serviceId?: string;
+    renewalId?: string;
+  }>;
 }) {
   const { member } = await requireAdult();
   await seedBillableCategories(member.householdId);
@@ -74,7 +79,13 @@ export default async function WorkInvoicesPage({
         (presetService.kind === "HOSTING" && row.name.toLowerCase() === "hosting")
     );
 
-  const builderInitialLines = presetService
+  const renewal = params.renewalId
+    ? await loadRenewalForReissue(member.householdId, params.renewalId)
+    : null;
+
+  const builderInitialLines = renewal
+    ? renewal.lines
+    : presetService
     ? [
         {
           description: presetService.name,
@@ -112,6 +123,7 @@ export default async function WorkInvoicesPage({
       issueDate: invoice.issueDate,
       dueDate: invoice.dueDate,
       notes: invoice.notes,
+      recurrence: invoice.recurrence,
       customerId: invoice.customerId,
       customerName: invoice.customer.name,
       customerPhone: invoice.customer.phone,
@@ -179,9 +191,14 @@ export default async function WorkInvoicesPage({
       }))}
       defaultPlaceId={defaultPlaceId}
       currency={currency}
-      initialCustomerId={params.invoiceCustomer}
+      initialCustomerId={renewal?.customerId ?? params.invoiceCustomer}
+      initialBusinessId={renewal?.businessId ?? undefined}
+      initialDueDate={renewal?.nextDate}
+      initialNotes={renewal?.notes}
+      initialRecurrence={renewal ? "YEARLY" : undefined}
+      renewalId={renewal?.id}
       initialLines={builderInitialLines}
-      autoOpenCreate={Boolean(params.invoiceCustomer || params.serviceId)}
+      autoOpenCreate={Boolean(renewal || params.invoiceCustomer || params.serviceId)}
     />
   );
 }

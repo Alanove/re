@@ -62,6 +62,8 @@ export function InvoiceBuilder({
   initialDueDate,
   initialNotes,
   initialLines,
+  initialRecurrence,
+  renewalId,
   onSuccess,
 }: {
   customers: Customer[];
@@ -82,10 +84,15 @@ export function InvoiceBuilder({
     unitAmount: number;
     discountAmount: number;
   }[];
+  /** "YEARLY" ticks the Repeat every year box. */
+  initialRecurrence?: string;
+  /** Pending renewal this invoice re-issues; it is marked issued on save. */
+  renewalId?: string;
   onSuccess?: () => void;
 }) {
   const router = useRouter();
   const reactId = useId();
+  const [repeatYearly, setRepeatYearly] = useState(initialRecurrence === "YEARLY");
   const [lineSeq, setLineSeq] = useState(
     Math.max(1, initialLines?.length ?? 1)
   );
@@ -173,6 +180,7 @@ export function InvoiceBuilder({
         setNotes("");
         setIssueDate(todayIsoDate());
         setDueDate(todayIsoDate());
+        setRepeatYearly(false);
       }
       router.refresh();
       onSuccess?.();
@@ -251,6 +259,25 @@ export function InvoiceBuilder({
         value={notes}
         onChange={(event) => setNotes(event.target.value)}
       />
+      {mode === "create" && renewalId ? (
+        <input type="hidden" name="renewalId" value={renewalId} />
+      ) : null}
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="recurrence"
+          value="YEARLY"
+          className="mt-1 h-4 w-4"
+          checked={repeatYearly}
+          onChange={(event) => setRepeatYearly(event.target.checked)}
+        />
+        <span>
+          <span className="font-medium">Repeat every year</span>
+          <span className="block text-xs text-muted">
+            When fully paid, a reminder is created for the same due date next year.
+          </span>
+        </span>
+      </label>
 
       <div className="space-y-3">
         {lines.map((line, index) => (
