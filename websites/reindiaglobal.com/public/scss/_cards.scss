@@ -1,0 +1,270 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+// Industry tiles: three large cards, then a compact icon grid (Stitch "Primary Industries Served").
+.industry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: t.$space-md;
+
+  @include m.up(md) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  @include m.up(lg) {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.industry-card {
+  @include m.card;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-md;
+  padding: t.$space-lg;
+  grid-column: 1 / -1;
+
+  @include m.up(md) {
+    grid-column: span 2;
+  }
+
+  &__icon {
+    color: t.$color-secondary;
+    font-size: 40px;
+    font-variation-settings:
+      'FILL' 1,
+      'wght' 400,
+      'GRAD' 0,
+      'opsz' 40;
+  }
+
+  &__title {
+    @include m.type(headline-md);
+  }
+
+  &__text {
+    margin-top: t.$space-xs;
+    color: t.$color-on-surface-variant;
+  }
+}
+
+.industry-tile {
+  @include m.card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-sm;
+  min-height: 112px;
+  padding: t.$space-md;
+  text-align: center;
+
+  @include m.up(md) {
+    grid-column: span 1;
+  }
+
+  .material-symbols-outlined {
+    color: t.$color-primary;
+    font-size: 30px;
+  }
+
+  &__title {
+    @include m.label;
+    font-weight: 700;
+    color: t.$color-on-surface;
+  }
+}
+
+// Solution category cards.
+.category-grid {
+  display: grid;
+  gap: t.$space-lg;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+
+.category-card {
+  @include m.card;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  &__media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: t.$color-surface-lowest;
+    overflow: hidden;
+
+    img {
+      @include m.cover-image;
+      transition: transform t.$transition-slow;
+    }
+  }
+
+  &:hover &__media img {
+    transform: scale(1.04);
+  }
+
+  &__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: t.$color-surface-container;
+    color: t.$color-outline;
+
+    .material-symbols-outlined {
+      font-size: 56px;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: t.$space-md;
+    right: t.$space-md;
+    padding: 2px 8px;
+    background: t.$color-primary;
+    color: t.$color-white;
+    @include m.label(label-sm);
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: t.$space-sm;
+    padding: t.$space-md;
+    border-top: 1px solid t.$color-outline-variant;
+  }
+
+  &__title {
+    @include m.type(headline-sm);
+  }
+
+  &__text {
+    color: t.$color-on-surface-variant;
+    @include m.type(body-sm);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: t.$space-sm;
+    color: t.$color-on-surface-variant;
+    @include m.label(label-sm);
+
+    .material-symbols-outlined {
+      font-size: 22px;
+      color: t.$color-outline;
+      transition: color t.$transition-base;
+    }
+  }
+
+  &:hover &__foot .material-symbols-outlined {
+    color: t.$color-secondary;
+  }
+}
+
+// Values strip on the near-black band.
+.values {
+  background: t.$color-primary-dark;
+  color: t.$color-white;
+  @include m.section-spacing;
+
+  &__head {
+    margin-bottom: t.$space-xl;
+
+    h2 {
+      color: t.$color-white;
+      @include m.type(headline-lg-mobile);
+
+      @include m.up(md) {
+        @include m.type(headline-lg);
+      }
+    }
+
+    p {
+      margin-top: t.$space-sm;
+      max-width: 640px;
+      color: t.$color-primary-fixed-dim;
+    }
+  }
+
+  &__list {
+    display: grid;
+    gap: t.$space-lg;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-sm;
+    padding-left: t.$space-md;
+    border-left: 4px solid t.$color-accent;
+  }
+
+  &__icon {
+    color: t.$color-accent;
+    font-size: 32px;
+  }
+
+  &__title {
+    color: t.$color-white;
+    @include m.type(headline-md);
+  }
+
+  &__text {
+    color: t.$color-primary-fixed-dim;
+    @include m.type(body-sm);
+  }
+}
+
+.cta-band {
+  background: t.$color-primary;
+  color: t.$color-white;
+  border-top: 4px solid t.$color-secondary;
+
+  &__inner {
+    @include m.container;
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-lg;
+    padding-block: t.$space-xl;
+
+    @include m.up(md) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  &__eyebrow {
+    color: t.$color-secondary-fixed-dim;
+    @include m.label;
+  }
+
+  &__title {
+    margin-top: t.$space-xs;
+    color: t.$color-white;
+    @include m.type(headline-lg-mobile);
+
+    @include m.up(md) {
+      @include m.type(headline-lg);
+    }
+  }
+
+  &__text {
+    margin-top: t.$space-sm;
+    max-width: 640px;
+    color: t.$color-primary-fixed-dim;
+    @include m.type(body-lg);
+  }
+}

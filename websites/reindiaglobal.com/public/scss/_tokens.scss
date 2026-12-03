@@ -1,0 +1,128 @@
+// Design tokens. Every component reads from here only.
+//
+// Source: Stitch export "Modern Industrial Nexus" (docs/design/modern_industrial_nexus/DESIGN.md and the
+// Tailwind config inside docs/design/*/code.html). R&E India has no logo file yet, so the palette is the one
+// the user approved in that design. When a logo is added, re-sample it (brand-colors rule) and update this file.
+@use 'sass:list';
+@use 'sass:map';
+
+// Brand
+$color-primary: #0a1d37; // Stitch primary-container: the navy of the design
+$color-primary-dark: #00030a; // Stitch primary: near-black ink for the footer and stat band
+$color-primary-soft: #364763; // Stitch on-primary-fixed-variant
+$color-on-primary-container: #7586a5; // muted text on navy
+$color-primary-fixed: #d6e3ff;
+$color-primary-fixed-dim: #b6c7e9;
+
+// Safety orange. #fe5e1e is the exact Stitch accent. White text on it is only 3.1:1, so it is used for
+// fills carrying dark text, large display text on navy and decoration. Buttons with white text use
+// $color-secondary (#ab3600, 6.4:1 on white).
+$color-accent: #fe5e1e;
+$color-on-accent: #551600;
+$color-secondary: #ab3600;
+$color-secondary-dark: #832700;
+$color-secondary-fixed: #ffdbcf;
+$color-secondary-fixed-dim: #ffb59c;
+
+// Neutrals and surfaces (cool, matching the navy)
+$color-background: #f7f9fb;
+$color-surface: #f7f9fb;
+$color-surface-lowest: #ffffff;
+$color-surface-low: #f2f4f6;
+$color-surface-container: #eceef0;
+$color-surface-high: #e6e8ea;
+$color-surface-highest: #e0e3e5;
+$color-on-surface: #191c1e;
+$color-on-surface-variant: #44474d;
+$color-outline: #75777e;
+$color-outline-variant: #c5c6ce;
+$color-white: #ffffff;
+
+// Feedback
+$color-error: #ba1a1a;
+$color-error-container: #ffdad6;
+$color-success: #1e6b3a;
+$color-success-container: #d7f2df;
+
+// Typography
+$font-family-heading: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+$font-family-base: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+$font-family-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+$font-family-icons: 'Material Symbols Outlined';
+
+// name: (family, size, line-height, weight, letter-spacing)
+$type-scale: (
+  headline-xl: ('heading', 48px, 56px, 800, -0.02em),
+  headline-xl-mobile: ('heading', 34px, 42px, 800, -0.015em),
+  headline-lg: ('heading', 32px, 40px, 700, -0.01em),
+  headline-lg-mobile: ('heading', 28px, 36px, 700, 0),
+  headline-md: ('heading', 24px, 32px, 600, 0),
+  headline-sm: ('heading', 18px, 24px, 700, 0),
+  body-lg: ('base', 18px, 28px, 400, 0),
+  body-md: ('base', 16px, 24px, 400, 0),
+  body-sm: ('base', 14px, 20px, 400, 0),
+  label-md: ('mono', 14px, 20px, 500, 0.05em),
+  label-sm: ('mono', 12px, 16px, 500, 0.05em)
+);
+
+// Spacing
+$space-xs: 4px;
+$space-sm: 8px;
+$space-md: 16px;
+$space-lg: 24px;
+$space-xl: 48px;
+$space-2xl: 80px;
+$gutter: 24px;
+$margin-mobile: 16px;
+$margin-desktop: 48px;
+$container-max: 1280px;
+$header-height: 80px;
+$header-height-mobile: 64px;
+
+// Shape and depth (Stitch: DEFAULT 0.125rem, lg 0.25rem, xl 0.5rem)
+$radius-sm: 0.125rem;
+$radius-md: 0.25rem;
+$radius-lg: 0.5rem;
+$shadow-sm: 0 1px 2px rgba(10, 29, 55, 0.06);
+$shadow-md: 0 8px 24px rgba(10, 29, 55, 0.08);
+$shadow-lg: 0 25px 50px -12px rgba(10, 29, 55, 0.35);
+
+// Motion
+$transition-fast: 150ms ease;
+$transition-base: 200ms ease;
+$transition-slow: 500ms ease;
+
+// Breakpoints (min-width)
+$breakpoints: (
+  sm: 640px,
+  md: 768px,
+  lg: 1024px,
+  xl: 1280px
+);
+
+@function type-value($name, $index) {
+  @return list.nth(map.get($type-scale, $name), $index);
+}
+
+// Colours published as CSS custom properties (--color-*). The rich text editor reads these for its swatches
+// and content templates, so keep the names stable across sites.
+$css-colors: (
+  'primary': $color-primary,
+  'primary-dark': $color-primary-dark,
+  'secondary': $color-secondary,
+  'secondary-fixed': $color-secondary-fixed,
+  'accent': $color-accent,
+  'on-surface': $color-on-surface,
+  'on-surface-variant': $color-on-surface-variant,
+  'outline': $color-outline,
+  'surface': $color-surface,
+  'surface-low': $color-surface-low,
+  'surface-high': $color-surface-high,
+  'white': $color-white
+);
+
+@mixin color-vars {
+  @each $name, $value in $css-colors {
+    --color-#{$name}: #{$value};
+  }
+}

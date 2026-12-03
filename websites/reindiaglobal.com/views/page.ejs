@@ -1,0 +1,34 @@
+<%- include('partials/page-header', { title: page.header || page.title, lead: page.summary, image: page.heroImage }) %>
+<div class="inner-layout">
+	<article>
+		<% if (page.content) { %><div class="prose"><%- page.content %></div><% } %>
+
+		<% if (page.children.length) { %>
+			<section aria-labelledby="child-pages-title">
+				<h2 class="section-head__title" id="child-pages-title">In this section</h2>
+				<ul class="link-grid">
+					<% page.children.forEach(function (child) { %>
+						<li>
+							<a class="link-card" href="<%= child.url %>">
+								<span class="link-card__icon material-symbols-outlined" aria-hidden="true"><%= child.icon || 'arrow_forward' %></span>
+								<span>
+									<span class="link-card__title"><%= child.title %></span>
+									<% if (child.summary) { %><span class="link-card__text"><%= child.summary %></span><% } %>
+								</span>
+							</a>
+						</li>
+					<% }) %>
+				</ul>
+			</section>
+		<% } %>
+
+		<%- include('partials/gallery') %>
+	</article>
+	<aside>
+		<div class="side-card">
+			<p class="side-card__title"><%= settings.ctaBand.title || 'Discuss your project' %></p>
+			<p class="side-card__text"><%= settings.ctaBand.text || 'Share your requirements and our engineering team will reply.' %></p>
+			<a class="btn btn--accent btn--block" href="<%= quoteUrl %>"><%= settings.ctaBand.label || 'Get a Quote' %></a>
+		</div>
+	</aside>
+</div>

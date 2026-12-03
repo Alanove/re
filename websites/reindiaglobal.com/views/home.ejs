@@ -1,0 +1,163 @@
+<%
+	const slides = home.hero.enabled ? home.hero.slides : [];
+	const featuredIndustries = homeIndustries.slice(0, 3);
+	const otherIndustries = homeIndustries.slice(3);
+%>
+<% if (slides.length) { %>
+	<section class="hero" data-hero-slider aria-roledescription="carousel" aria-label="Highlights">
+		<div class="hero__slides">
+			<% slides.forEach(function (slide, index) { %>
+				<div class="hero__slide<%= index === 0 ? ' is-active' : '' %>" data-slide<%- index === 0 ? '' : ' aria-hidden="true"' %> role="group" aria-roledescription="slide" aria-label="<%= index + 1 %> of <%= slides.length %>">
+					<div class="hero__media">
+						<% if (slide.video) { %>
+							<video src="<%= slide.video %>" muted loop playsinline autoplay preload="metadata" aria-hidden="true"<% if (slide.image) { %> poster="<%= slide.image %>"<% } %>></video>
+						<% } else if (slide.image) { %>
+							<img src="<%= slide.image %>" alt=""<%- index === 0 ? ' fetchpriority="high"' : ' loading="lazy"' %> />
+						<% } %>
+					</div>
+					<div class="hero__inner">
+						<div class="hero__content">
+							<% if (settings.tagline) { %><p class="hero__eyebrow"><%= settings.tagline %></p><% } %>
+							<% if (index === 0) { %><h1 class="hero__title"><%= slide.title %></h1><% } else { %><h2 class="hero__title"><%= slide.title %></h2><% } %>
+							<% if (slide.text) { %><p class="hero__text"><%= slide.text %></p><% } %>
+							<% if (slide.primaryCta.label || slide.secondaryCta.label) { %>
+								<div class="hero__actions">
+									<% if (slide.primaryCta.label) { %><a class="btn btn--accent btn--lg" href="<%= slide.primaryCta.url %>"><%= slide.primaryCta.label %></a><% } %>
+									<% if (slide.secondaryCta.label) { %><a class="btn btn--outline-light btn--lg" href="<%= slide.secondaryCta.url %>"><%= slide.secondaryCta.label %></a><% } %>
+								</div>
+							<% } %>
+						</div>
+					</div>
+				</div>
+			<% }) %>
+		</div>
+		<% if (slides.length > 1) { %>
+			<div class="hero__controls">
+				<% slides.forEach(function (slide, index) { %>
+					<button class="hero__dot<%= index === 0 ? ' is-active' : '' %>" type="button" data-slide-dot aria-label="Show slide <%= index + 1 %>"></button>
+				<% }) %>
+			</div>
+		<% } %>
+	</section>
+<% } %>
+
+<% if (home.about.enabled) { %>
+	<section class="section" aria-labelledby="about-title">
+		<div class="container home-about">
+			<div>
+				<h2 class="home-about__title" id="about-title"><%= home.about.title %></h2>
+				<% if (home.about.lead) { %><p class="home-about__lead"><%= home.about.lead %></p><% } %>
+				<% if (home.about.text) { %><p class="home-about__text"><%= home.about.text %></p><% } %>
+				<% if (home.about.cta.label) { %>
+					<a class="btn btn--outline home-about__cta" href="<%= home.about.cta.url %>"><%= home.about.cta.label %></a>
+				<% } %>
+			</div>
+			<% if (home.about.image || home.about.statValue) { %>
+				<div class="home-about__visual">
+					<% if (home.about.image) { %><img src="<%= home.about.image %>" alt="" loading="lazy" /><% } %>
+					<% if (home.about.statValue) { %>
+						<div class="home-about__stat">
+							<span class="home-about__stat-value"><%= home.about.statValue %></span>
+							<% if (home.about.statLabel) { %><span class="home-about__stat-label"><%= home.about.statLabel %></span><% } %>
+						</div>
+					<% } %>
+				</div>
+			<% } %>
+		</div>
+	</section>
+<% } %>
+
+<% if (home.whyUs.enabled && home.whyUs.items.length) { %>
+	<section class="values" aria-labelledby="values-title">
+		<div class="container">
+			<div class="values__head">
+				<h2 id="values-title"><%= home.whyUs.title %></h2>
+				<% if (home.whyUs.intro) { %><p><%= home.whyUs.intro %></p><% } %>
+			</div>
+			<ul class="values__list">
+				<% home.whyUs.items.forEach(function (item) { %>
+					<li class="values__item">
+						<span class="values__icon material-symbols-outlined" aria-hidden="true"><%= item.icon || 'verified' %></span>
+						<h3 class="values__title"><%= item.title %></h3>
+						<% if (item.text) { %><p class="values__text"><%= item.text %></p><% } %>
+					</li>
+				<% }) %>
+			</ul>
+		</div>
+	</section>
+<% } %>
+
+<% if (home.industries.enabled && homeIndustries.length) { %>
+	<section class="section" aria-labelledby="industries-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<h2 class="section-head__title" id="industries-title"><%= home.industries.title %></h2>
+					<% if (home.industries.intro) { %><p class="section-head__intro"><%= home.industries.intro %></p><% } %>
+				</div>
+				<a class="section-head__link" href="<%= homeIndustries[0].ancestors.length ? homeIndustries[0].ancestors[0].url : '/' %>">All industries <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+			</div>
+			<div class="industry-grid">
+				<% featuredIndustries.forEach(function (industry) { %>
+					<a class="industry-card" href="<%= industry.url %>">
+						<span class="industry-card__icon material-symbols-outlined" aria-hidden="true"><%= industry.icon || 'factory' %></span>
+						<div>
+							<h3 class="industry-card__title"><%= industry.title %></h3>
+							<% if (industry.summary) { %><p class="industry-card__text"><%= industry.summary %></p><% } %>
+						</div>
+					</a>
+				<% }) %>
+				<% otherIndustries.forEach(function (industry) { %>
+					<a class="industry-tile" href="<%= industry.url %>">
+						<span class="material-symbols-outlined" aria-hidden="true"><%= industry.icon || 'factory' %></span>
+						<span class="industry-tile__title"><%= industry.title %></span>
+					</a>
+				<% }) %>
+			</div>
+		</div>
+	</section>
+<% } %>
+
+<% if (home.categories.enabled && homeCategories.length) { %>
+	<section class="section section--alt" aria-labelledby="categories-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<h2 class="section-head__title" id="categories-title"><%= home.categories.title %></h2>
+					<% if (home.categories.intro) { %><p class="section-head__intro"><%= home.categories.intro %></p><% } %>
+				</div>
+				<a class="section-head__link" href="/products">Explore all solutions <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+			</div>
+			<ul class="category-grid">
+				<% homeCategories.forEach(function (category) { %>
+					<li><%- include('partials/category-card', { category: category }) %></li>
+				<% }) %>
+			</ul>
+		</div>
+	</section>
+<% } %>
+
+<% if (home.featuredProducts.enabled && homeProducts.length) { %>
+	<section class="section" aria-labelledby="featured-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<h2 class="section-head__title" id="featured-title"><%= home.featuredProducts.title %></h2>
+					<% if (home.featuredProducts.intro) { %><p class="section-head__intro"><%= home.featuredProducts.intro %></p><% } %>
+				</div>
+				<% if (home.featuredProducts.cta.label) { %>
+					<a class="section-head__link" href="<%= home.featuredProducts.cta.url %>"><%= home.featuredProducts.cta.label %> <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+				<% } %>
+			</div>
+			<ul class="product-grid">
+				<% homeProducts.forEach(function (product) { %>
+					<li><%- include('partials/product-card', { product: product }) %></li>
+				<% }) %>
+			</ul>
+		</div>
+	</section>
+<% } %>
+
+<% if (home.contact.enabled) { %>
+	<%- include('partials/cta-band', { eyebrow: settings.siteName, title: home.contact.title, text: home.contact.intro, label: settings.ctaBand.label || 'Get a Quote' }) %>
+<% } %>

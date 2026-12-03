@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title><%= seo.title %></title>
+	<% if (seo.description) { %><meta name="description" content="<%= seo.description %>" /><% } %>
+	<% if (seo.keywords) { %><meta name="keywords" content="<%= seo.keywords %>" /><% } %>
+	<link rel="canonical" href="<%= seo.canonical %>" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="<%= settings.siteName %>" />
+	<meta property="og:title" content="<%= seo.title %>" />
+	<% if (seo.description) { %><meta property="og:description" content="<%= seo.description %>" /><% } %>
+	<meta property="og:url" content="<%= seo.canonical %>" />
+	<% if (seo.image) { %><meta property="og:image" content="<%= /^https?:/.test(seo.image) ? seo.image : baseUrl + seo.image %>" /><% } %>
+	<meta name="theme-color" content="<%= settings.themeColor %>" />
+	<% if (settings.favicon) { %><link rel="icon" href="<%= settings.favicon %>" /><% } %>
+	<link rel="preload" href="/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+	<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" />
+	<link rel="stylesheet" href="/css/main.css?v=<%= assetVersion %>" />
+	<link rel="stylesheet" href="/admin/editor/rte-content.css?v=<%= assetVersion %>" />
+	<link rel="stylesheet" href="/captcha/captcha.css?v=<%= assetVersion %>" />
+	<script src="/captcha/captcha.js?v=<%= assetVersion %>" defer data-captcha-url="/captcha/challenge"></script>
+	<script src="/js/site.js?v=<%= assetVersion %>" defer></script>
+	<% if (locals.jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script><% } %>
+</head>
+<body class="<%= locals.bodyClass || '' %>">
+	<a class="skip-link" href="#main">Skip to content</a>
+	<%- include('partials/header') %>
+	<main id="main" tabindex="-1">
+		<%- body %>
+	</main>
+	<%- include('partials/footer') %>
+</body>
+</html>

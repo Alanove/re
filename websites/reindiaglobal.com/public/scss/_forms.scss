@@ -1,0 +1,249 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+.form-grid {
+  display: grid;
+  gap: t.$space-md;
+
+  @include m.up(md) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  &--full {
+    @include m.up(md) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.form-label {
+  color: t.$color-primary;
+  @include m.label(label-sm);
+  font-weight: 700;
+}
+
+.form-optional {
+  color: t.$color-on-surface-variant;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.form-control {
+  width: 100%;
+  padding: 12px t.$space-md;
+  background: t.$color-surface-lowest;
+  border: 1px solid t.$color-outline;
+  border-radius: t.$radius-sm;
+  @include m.type(body-md);
+  transition:
+    border-color t.$transition-fast,
+    box-shadow t.$transition-fast;
+
+  &::placeholder {
+    color: t.$color-on-surface-variant;
+    opacity: 0.7;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: t.$color-primary;
+    box-shadow: 0 0 0 3px rgba(254, 94, 30, 0.35);
+  }
+
+  .is-invalid & {
+    border-color: t.$color-error;
+  }
+}
+
+textarea.form-control {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.form-error {
+  min-height: 0;
+  color: t.$color-error;
+  @include m.type(body-sm);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.form-status {
+  margin-bottom: t.$space-md;
+  padding: t.$space-md;
+  border-radius: t.$radius-sm;
+  border-left: 4px solid;
+  @include m.type(body-sm);
+
+  &.is-success {
+    background: t.$color-success-container;
+    border-color: t.$color-success;
+    color: #0f3a20;
+  }
+
+  &.is-error {
+    background: t.$color-error-container;
+    border-color: t.$color-error;
+    color: #93000a;
+  }
+}
+
+.form-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.form-captcha {
+  margin-top: t.$space-md;
+  margin-bottom: t.$space-md;
+}
+
+.form-note {
+  margin-top: t.$space-md;
+  color: t.$color-on-surface-variant;
+  @include m.type(body-sm);
+}
+
+.form-card {
+  padding: t.$space-lg;
+  background: t.$color-surface-lowest;
+  border: 1px solid t.$color-outline-variant;
+  border-radius: t.$radius-sm;
+  box-shadow: t.$shadow-sm;
+
+  @include m.up(md) {
+    padding: t.$space-xl;
+  }
+}
+
+// Two-column layout shared by the quote and contact pages.
+.form-page {
+  display: grid;
+  gap: t.$space-xl;
+  align-items: start;
+
+  @include m.up(lg) {
+    grid-template-columns: 1fr 1.5fr;
+    gap: t.$space-2xl;
+  }
+
+  &__aside {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-lg;
+  }
+
+  &__title {
+    @include m.type(headline-md);
+  }
+
+  &__text {
+    margin-top: t.$space-sm;
+    color: t.$color-on-surface-variant;
+  }
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-lg;
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    gap: t.$space-md;
+  }
+
+  &__icon {
+    display: inline-flex;
+    padding: 8px;
+    background: t.$color-secondary;
+    color: t.$color-white;
+    border-radius: t.$radius-md;
+  }
+
+  &__title {
+    color: t.$color-primary;
+    font-weight: 700;
+  }
+
+  &__text {
+    color: t.$color-on-surface-variant;
+    @include m.type(body-sm);
+
+    a:hover {
+      color: t.$color-secondary;
+      text-decoration: underline;
+    }
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-md;
+  counter-reset: step;
+  margin-top: t.$space-md;
+
+  li {
+    position: relative;
+    padding-left: 48px;
+    counter-increment: step;
+    color: t.$color-on-surface-variant;
+    @include m.type(body-sm);
+
+    &::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: -2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background: t.$color-primary;
+      color: t.$color-white;
+      @include m.type(label-md);
+    }
+
+    strong {
+      display: block;
+      color: t.$color-primary;
+    }
+  }
+}
+
+.office-card {
+  padding: t.$space-md;
+  background: t.$color-surface-lowest;
+  border: 1px solid t.$color-outline-variant;
+  border-radius: t.$radius-sm;
+
+  &__title {
+    @include m.type(headline-sm);
+  }
+
+  &__line {
+    margin-top: t.$space-xs;
+    color: t.$color-on-surface-variant;
+    @include m.type(body-sm);
+
+    a:hover {
+      color: t.$color-secondary;
+      text-decoration: underline;
+    }
+  }
+}

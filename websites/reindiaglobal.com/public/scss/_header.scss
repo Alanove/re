@@ -1,0 +1,191 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: t.$color-surface-lowest;
+  border-bottom: 1px solid t.$color-outline-variant;
+  transition: box-shadow t.$transition-base;
+
+  &.is-scrolled {
+    box-shadow: t.$shadow-md;
+  }
+
+  &__inner {
+    @include m.container;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: t.$space-lg;
+    height: t.$header-height-mobile;
+
+    @include m.up(lg) {
+      height: t.$header-height;
+    }
+  }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-sm;
+  min-width: 0;
+  color: t.$color-primary;
+
+  &__mark {
+    font-size: 32px;
+  }
+
+  &__logo {
+    height: 40px;
+    width: auto;
+    max-width: 180px;
+    object-fit: contain;
+  }
+
+  &__name {
+    @include m.type(headline-md);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+}
+
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid t.$color-outline-variant;
+  border-radius: t.$radius-md;
+  background: transparent;
+  color: t.$color-primary;
+
+  @include m.up(lg) {
+    display: none;
+  }
+}
+
+// One header for every screen size: a drawer below lg, an inline row from lg.
+.site-nav {
+  position: fixed;
+  inset: t.$header-height-mobile 0 0 0;
+  display: none;
+  flex-direction: column;
+  gap: t.$space-lg;
+  padding: t.$space-lg t.$margin-mobile t.$space-xl;
+  overflow-y: auto;
+  background: t.$color-surface-lowest;
+
+  &.is-open {
+    display: flex;
+  }
+
+  @include m.up(lg) {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: t.$space-xl;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-xs;
+
+    @include m.up(lg) {
+      flex-direction: row;
+      align-items: center;
+      gap: t.$space-lg;
+    }
+  }
+
+  &__item {
+    position: relative;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: t.$space-sm;
+    border-bottom: 1px solid t.$color-surface-container;
+    color: t.$color-on-surface-variant;
+    @include m.label;
+    transition: color t.$transition-fast;
+
+    &:hover {
+      color: t.$color-primary;
+    }
+
+    &.is-active {
+      color: t.$color-secondary;
+      font-weight: 700;
+    }
+
+    @include m.up(lg) {
+      border-bottom: 2px solid transparent;
+      padding-block: 6px;
+      min-height: 0;
+
+      &.is-active {
+        border-bottom-color: t.$color-secondary;
+      }
+    }
+  }
+
+  &__sub {
+    padding-left: t.$space-md;
+
+    a {
+      display: block;
+      padding: t.$space-sm 0;
+      color: t.$color-on-surface-variant;
+      @include m.type(body-sm);
+
+      &:hover,
+      &.is-active {
+        color: t.$color-secondary;
+      }
+    }
+
+    @include m.up(lg) {
+      position: absolute;
+      top: 100%;
+      left: -(t.$space-md);
+      z-index: 10;
+      display: none;
+      min-width: 220px;
+      padding: t.$space-sm t.$space-md;
+      background: t.$color-surface-lowest;
+      border: 1px solid t.$color-outline-variant;
+      border-radius: t.$radius-sm;
+      box-shadow: t.$shadow-md;
+    }
+  }
+
+  @include m.up(lg) {
+    &__item:hover > &__sub,
+    &__item:focus-within > &__sub {
+      display: block;
+    }
+  }
+
+  &__cta {
+    align-self: stretch;
+
+    @include m.up(lg) {
+      align-self: auto;
+      padding-block: 8px;
+    }
+  }
+}

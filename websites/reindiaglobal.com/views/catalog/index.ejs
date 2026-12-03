@@ -1,0 +1,15 @@
+<%- include('../partials/page-header', { title: 'Our Solutions', lead: 'Skid-mounted systems engineered to your process: filtration, separation, gas conditioning, injection, compression and solar pumping.' }) %>
+<section class="section">
+	<div class="container">
+		<% if (categories.length) { %>
+			<ul class="category-grid">
+				<% categories.forEach(function (category) { %>
+					<li><%- include('../partials/category-card', { category: category }) %></li>
+				<% }) %>
+			</ul>
+		<% } else { %>
+			<p class="section-head__intro">Our solution catalogue is being prepared. Please <a class="section-head__link" href="<%= contactUrl %>">contact us</a> for details.</p>
+		<% } %>
+	</div>
+</section>
+<%- include('../partials/cta-band', { eyebrow: 'Custom engineering', title: settings.ctaBand.title || 'Need a system built to your specification?', text: settings.ctaBand.text || '', label: settings.ctaBand.label || 'Get a Quote' }) %>

@@ -1,0 +1,196 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+// Home hero: full-bleed photo, navy gradient from the left, headline and two calls to action.
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: t.$color-primary-dark;
+  color: t.$color-white;
+
+  &__slides {
+    position: relative;
+    display: grid;
+  }
+
+  &__slide {
+    grid-area: 1 / 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 520px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity t.$transition-slow,
+      visibility t.$transition-slow;
+
+    &.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    @include m.up(lg) {
+      min-height: 640px;
+    }
+  }
+
+  &__media {
+    position: absolute;
+    inset: 0;
+
+    img,
+    video {
+      @include m.cover-image;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(0, 3, 10, 0.88) 0%, rgba(0, 3, 10, 0.55) 45%, rgba(0, 3, 10, 0.1) 100%);
+    }
+  }
+
+  &__inner {
+    @include m.container;
+    position: relative;
+    z-index: 1;
+    padding-block: t.$space-2xl;
+  }
+
+  &__content {
+    max-width: 680px;
+  }
+
+  &__eyebrow {
+    margin-bottom: t.$space-sm;
+    color: t.$color-secondary-fixed-dim;
+    @include m.label;
+    letter-spacing: 0.14em;
+  }
+
+  &__title {
+    color: t.$color-white;
+    @include m.type(headline-xl-mobile);
+
+    @include m.up(md) {
+      @include m.type(headline-xl);
+    }
+  }
+
+  &__text {
+    margin-top: t.$space-md;
+    max-width: 560px;
+    color: t.$color-surface-highest;
+    @include m.type(body-lg);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: t.$space-md;
+    margin-top: t.$space-xl;
+  }
+
+  &__controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: t.$space-lg;
+    z-index: 2;
+    @include m.container;
+    display: flex;
+    align-items: center;
+    gap: t.$space-sm;
+  }
+
+  &__dot {
+    width: 32px;
+    height: 4px;
+    padding: 0;
+    border: 0;
+    background: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+
+    &.is-active {
+      background: t.$color-accent;
+    }
+
+    // Larger hit area than the visible bar.
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -12px -2px;
+    }
+  }
+}
+
+// Inner page header.
+.page-hero {
+  background: t.$color-surface-lowest;
+  border-bottom: 1px solid t.$color-outline-variant;
+
+  &__inner {
+    @include m.container;
+    padding-block: t.$space-lg t.$space-xl;
+  }
+
+  &__title {
+    margin-top: t.$space-md;
+    @include m.type(headline-lg-mobile);
+    @include m.title-rule;
+
+    @include m.up(md) {
+      @include m.type(headline-xl);
+    }
+  }
+
+  &__lead {
+    margin-top: t.$space-md;
+    max-width: 720px;
+    color: t.$color-on-surface-variant;
+    @include m.type(body-lg);
+  }
+
+  &--media {
+    position: relative;
+    background: t.$color-primary-dark;
+    color: t.$color-white;
+    border-bottom: 0;
+
+    .page-hero__title,
+    .breadcrumbs [aria-current='page'] {
+      color: t.$color-white;
+    }
+
+    .page-hero__lead,
+    .breadcrumbs li {
+      color: t.$color-primary-fixed-dim;
+    }
+  }
+
+  &__media {
+    position: absolute;
+    inset: 0;
+
+    img {
+      @include m.cover-image;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(0, 3, 10, 0.88), rgba(0, 3, 10, 0.5));
+    }
+  }
+
+  &--media &__inner {
+    position: relative;
+    z-index: 1;
+    padding-block: t.$space-xl t.$space-2xl;
+  }
+}

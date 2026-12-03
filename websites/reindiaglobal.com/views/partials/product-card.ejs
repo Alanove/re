@@ -1,0 +1,19 @@
+<%
+	const categorySlug = product.category.url.split('/').pop();
+	const picture = product.image ? (product.thumb || product.image.src) : (product.fallbackThumb || product.fallbackImage);
+%>
+<article class="product-card">
+	<a class="product-card__media" href="<%= product.url %>" tabindex="-1" aria-hidden="true">
+		<% if (picture) { %><img src="<%= picture %>" alt="" loading="lazy" /><% } %>
+	</a>
+	<div class="product-card__body">
+		<h3 class="product-card__title"><a href="<%= product.url %>"><%= product.name %></a></h3>
+		<% if (product.model) { %><p class="product-card__spec"><span>Model</span><strong><%= product.model %></strong></p><% } %>
+		<% if (product.keySpec) { %><p class="product-card__spec"><span><%= product.keySpec.label %></span><strong><%= product.keySpec.value %></strong></p><% } %>
+		<% if (product.summary) { %><p class="product-card__text"><%= product.summary %></p><% } %>
+		<div class="product-card__actions">
+			<a class="btn btn--primary" href="<%= quoteUrl %>?category=<%= categorySlug %>">Request a quote</a>
+			<a class="btn btn--outline product-card__view" href="<%= product.url %>" aria-label="View <%= product.name %>"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></a>
+		</div>
+	</div>
+</article>

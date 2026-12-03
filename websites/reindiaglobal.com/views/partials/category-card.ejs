@@ -1,0 +1,17 @@
+<a class="category-card" href="<%= category.url %>">
+	<div class="category-card__media">
+		<% if (category.cover) { %>
+			<img src="<%= category.coverThumb || category.cover %>" alt="" loading="lazy" />
+		<% } else { %>
+			<span class="category-card__placeholder"><span class="material-symbols-outlined" aria-hidden="true"><%= category.icon || 'category' %></span></span>
+		<% } %>
+	</div>
+	<div class="category-card__body">
+		<h3 class="category-card__title"><%= category.name %></h3>
+		<% if (category.summary) { %><p class="category-card__text"><%= category.summary %></p><% } %>
+		<div class="category-card__foot">
+			<span><%= category.productCount %> <%= category.productCount === 1 ? 'type' : 'types' %></span>
+			<span class="material-symbols-outlined" aria-hidden="true"><%= category.icon || 'arrow_forward' %></span>
+		</div>
+	</div>
+</a>

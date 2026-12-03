@@ -1,0 +1,38 @@
+<div class="catalog">
+	<div class="catalog__crumbs"><%- include('../partials/breadcrumbs') %></div>
+	<aside>
+		<nav class="catalog-nav" aria-label="Solution categories">
+			<h2 class="catalog-nav__title">Solutions</h2>
+			<ul class="catalog-nav__list">
+				<% categories.forEach(function (item) { %>
+					<li>
+						<a class="catalog-nav__link<%= item.id === category.id ? ' is-active' : '' %>" href="<%= item.url %>"<%- item.id === category.id ? ' aria-current="page"' : '' %>>
+							<span class="material-symbols-outlined" aria-hidden="true"><%= item.icon || 'category' %></span><%= item.name %>
+						</a>
+					</li>
+				<% }) %>
+			</ul>
+		</nav>
+	</aside>
+	<div>
+		<header>
+			<h1 class="catalog__title"><%= category.name %></h1>
+			<% if (category.summary) { %><p class="catalog__intro"><%= category.summary %></p><% } %>
+			<p class="catalog__count"><%= listing.total %> <%= listing.total === 1 ? 'solution type' : 'solution types' %></p>
+		</header>
+
+		<% if (listing.items.length) { %>
+			<ul class="product-grid">
+				<% listing.items.forEach(function (product) { %>
+					<li><%- include('../partials/product-card', { product: product }) %></li>
+				<% }) %>
+			</ul>
+			<%- include('../partials/pagination') %>
+		<% } %>
+
+		<% if (category.description) { %>
+			<div class="prose prose--wide catalog__description"><%- category.description %></div>
+		<% } %>
+	</div>
+</div>
+<%- include('../partials/cta-band', { eyebrow: category.name, title: 'Discuss ' + category.name.toLowerCase() + ' for your project', text: settings.ctaBand.text || '', label: settings.ctaBand.label || 'Get a Quote' }) %>

@@ -1,0 +1,147 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+.container {
+  @include m.container;
+}
+
+.section {
+  @include m.section-spacing;
+
+  &--alt {
+    background: t.$color-surface-low;
+  }
+
+  &--tight {
+    padding-block: t.$space-xl;
+  }
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: t.$space-md;
+  margin-bottom: t.$space-xl;
+
+  &__title {
+    @include m.type(headline-lg-mobile);
+    @include m.title-rule;
+
+    @include m.up(md) {
+      @include m.type(headline-lg);
+    }
+  }
+
+  &__intro {
+    margin-top: t.$space-md;
+    max-width: 640px;
+    color: t.$color-on-surface-variant;
+    @include m.type(body-lg);
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: t.$space-xs;
+    color: t.$color-secondary;
+    @include m.label;
+    font-weight: 700;
+
+    .material-symbols-outlined {
+      transition: transform t.$transition-base;
+    }
+
+    &:hover .material-symbols-outlined {
+      transform: translateX(4px);
+    }
+  }
+}
+
+.eyebrow {
+  @include m.label;
+  letter-spacing: 0.12em;
+  color: t.$color-secondary;
+}
+
+.breadcrumbs {
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: t.$space-xs t.$space-sm;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: t.$space-sm;
+    @include m.label(label-sm);
+    color: t.$color-on-surface-variant;
+
+    &:not(:last-child)::after {
+      content: '/';
+      color: t.$color-outline-variant;
+    }
+  }
+
+  a:hover {
+    color: t.$color-secondary;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  [aria-current='page'] {
+    color: t.$color-primary;
+    font-weight: 700;
+  }
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-sm;
+  margin-top: t.$space-xl;
+
+  &__pages {
+    display: flex;
+    gap: t.$space-sm;
+  }
+
+  &__page,
+  &__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding-inline: t.$space-sm;
+    border: 1px solid t.$color-outline-variant;
+    border-radius: t.$radius-sm;
+    background: t.$color-surface-lowest;
+    @include m.type(label-md);
+    transition:
+      border-color t.$transition-fast,
+      color t.$transition-fast;
+
+    &:hover {
+      border-color: t.$color-secondary;
+      color: t.$color-secondary;
+    }
+
+    &.is-current {
+      background: t.$color-secondary;
+      border-color: t.$color-secondary;
+      color: t.$color-white;
+    }
+  }
+}
+
+.divider {
+  display: block;
+  width: 96px;
+  height: 4px;
+  background: t.$color-secondary;
+}

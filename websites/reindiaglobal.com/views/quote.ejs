@@ -1,0 +1,20 @@
+<%- include('partials/page-header', { title: page.header || page.title, lead: page.summary, image: page.heroImage }) %>
+<section class="section">
+	<div class="container form-page">
+		<div class="form-page__aside">
+			<div>
+				<h2 class="form-page__title">How it works</h2>
+				<ol class="steps">
+					<li><strong>Share your requirements</strong>Describe the process, capacity and site conditions.</li>
+					<li><strong>Engineering review</strong>Our team assesses the duty and the right skid configuration.</li>
+					<li><strong>Receive your quote</strong>We reply with a technical and commercial proposal.</li>
+				</ol>
+			</div>
+			<%- include('partials/contact-details') %>
+			<% if (page.content) { %><div class="prose"><%- page.content %></div><% } %>
+		</div>
+		<div class="form-card">
+			<%- include('partials/quote-form') %>
+		</div>
+	</div>
+</section>

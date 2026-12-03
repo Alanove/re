@@ -1,0 +1,26 @@
+<%- include('partials/page-header', { title: page.header || page.title, lead: page.summary, image: page.heroImage }) %>
+<section class="section">
+	<div class="container">
+		<% if (page.content) { %><div class="prose prose--wide"><%- page.content %></div><% } %>
+		<% if (page.children.length) { %>
+			<ul class="link-grid">
+				<% page.children.forEach(function (child) { %>
+					<li>
+						<a class="link-card" href="<%= child.url %>">
+							<span class="link-card__icon material-symbols-outlined" aria-hidden="true"><%= child.icon || 'factory' %></span>
+							<span>
+								<span class="link-card__title"><%= child.title %></span>
+								<% if (child.summary) { %><span class="link-card__text"><%= child.summary %></span><% } %>
+								<span class="link-card__more">View applications <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+							</span>
+						</a>
+					</li>
+				<% }) %>
+			</ul>
+		<% } %>
+		<%- include('partials/gallery') %>
+	</div>
+</section>
+<% if (settings.ctaBand.title) { %>
+	<%- include('partials/cta-band', { eyebrow: settings.siteName, title: settings.ctaBand.title, text: settings.ctaBand.text, label: settings.ctaBand.label || 'Get a Quote' }) %>
+<% } %>

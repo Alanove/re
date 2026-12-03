@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Products | Re-India Industrial Solutions</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary": "#ffffff",
+                        "background": "#f7f9fb",
+                        "surface-dim": "#d8dadc",
+                        "on-secondary-container": "#551600",
+                        "error-container": "#ffdad6",
+                        "on-primary-container": "#7586a5",
+                        "outline": "#75777e",
+                        "outline-variant": "#c5c6ce",
+                        "secondary-fixed": "#ffdbcf",
+                        "inverse-primary": "#b6c7e9",
+                        "tertiary-container": "#121d2e",
+                        "surface-variant": "#e0e3e5",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-secondary-fixed-variant": "#832700",
+                        "secondary-container": "#fe5e1e",
+                        "surface-bright": "#f7f9fb",
+                        "on-tertiary-fixed-variant": "#3c475a",
+                        "tertiary-fixed": "#d8e3fa",
+                        "surface-container": "#eceef0",
+                        "on-secondary-fixed": "#390c00",
+                        "inverse-surface": "#2d3133",
+                        "on-error-container": "#93000a",
+                        "tertiary": "#000208",
+                        "on-tertiary-fixed": "#111c2c",
+                        "on-primary-fixed-variant": "#364763",
+                        "secondary": "#ab3600",
+                        "on-primary-fixed": "#081c36",
+                        "error": "#ba1a1a",
+                        "primary": "#00030a",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed-dim": "#bcc7dd",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-surface": "#191c1e",
+                        "primary-fixed": "#d6e3ff",
+                        "surface-container-low": "#f2f4f6",
+                        "primary-container": "#0a1d37",
+                        "surface-tint": "#4e5f7c",
+                        "on-surface-variant": "#44474d",
+                        "on-tertiary-container": "#7a859a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-error": "#ffffff",
+                        "surface": "#f7f9fb",
+                        "on-background": "#191c1e",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed-dim": "#ffb59c",
+                        "primary-fixed-dim": "#b6c7e9",
+                        "surface-container-high": "#e6e8ea"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "unit-xl": "48px",
+                        "margin-mobile": "16px",
+                        "unit-lg": "24px",
+                        "container-max": "1280px",
+                        "unit-sm": "8px",
+                        "margin-desktop": "48px",
+                        "unit-xs": "4px",
+                        "unit-md": "16px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Hanken Grotesk"],
+                        "label-sm": ["JetBrains Mono"],
+                        "headline-lg": ["Hanken Grotesk"],
+                        "headline-md": ["Hanken Grotesk"],
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-xl": ["Hanken Grotesk"],
+                        "label-md": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+                        "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-xl": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                        "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.05em", "fontWeight": "500"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 24px;
+        }
+        .product-card-hover:hover .product-image {
+            transform: scale(1.05);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-md">
+<!-- TopAppBar Execution -->
+<header class="bg-surface-container-lowest sticky top-0 z-50 border-b border-outline-variant">
+<div class="flex justify-between items-center w-full px-margin-desktop max-w-container-max mx-auto h-20">
+<div class="flex items-center gap-unit-sm">
+<span class="material-symbols-outlined text-primary" data-icon="factory">factory</span>
+<span class="text-headline-md font-extrabold text-primary">Re-India</span>
+</div>
+<nav class="hidden md:flex gap-unit-lg items-center">
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md" href="#">Home</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md" href="#">About Us</a>
+<a class="text-secondary font-bold border-b-2 border-secondary pb-1 font-label-md text-label-md" href="#">Products</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md" href="#">Brands</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md" href="#">Contact</a>
+</nav>
+<div class="flex items-center gap-unit-md">
+<button class="material-symbols-outlined text-on-surface-variant hover:text-primary transition-transform active:scale-90" data-icon="search">search</button>
+<button class="bg-secondary-container text-on-secondary-container px-unit-md py-2 rounded-xl font-bold text-label-md flex items-center gap-unit-xs transition-transform active:scale-95">
+<span class="material-symbols-outlined text-[18px]" data-icon="request_quote">request_quote</span>
+                    Get Quote
+                </button>
+</div>
+</div>
+</header>
+<div class="flex max-w-container-max mx-auto px-margin-desktop min-h-screen">
+<!-- NavigationDrawer Execution -->
+<aside class="fixed left-0 top-20 z-40 hidden lg:flex flex-col h-[calc(100vh-80px)] w-80 bg-surface border-r border-outline-variant p-unit-lg overflow-y-auto">
+<h2 class="text-headline-md font-headline-md font-black text-secondary mb-unit-lg">Categories</h2>
+<nav class="flex flex-col gap-unit-xs">
+<a class="flex items-center gap-unit-md p-unit-md bg-secondary-container text-on-secondary-container rounded-xl font-bold transition-opacity active:opacity-80" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="text-label-md">Mechanical</span>
+</a>
+<a class="flex items-center gap-unit-md p-unit-md text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="valve">valve</span>
+<span class="text-label-md">Valves</span>
+</a>
+<a class="flex items-center gap-unit-md p-unit-md text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="build">build</span>
+<span class="text-label-md">Power Tools</span>
+</a>
+<a class="flex items-center gap-unit-md p-unit-md text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="air">air</span>
+<span class="text-label-md">Pneumatic</span>
+</a>
+<a class="flex items-center gap-unit-md p-unit-md text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="safety_check">safety_check</span>
+<span class="text-label-md">Safety</span>
+</a>
+<div class="h-[1px] bg-outline-variant my-unit-sm"></div>
+<a class="flex items-center gap-unit-md p-unit-md text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="water_drop">water_drop</span>
+<span class="text-label-md">Hydraulics</span>
+</a>
+<a class="flex items-center gap-unit-md p-unit-md text-on-surface-variant hover:bg-surface-container-high rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="electrical_services">electrical_services</span>
+<span class="text-label-md">Instrumentation</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 lg:ml-80 py-unit-xl">
+<!-- Hero / Header Section -->
+<section class="mb-unit-xl">
+<nav class="flex mb-unit-sm items-center gap-2 text-label-sm text-on-surface-variant">
+<span class="uppercase tracking-widest">Global Sourcing</span>
+<span class="material-symbols-outlined text-[12px]" data-icon="chevron_right">chevron_right</span>
+<span class="text-primary font-bold">Industrial Catalog</span>
+</nav>
+<h1 class="text-headline-xl font-headline-xl text-primary mb-unit-md">Our Products</h1>
+<p class="text-body-lg text-on-surface-variant max-w-3xl leading-relaxed">
+                    Access our comprehensive inventory of high-precision industrial equipment. From heavy-duty mechanical assemblies to calibrated instrumentation, we provide the skeletal infrastructure for modern industry.
+                </p>
+<!-- Search & Filters -->
+<div class="mt-unit-lg flex flex-col md:flex-row gap-unit-md items-center">
+<div class="relative w-full md:flex-1">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" data-icon="search">search</span>
+<input class="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all outline-none" placeholder="Search by SKU, category or technical specification..." type="text"/>
+</div>
+<button class="flex items-center gap-unit-sm px-unit-lg py-4 border border-outline-variant rounded-lg hover:bg-surface-container-high transition-colors font-label-md">
+<span class="material-symbols-outlined" data-icon="tune">tune</span>
+                        Filter Results
+                    </button>
+</div>
+</section>
+<!-- Product Category Grid (Bento Style) -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-unit-lg">
+<!-- Mechanical Equipment -->
+<div class="group cursor-pointer product-card-hover bg-surface-container-lowest border border-outline-variant overflow-hidden rounded-xl">
+<div class="h-64 overflow-hidden bg-white">
+<img class="product-image w-full h-full object-contain p-unit-md transition-transform duration-500" data-alt="A clean, high-resolution technical shot of assorted industrial mechanical parts including gears, pulleys, and metal components on a pure white background. The lighting is clinical and bright, emphasizing metallic textures and precision engineering. The style is professional commercial photography for a modern industrial catalog." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCI2I_JQvqSP3umz8PTGjp1wi2zJ1fOs6YQuelfXUeZWzOXRvZz4OlnWnHr4ItB0yyPtDxlrOM94PJPqfwN1l5MjupVst0ZjUstTB9BSw2BvrDIvwXpZ4go9xbDgOKcNeSb31QVQn3rpROVwMWvMZqnJj0dhGopgBd4sjhx-8bbzstCBY5FKkD9o8-XOkTjARcc90lKzIq7j8Lu-iTH7rIiZR4YkYynWGLtWYVcUwNzhcpceGf6PcBeYg"/>
+</div>
+<div class="p-unit-md border-t border-outline-variant">
+<div class="flex justify-between items-start mb-unit-xs">
+<h3 class="text-headline-md font-headline-md text-primary">Mechanical Equipment</h3>
+<span class="bg-surface-container px-2 py-1 rounded text-label-sm font-label-sm">450+ Items</span>
+</div>
+<p class="text-body-md text-on-surface-variant mb-unit-md">Heavy-duty drive systems, bearings, and structural components.</p>
+<a class="flex items-center gap-unit-xs text-secondary font-bold text-label-md uppercase tracking-wider group-hover:gap-unit-sm transition-all" href="#">
+                            View Specs
+                            <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Valves -->
+<div class="group cursor-pointer product-card-hover bg-surface-container-lowest border border-outline-variant overflow-hidden rounded-xl">
+<div class="h-64 overflow-hidden bg-white">
+<img class="product-image w-full h-full object-contain p-unit-md transition-transform duration-500" data-alt="A sophisticated industrial blue ball valve with precision-machined actuators and stainless steel fittings. The image is captured in a minimalist studio setting with sharp focus and clean highlights on the polished surfaces. Neutral gray shadows provide depth against the stark white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuADQzPsZdInT8KTbB5SmVi_aPal4vUpBuqIAwf3hKyRLy1YlEIXgSJjhAmXoMR6Wct-q57fM4BD7qEfZiY2n7lwwHOXqEud-Ak45Lo_clq93peX0JAek7AD6C2_Y66FQV9NWrqN9-aZfn3F_GutSnVNlnZIgedTGWPRLOLdvyVCGHPgoJpo5QsPZWryuwBnkcQj3HSddT56LhtfZ2TugL2FvqSXkyLOaE8iKPAyvS8RdC-HZ1aU8kUW1w"/>
+</div>
+<div class="p-unit-md border-t border-outline-variant">
+<div class="flex justify-between items-start mb-unit-xs">
+<h3 class="text-headline-md font-headline-md text-primary">Valves</h3>
+<span class="bg-surface-container px-2 py-1 rounded text-label-sm font-label-sm">In Stock</span>
+</div>
+<p class="text-body-md text-on-surface-variant mb-unit-md">Control valves, globe valves, and automated actuator systems.</p>
+<a class="flex items-center gap-unit-xs text-secondary font-bold text-label-md uppercase tracking-wider group-hover:gap-unit-sm transition-all" href="#">
+                            View Specs
+                            <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Air Compressors -->
+<div class="group cursor-pointer product-card-hover bg-surface-container-lowest border border-outline-variant overflow-hidden rounded-xl">
+<div class="h-64 overflow-hidden bg-white">
+<img class="product-image w-full h-full object-contain p-unit-md transition-transform duration-500" data-alt="A modern industrial blue tank air compressor with detailed pressure gauges and electrical wiring. High-visibility safety markings are clear. The image shows a crisp technical profile of the machine on a white studio background with soft ambient lighting to highlight the metallic build quality." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmYqlMoMesMdD8SZTntrhjuWZ5HfMW3sa45qgL8yo2kv8ak6PbBQ11DRUZEzV7Kh2OCkvfkiAqgsvQY33bC8A6gReyrosdf9VafLUPdgzC5JPQzPlVEURliYarlRDc-OXdHuBvsKfTUu73_lsUuTjiOLSygjiXvai2zf7bd8h7-DoWh_VRtfD-Qdhkioirifc6_VB9DtWDEwTrN_uv-B35DfoRzZTp4LUZmQNfaYrgNDeHe_d8WEOEZA"/>
+</div>
+<div class="p-unit-md border-t border-outline-variant">
+<div class="flex justify-between items-start mb-unit-xs">
+<h3 class="text-headline-md font-headline-md text-primary">Air Compressors</h3>
+<span class="bg-secondary-container text-on-secondary-container px-2 py-1 rounded text-label-sm font-label-sm">New Tech</span>
+</div>
+<p class="text-body-md text-on-surface-variant mb-unit-md">Piston and screw compressors for high-demand pneumatic applications.</p>
+<a class="flex items-center gap-unit-xs text-secondary font-bold text-label-md uppercase tracking-wider group-hover:gap-unit-sm transition-all" href="#">
+                            View Specs
+                            <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Power Tools -->
+<div class="group cursor-pointer product-card-hover bg-surface-container-lowest border border-outline-variant overflow-hidden rounded-xl">
+<div class="h-64 overflow-hidden bg-white">
+<img class="product-image w-full h-full object-contain p-unit-md transition-transform duration-500" data-alt="Professional grade yellow and black cordless drills and impact drivers arranged neatly. The photography focuses on the rugged ergonomic grips and robust construction. Lighting emphasizes the high-impact plastic and metal components against a pristine white studio background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC2MWmYvLgTzuFtb8MUXl8iEORctmo9novV8bQhZri6_8I_iaxs2DTH5MNfciwhvFKOfoCGY-fbAPxmPemRRod3OdULUWcoi87Cw0AgCRIDzyqW9u1iw_XDoO4h56ktM31LLEwGb2WUUgQN47HuBqagD_W57VejJziCjjMDFxCJuqJNq-gu8YzbBA5az8jGVmd3tJ_cREkIGTn017wsW3w7n-sDUwbXPXJBYwjY8YtvUXOJtHjLSCGIkg"/>
+</div>
+<div class="p-unit-md border-t border-outline-variant">
+<div class="flex justify-between items-start mb-unit-xs">
+<h3 class="text-headline-md font-headline-md text-primary">Power Tools</h3>
+<span class="bg-surface-container px-2 py-1 rounded text-label-sm font-label-sm">Premium</span>
+</div>
+<p class="text-body-md text-on-surface-variant mb-unit-md">Industrial-grade cordless and wired tools for heavy construction.</p>
+<a class="flex items-center gap-unit-xs text-secondary font-bold text-label-md uppercase tracking-wider group-hover:gap-unit-sm transition-all" href="#">
+                            View Specs
+                            <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Instrumentation -->
+<div class="group cursor-pointer product-card-hover bg-surface-container-lowest border border-outline-variant overflow-hidden rounded-xl">
+<div class="h-64 overflow-hidden bg-white">
+<img class="product-image w-full h-full object-contain p-unit-md transition-transform duration-500" data-alt="A cluster of high-precision stainless steel pressure gauges and digital measurement sensors connected to a chrome manifold. The lighting is focused, creating sharp reflections and emphasizing the technical accuracy of the dials and screens. Isolated on white for maximum clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJxIpTcweumh69Sso1zk0SgfzNrwl7FWuWQc6wQqD0y2yQzMVWk243ifu43NuIOtwb1bHO7BBHVr_JecWAQxi3R4fCIMGjbjRcq9pe5CkLXwKOqYKcA4lHhCJy4gFt-eR8aTlINqgGNHfojI5r_YB5GAcPjvzkS2RIel26g5x3Hx-ds3rQ-DNx8MHU6iDWuey5CuKPs2y9q1vbKdmDTTlpTQIqKdPNzRk9O57uEvtGbZXT9kZ4zyjncQ"/>
+</div>
+<div class="p-unit-md border-t border-outline-variant">
+<div class="flex justify-between items-start mb-unit-xs">
+<h3 class="text-headline-md font-headline-md text-primary">Electric &amp; Instrumentation</h3>
+<span class="bg-surface-container px-2 py-1 rounded text-label-sm font-label-sm">Precision</span>
+</div>
+<p class="text-body-md text-on-surface-variant mb-unit-md">Calibrated sensors, control panels, and measurement devices.</p>
+<a class="flex items-center gap-unit-xs text-secondary font-bold text-label-md uppercase tracking-wider group-hover:gap-unit-sm transition-all" href="#">
+                            View Specs
+                            <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Safety -->
+<div class="group cursor-pointer product-card-hover bg-surface-container-lowest border border-outline-variant overflow-hidden rounded-xl">
+<div class="h-64 overflow-hidden bg-white">
+<img class="product-image w-full h-full object-contain p-unit-md transition-transform duration-500" data-alt="Industrial safety gear including a bright red hard hat, professional safety goggles, and high-visibility work gloves laid out in a balanced composition. The style is clean and authoritative, using high-key lighting to highlight safety colors and durable material textures on white." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaJ2dJrjPK3WivqXA22s0YQcWen-_UVARkTMN_u8JBQ6jR4F9jLH-nLyMtbm9kqWdeB5j7L_hGqcw6skbF7snVw_76FMWrkBhmhKRQUCF4sAdEEc0Et8S-m4iTJQoVYJG3eiwoMg0Gr3MP-TY_iaqoQ0dgciu9u5mi5gzLtkwIzMtYSasJrTeqVG_XFGKJo5lEET8Whenrlom_LTUewPYEsNA8w54JmFOfuAnF_ew_ZppWQgIPaS4kQA"/>
+</div>
+<div class="p-unit-md border-t border-outline-variant">
+<div class="flex justify-between items-start mb-unit-xs">
+<h3 class="text-headline-md font-headline-md text-primary">Safety Equipment</h3>
+<span class="bg-error-container text-on-error-container px-2 py-1 rounded text-label-sm font-label-sm">Essential</span>
+</div>
+<p class="text-body-md text-on-surface-variant mb-unit-md">Personal protective equipment (PPE) and facility safety systems.</p>
+<a class="flex items-center gap-unit-xs text-secondary font-bold text-label-md uppercase tracking-wider group-hover:gap-unit-sm transition-all" href="#">
+                            View Specs
+                            <span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+</section>
+<!-- Secondary Category Section (Asymmetric) -->
+<section class="mt-unit-xl grid grid-cols-1 lg:grid-cols-4 gap-unit-lg">
+<div class="lg:col-span-2 bg-primary text-on-primary rounded-xl p-unit-xl flex flex-col justify-between">
+<div>
+<h2 class="text-headline-lg font-headline-lg mb-unit-md">Can't find a specific component?</h2>
+<p class="text-body-lg opacity-80 mb-unit-lg">Our global sourcing network specializes in locating obscure or discontinued industrial parts. Let our procurement experts handle the search for you.</p>
+</div>
+<button class="bg-secondary-container text-on-secondary-container w-fit px-unit-lg py-4 rounded-lg font-bold uppercase tracking-widest text-label-md hover:scale-105 active:scale-95 transition-transform">
+                        Inquiry Portal
+                    </button>
+</div>
+<div class="bg-surface-container-high rounded-xl p-unit-lg border border-outline-variant">
+<span class="material-symbols-outlined text-secondary mb-unit-sm" data-icon="local_shipping">local_shipping</span>
+<h4 class="text-headline-md font-bold mb-unit-xs">Global Logistics</h4>
+<p class="text-body-md text-on-surface-variant">Real-time tracking and consolidated shipping for all bulk industrial orders.</p>
+</div>
+<div class="bg-surface-container-high rounded-xl p-unit-lg border border-outline-variant">
+<span class="material-symbols-outlined text-secondary mb-unit-sm" data-icon="verified">verified</span>
+<h4 class="text-headline-md font-bold mb-unit-xs">QA Certification</h4>
+<p class="text-body-md text-on-surface-variant">All components are verified against international industrial standards.</p>
+</div>
+</section>
+</main>
+</div>
+<!-- Footer Execution -->
+<footer class="bg-primary text-on-primary border-t-4 border-secondary mt-unit-xl">
+<div class="max-w-container-max mx-auto px-margin-desktop py-unit-xl flex flex-col md:flex-row justify-between items-center gap-unit-md">
+<div class="flex flex-col gap-unit-xs items-center md:items-start">
+<span class="text-headline-md font-extrabold text-on-primary">Re-India</span>
+<p class="text-label-sm opacity-80">© 2024 Re-India Industrial Solutions. All rights reserved.</p>
+</div>
+<nav class="flex gap-unit-lg flex-wrap justify-center">
+<a class="text-surface-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed-dim transition-colors text-label-sm underline-offset-4 hover:underline" href="#">Terms of Service</a>
+<a class="text-surface-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed-dim transition-colors text-label-sm underline-offset-4 hover:underline" href="#">Privacy Policy</a>
+<a class="text-surface-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed-dim transition-colors text-label-sm underline-offset-4 hover:underline" href="#">Technical Support</a>
+<a class="text-surface-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed-dim transition-colors text-label-sm underline-offset-4 hover:underline" href="#">Global Sourcing</a>
+</nav>
+<div class="flex gap-unit-sm">
+<button class="w-10 h-10 flex items-center justify-center rounded-full bg-surface-variant/20 hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="language">language</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center rounded-full bg-surface-variant/20 hover:bg-secondary-container transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="mail">mail</span>
+</button>
+</div>
+</div>
+</footer>
+<!-- BottomNavBar Execution (Mobile Only) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 py-2 lg:hidden bg-surface-container border-t border-outline-variant shadow-lg rounded-t-full">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-variant/20 p-2 rounded-xl active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="text-label-sm">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-secondary font-bold hover:bg-surface-variant/20 p-2 rounded-xl active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="grid_view" style="font-variation-settings: 'FILL' 1;">grid_view</span>
+<span class="text-label-sm">Categories</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-variant/20 p-2 rounded-xl active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="request_quote">request_quote</span>
+<span class="text-label-sm">Quotes</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-variant/20 p-2 rounded-xl active:scale-95 duration-100" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-label-sm">Account</span>
+</a>
+</nav>
+<script>
+        // Micro-interaction for search bar focusing
+        const searchInput = document.querySelector('input[type="text"]');
+        const searchIcon = document.querySelector('.relative .material-symbols-outlined');
+        
+        searchInput.addEventListener('focus', () => {
+            searchIcon.classList.add('text-secondary');
+            searchIcon.classList.remove('text-on-surface-variant');
+        });
+        
+        searchInput.addEventListener('blur', () => {
+            searchIcon.classList.remove('text-secondary');
+            searchIcon.classList.add('text-on-surface-variant');
+        });
+
+        // Simple scroll reveal for cards
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('opacity-100', 'translate-y-0');
+                    entry.target.classList.remove('opacity-0', 'translate-y-8');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.product-card-hover').forEach(card => {
+            card.classList.add('transition-all', 'duration-700', 'opacity-0', 'translate-y-8');
+            observer.observe(card);
+        });
+    </script>
+</body></html>

@@ -1,0 +1,83 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-sm;
+  min-height: 44px;
+  padding: 10px t.$space-lg;
+  border: 1px solid transparent;
+  border-radius: t.$radius-md;
+  @include m.label;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color t.$transition-fast,
+    border-color t.$transition-fast,
+    color t.$transition-fast,
+    opacity t.$transition-fast;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
+
+  &:disabled,
+  &[aria-busy='true'] {
+    opacity: 0.65;
+    cursor: progress;
+  }
+
+  // White text on #ab3600: 6.4:1.
+  &--primary {
+    background: t.$color-secondary;
+    color: t.$color-white;
+
+    &:hover {
+      background: t.$color-secondary-dark;
+    }
+  }
+
+  // Exact Stitch orange carrying dark text: 5.9:1.
+  &--accent {
+    background: t.$color-accent;
+    color: t.$color-on-accent;
+
+    &:hover {
+      background: t.$color-secondary-fixed-dim;
+    }
+  }
+
+  &--outline {
+    background: transparent;
+    border-color: t.$color-outline-variant;
+    color: t.$color-primary;
+
+    &:hover {
+      border-color: t.$color-primary;
+    }
+  }
+
+  &--outline-light {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.45);
+    color: t.$color-white;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: t.$color-white;
+    }
+  }
+
+  &--lg {
+    min-height: 52px;
+    padding-inline: 32px;
+  }
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+}

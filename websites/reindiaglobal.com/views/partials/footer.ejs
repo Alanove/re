@@ -1,0 +1,43 @@
+<%
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const copyright = (settings.copyright || ('© {year} ' + settings.siteName + '. All rights reserved.')).replace('{year}', year);
+	const links = footerMenu.length ? footerMenu : mainMenu;
+%>
+<footer class="site-footer">
+	<div class="site-footer__inner">
+		<div class="site-footer__brand">
+			<%- include('brand') %>
+			<% if (settings.footerText || settings.description) { %><p class="site-footer__text"><%= settings.footerText || settings.description %></p><% } %>
+			<% if (settings.contactEmail || settings.contactPhone || offices.length) { %>
+				<div class="site-footer__contact">
+					<% if (settings.contactEmail) { %><a href="mailto:<%= settings.contactEmail %>"><%= settings.contactEmail %></a><% } %>
+					<% if (settings.contactPhone) { %><a href="<%= telHref(settings.contactPhone) %>"><%= settings.contactPhone %></a><% } %>
+					<% offices.forEach(function (office) { %>
+						<% if (office.address) { %><span><%= office.address %></span><% } %>
+					<% }) %>
+				</div>
+			<% } %>
+		</div>
+
+		<% if (footerCategories.length) { %>
+			<div>
+				<h2 class="site-footer__heading">Solutions</h2>
+				<ul class="site-footer__list">
+					<% footerCategories.forEach(function (category) { %>
+						<li><a href="<%= category.url %>"><%= category.name %></a></li>
+					<% }) %>
+				</ul>
+			</div>
+		<% } %>
+
+		<div>
+			<h2 class="site-footer__heading">Company</h2>
+			<ul class="site-footer__list">
+				<% links.forEach(function (item) { %>
+					<li><a href="<%= item.url %>"><%= item.title %></a></li>
+				<% }) %>
+			</ul>
+		</div>
+	</div>
+	<div class="site-footer__bottom"><%= copyright %></div>
+</footer>

@@ -1,0 +1,85 @@
+<%
+	const images = product.images;
+	const fallback = product.category.cover;
+	const showModel = product.model && product.model.toLowerCase() !== product.name.toLowerCase();
+	const plainDescription = product.description.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
+	const hasDescription = plainDescription !== '' && plainDescription !== product.summary.trim();
+	const hasDetails = product.specs.length > 0 || hasDescription;
+	const quoteHref = quoteUrl + '?category=' + product.category.slug;
+%>
+<div class="product">
+	<div class="product__crumbs"><%- include('../partials/breadcrumbs') %></div>
+	<div class="product__hero">
+		<div data-product-gallery>
+			<div class="product__stage">
+				<% if (images.length) { %>
+					<% images.forEach(function (image, index) { %>
+						<a href="<%= image.src %>" data-gallery-slide data-gallery-item data-caption="<%= image.alt || product.name %>" aria-label="Enlarge image: <%= image.alt || product.name %>"<%- index === 0 ? '' : ' hidden' %>>
+							<img src="<%= image.src %>" alt="<%= image.alt || product.name %>"<% if (image.width && image.height) { %> width="<%= image.width %>" height="<%= image.height %>"<% } %><%- index === 0 ? ' fetchpriority="high"' : ' loading="lazy"' %> />
+						</a>
+					<% }) %>
+				<% } else if (fallback) { %>
+					<img src="<%= fallback %>" alt="<%= product.category.name %>" fetchpriority="high" />
+				<% } %>
+			</div>
+			<% if (images.length > 1) { %>
+				<div class="product__thumbs" role="group" aria-label="Product images">
+					<% images.forEach(function (image, index) { %>
+						<button class="product__thumb" type="button" data-gallery-thumb aria-pressed="<%= index === 0 %>" aria-label="Show image <%= index + 1 %>">
+							<img src="<%= thumbUrl(image.src) %>" alt="" loading="lazy" />
+						</button>
+					<% }) %>
+				</div>
+			<% } %>
+		</div>
+
+		<div>
+			<a class="product__category" href="<%= product.category.url %>"><span class="material-symbols-outlined" aria-hidden="true"><%= product.category.icon || 'category' %></span><%= product.category.name %></a>
+			<h1 class="product__title"><%= product.name %></h1>
+			<% if (showModel) { %><p class="product__model">Model <strong><%= product.model %></strong></p><% } %>
+			<% if (product.tagline) { %><p class="product__tagline"><%= product.tagline %></p><% } %>
+			<% if (product.summary) { %><p class="product__summary"><%= product.summary %></p><% } %>
+			<div class="product__actions">
+				<a class="btn btn--primary btn--lg" href="<%= quoteHref %>"><span class="material-symbols-outlined" aria-hidden="true">request_quote</span> Request a quote</a>
+				<a class="btn btn--outline btn--lg" href="<%= product.category.url %>">All <%= product.category.name %></a>
+			</div>
+		</div>
+	</div>
+
+	<% if (hasDetails) { %>
+		<div class="product__details<%= product.specs.length && hasDescription ? '' : ' product__details--single' %>">
+			<% if (hasDescription) { %>
+				<div>
+					<h2 class="product__heading">Details</h2>
+					<div class="prose prose--wide"><%- product.description %></div>
+				</div>
+			<% } %>
+			<% if (product.specs.length) { %>
+				<div>
+					<h2 class="product__heading">Specifications</h2>
+					<table class="spec-table">
+						<tbody>
+							<% product.specs.forEach(function (spec) { %>
+								<tr><th scope="row"><%= spec.label %></th><td><%= spec.value %></td></tr>
+							<% }) %>
+						</tbody>
+					</table>
+				</div>
+			<% } %>
+		</div>
+	<% } %>
+
+	<% if (related.length) { %>
+		<section class="related" aria-labelledby="related-title">
+			<div class="section-head">
+				<h2 class="section-head__title" id="related-title">Related in <%= product.category.name %></h2>
+			</div>
+			<ul class="product-grid">
+				<% related.forEach(function (item) { %>
+					<li><%- include('../partials/product-card', { product: item }) %></li>
+				<% }) %>
+			</ul>
+		</section>
+	<% } %>
+</div>
+<%- include('../partials/lightbox') %>

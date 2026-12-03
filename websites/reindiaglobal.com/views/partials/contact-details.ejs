@@ -1,0 +1,41 @@
+<%
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const hasDetails = Boolean(settings.contactEmail || settings.contactPhone || offices.length);
+%>
+<% if (hasDetails) { %>
+	<ul class="info-list">
+		<% if (settings.contactEmail) { %>
+			<li class="info-list__item">
+				<span class="info-list__icon material-symbols-outlined" aria-hidden="true">mail</span>
+				<div>
+					<p class="info-list__title">Email</p>
+					<p class="info-list__text"><a href="mailto:<%= settings.contactEmail %>"><%= settings.contactEmail %></a></p>
+				</div>
+			</li>
+		<% } %>
+		<% if (settings.contactPhone) { %>
+			<li class="info-list__item">
+				<span class="info-list__icon material-symbols-outlined" aria-hidden="true">call</span>
+				<div>
+					<p class="info-list__title">Phone</p>
+					<p class="info-list__text"><a href="<%= telHref(settings.contactPhone) %>"><%= settings.contactPhone %></a></p>
+				</div>
+			</li>
+		<% } %>
+		<% offices.forEach(function (office) { %>
+			<li class="info-list__item">
+				<span class="info-list__icon material-symbols-outlined" aria-hidden="true">location_on</span>
+				<div>
+					<p class="info-list__title"><%= office.role || office.country %></p>
+					<p class="info-list__text">
+						<% if (office.address) { %><%= office.address %><br /><% } %>
+						<% if (office.poBox) { %>P.O. Box <%= office.poBox %><br /><% } %>
+						<% office.phones.forEach(function (phone) { %><a href="<%= telHref(phone) %>"><%= phone %></a><br /><% }) %>
+						<% office.emails.forEach(function (email) { %><a href="mailto:<%= email %>"><%= email %></a><br /><% }) %>
+						<% if (office.mapQuery) { %><a href="https://www.google.com/maps/search/?api=1&amp;query=<%= encodeURIComponent(office.mapQuery) %>" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><% } %>
+					</p>
+				</div>
+			</li>
+		<% }) %>
+	</ul>
+<% } %>

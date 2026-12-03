@@ -1,0 +1,13 @@
+<%
+	const media = locals.image || '';
+%>
+<header class="page-hero<%= media ? ' page-hero--media' : '' %>">
+	<% if (media) { %>
+		<div class="page-hero__media"><img src="<%= media %>" alt="" fetchpriority="high" /></div>
+	<% } %>
+	<div class="page-hero__inner">
+		<%- include('breadcrumbs') %>
+		<h1 class="page-hero__title"><%= title %></h1>
+		<% if (locals.lead) { %><p class="page-hero__lead"><%= lead %></p><% } %>
+	</div>
+</header>

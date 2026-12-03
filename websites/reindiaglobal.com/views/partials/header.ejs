@@ -1,0 +1,27 @@
+<header class="site-header" data-site-header>
+	<div class="site-header__inner">
+		<%- include('brand') %>
+		<button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+			<span class="material-symbols-outlined" data-nav-icon aria-hidden="true">menu</span>
+		</button>
+		<div class="site-nav" id="site-nav" data-site-nav>
+			<nav aria-label="Main">
+				<ul class="site-nav__list">
+					<% mainMenu.forEach(function (item) { %>
+						<li class="site-nav__item">
+							<a class="site-nav__link<%= item.active ? ' is-active' : '' %>" href="<%= item.url %>"<%- item.current ? ' aria-current="page"' : '' %>><%= item.title %></a>
+							<% if (item.children.length) { %>
+								<ul class="site-nav__sub">
+									<% item.children.forEach(function (child) { %>
+										<li><a class="<%= child.active ? 'is-active' : '' %>" href="<%= child.url %>"<%- child.current ? ' aria-current="page"' : '' %>><%= child.title %></a></li>
+									<% }) %>
+								</ul>
+							<% } %>
+						</li>
+					<% }) %>
+				</ul>
+			</nav>
+			<a class="btn btn--primary site-nav__cta" href="<%= quoteUrl %>">Get a Quote</a>
+		</div>
+	</div>
+</header>

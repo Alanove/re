@@ -1,0 +1,56 @@
+<%
+	const form = locals.quoteForm || { values: {}, errors: {}, sent: false, message: '' };
+	const v = form.values || {};
+	const e = form.errors || {};
+	const invalid = function (name) { return e[name] ? ' is-invalid' : ''; };
+	const described = function (name) { return e[name] ? ' aria-invalid="true" aria-describedby="qf-' + name + '-error"' : ''; };
+%>
+<form class="quote-form" id="quote-form" method="POST" action="/quote" novalidate data-contact-form data-captcha="quote">
+	<div class="form-status<%= form.sent ? ' is-success' : (form.message ? ' is-error' : '') %>" role="status" aria-live="polite" data-form-status<%= form.sent || form.message ? '' : ' hidden' %>>
+		<%= form.sent ? settings.thankYouMessage : form.message %>
+	</div>
+	<div class="form-grid">
+		<div class="form-field<%= invalid('name') %>">
+			<label class="form-label" for="qf-name">Full name</label>
+			<input class="form-control" id="qf-name" name="name" type="text" autocomplete="name" maxlength="120" required placeholder="Your full name" value="<%= v.name || '' %>"<%- described('name') %> />
+			<p class="form-error" id="qf-name-error" data-error-for="name"><%= e.name || '' %></p>
+		</div>
+		<div class="form-field<%= invalid('company') %>">
+			<label class="form-label" for="qf-company">Company <span class="form-optional">(optional)</span></label>
+			<input class="form-control" id="qf-company" name="company" type="text" autocomplete="organization" maxlength="160" placeholder="Company name" value="<%= v.company || '' %>"<%- described('company') %> />
+			<p class="form-error" id="qf-company-error" data-error-for="company"><%= e.company || '' %></p>
+		</div>
+		<div class="form-field<%= invalid('email') %>">
+			<label class="form-label" for="qf-email">Business email</label>
+			<input class="form-control" id="qf-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="name@company.com" value="<%= v.email || '' %>"<%- described('email') %> />
+			<p class="form-error" id="qf-email-error" data-error-for="email"><%= e.email || '' %></p>
+		</div>
+		<div class="form-field<%= invalid('phone') %>">
+			<label class="form-label" for="qf-phone">Phone <span class="form-optional">(optional)</span></label>
+			<input class="form-control" id="qf-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+00 000 000 0000" value="<%= v.phone || '' %>"<%- described('phone') %> />
+			<p class="form-error" id="qf-phone-error" data-error-for="phone"><%= e.phone || '' %></p>
+		</div>
+		<div class="form-field form-field--full<%= invalid('category') %>">
+			<label class="form-label" for="qf-category">Solution of interest <span class="form-optional">(optional)</span></label>
+			<select class="form-control" id="qf-category" name="category"<%- described('category') %>>
+				<option value="">Not sure yet</option>
+				<% quoteCategories.forEach(function (category) { %>
+					<option value="<%= category.slug %>" <%= v.category === category.slug ? 'selected' : '' %>><%= category.name %></option>
+				<% }) %>
+			</select>
+			<p class="form-error" id="qf-category-error" data-error-for="category"><%= e.category || '' %></p>
+		</div>
+		<div class="form-field form-field--full<%= invalid('message') %>">
+			<label class="form-label" for="qf-message">Specific requirements</label>
+			<textarea class="form-control" id="qf-message" name="message" rows="6" minlength="10" maxlength="5000" required placeholder="Process fluid, flow rate, pressure, site conditions, quantities and delivery timeline" <%- described('message') %>><%= v.message || '' %></textarea>
+			<p class="form-error" id="qf-message-error" data-error-for="message"><%= e.message || '' %></p>
+		</div>
+		<div class="form-honeypot" aria-hidden="true">
+			<label for="qf-website">Leave this field empty</label>
+			<input id="qf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+		</div>
+	</div>
+	<%- include('captcha', { captchaId: 'qf-captcha', captchaError: e.captcha || '' }) %>
+	<button class="btn btn--primary btn--block btn--lg" type="submit" data-submit-label="Submit quote request">Submit quote request <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+	<p class="form-note">Your details are used only to prepare and send your quote.</p>
+</form>

@@ -1,0 +1,354 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+// Category page: sidebar of categories (Stitch "Equipment Categories") and a product grid.
+.catalog {
+  @include m.container;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: t.$space-xl;
+  padding-block: t.$space-lg t.$space-2xl;
+
+  @include m.up(lg) {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: t.$space-xl;
+  }
+
+  &__crumbs {
+    grid-column: 1 / -1;
+    margin-bottom: t.$space-md;
+  }
+
+  &__description {
+    margin-top: t.$space-xl;
+  }
+
+  &__title {
+    @include m.type(headline-lg-mobile);
+
+    @include m.up(md) {
+      @include m.type(headline-xl);
+    }
+  }
+
+  &__intro {
+    margin-top: t.$space-md;
+    max-width: 720px;
+    color: t.$color-on-surface-variant;
+    @include m.type(body-lg);
+  }
+
+  &__count {
+    margin-top: t.$space-md;
+    color: t.$color-on-surface-variant;
+    @include m.label(label-sm);
+  }
+}
+
+.catalog-nav {
+  @include m.up(lg) {
+    padding-right: t.$space-lg;
+    border-right: 1px solid t.$color-outline-variant;
+  }
+
+  &__title {
+    margin-bottom: t.$space-md;
+    padding-bottom: t.$space-sm;
+    color: t.$color-primary;
+    @include m.label;
+    font-weight: 700;
+    border-bottom: 2px solid t.$color-secondary;
+    width: fit-content;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: row;
+    gap: t.$space-sm;
+    overflow-x: auto;
+    padding-bottom: t.$space-sm;
+
+    @include m.up(lg) {
+      flex-direction: column;
+      overflow: visible;
+      padding-bottom: 0;
+    }
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    gap: t.$space-sm;
+    min-height: 44px;
+    padding: 10px t.$space-md;
+    border-radius: t.$radius-md;
+    color: t.$color-on-surface-variant;
+    @include m.type(body-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color t.$transition-fast;
+
+    @include m.up(lg) {
+      white-space: normal;
+    }
+
+    &:hover {
+      background: t.$color-surface-container;
+      color: t.$color-primary;
+    }
+
+    &.is-active {
+      background: t.$color-accent;
+      color: t.$color-on-accent;
+      font-weight: 700;
+    }
+
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+  }
+}
+
+.product-grid {
+  display: grid;
+  gap: t.$space-lg;
+  margin-top: t.$space-xl;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.product-card {
+  @include m.card;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  &__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: t.$color-surface-low;
+    overflow: hidden;
+
+    img {
+      @include m.cover-image;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: t.$space-sm;
+    padding: t.$space-md;
+    border-top: 1px solid t.$color-outline-variant;
+  }
+
+  &__title {
+    @include m.type(headline-md);
+    font-size: 20px;
+    line-height: 26px;
+
+    a:hover {
+      color: t.$color-secondary;
+    }
+  }
+
+  &__text {
+    color: t.$color-on-surface-variant;
+    @include m.type(body-sm);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__spec {
+    display: flex;
+    flex-direction: column;
+    @include m.label(label-sm);
+    color: t.$color-on-surface-variant;
+
+    strong {
+      color: t.$color-on-surface;
+      font-weight: 500;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: t.$space-sm;
+    margin-top: auto;
+    padding-top: t.$space-md;
+
+    .btn--primary {
+      flex: 1;
+    }
+  }
+
+  &__view {
+    flex: none;
+    width: 44px;
+    padding: 0;
+  }
+}
+
+// Product page.
+.product {
+  @include m.container;
+  padding-block: t.$space-lg t.$space-2xl;
+
+  &__crumbs {
+    margin-bottom: t.$space-lg;
+  }
+
+  &__hero {
+    display: grid;
+    gap: t.$space-xl;
+
+    @include m.up(lg) {
+      grid-template-columns: 1fr 1fr;
+      gap: t.$space-2xl;
+      align-items: start;
+    }
+  }
+
+  &__stage {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: t.$color-surface-lowest;
+    border: 1px solid t.$color-outline-variant;
+    border-radius: t.$radius-sm;
+    overflow: hidden;
+
+    img {
+      @include m.cover-image;
+    }
+  }
+
+  &__thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: t.$space-sm;
+    margin-top: t.$space-sm;
+  }
+
+  &__thumb {
+    width: 72px;
+    height: 56px;
+    padding: 0;
+    border: 2px solid transparent;
+    background: t.$color-surface-lowest;
+    overflow: hidden;
+
+    &[aria-pressed='true'] {
+      border-color: t.$color-secondary;
+    }
+
+    img {
+      @include m.cover-image;
+    }
+  }
+
+  &__category {
+    display: inline-flex;
+    align-items: center;
+    gap: t.$space-xs;
+    color: t.$color-secondary;
+    @include m.label;
+    font-weight: 700;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+  }
+
+  &__title {
+    margin-top: t.$space-sm;
+    @include m.type(headline-lg-mobile);
+    @include m.title-rule;
+
+    @include m.up(md) {
+      @include m.type(headline-lg);
+    }
+  }
+
+  &__model {
+    margin-top: t.$space-md;
+    color: t.$color-on-surface-variant;
+    @include m.label(label-sm);
+  }
+
+  &__tagline {
+    margin-top: t.$space-md;
+    color: t.$color-primary;
+    @include m.type(body-lg);
+    font-weight: 500;
+  }
+
+  &__summary {
+    margin-top: t.$space-md;
+    color: t.$color-on-surface-variant;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: t.$space-md;
+    margin-top: t.$space-lg;
+  }
+
+  &__details {
+    display: grid;
+    gap: t.$space-xl;
+    margin-top: t.$space-2xl;
+
+    @include m.up(lg) {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    &--single {
+      @include m.up(lg) {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+
+  &__heading {
+    margin-bottom: t.$space-md;
+    @include m.type(headline-md);
+  }
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: t.$color-surface-lowest;
+  border: 1px solid t.$color-outline-variant;
+
+  th,
+  td {
+    padding: 12px t.$space-md;
+    border-bottom: 1px solid t.$color-outline-variant;
+    text-align: left;
+    vertical-align: top;
+    @include m.type(body-sm);
+  }
+
+  th {
+    width: 40%;
+    color: t.$color-primary;
+    @include m.label(label-sm);
+    font-weight: 700;
+    background: t.$color-surface-low;
+  }
+}
+
+.related {
+  margin-top: t.$space-2xl;
+}

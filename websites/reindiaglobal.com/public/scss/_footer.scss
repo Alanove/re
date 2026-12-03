@@ -1,0 +1,83 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+.site-footer {
+  margin-top: auto;
+  background: t.$color-primary-dark;
+  border-top: 4px solid t.$color-secondary;
+  color: t.$color-primary-fixed-dim;
+
+  &__inner {
+    @include m.container;
+    display: grid;
+    gap: t.$space-xl;
+    padding-block: t.$space-xl;
+
+    @include m.up(md) {
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: t.$space-2xl;
+    }
+  }
+
+  &__brand {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-md;
+    max-width: 380px;
+
+    .brand {
+      color: t.$color-white;
+    }
+  }
+
+  &__text {
+    @include m.type(body-md);
+    opacity: 0.85;
+  }
+
+  &__heading {
+    margin-bottom: t.$space-md;
+    color: t.$color-secondary-fixed-dim;
+    @include m.label;
+    font-weight: 700;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-sm;
+
+    a {
+      @include m.type(body-sm);
+      opacity: 0.85;
+      transition: opacity t.$transition-fast;
+
+      &:hover {
+        opacity: 1;
+        color: t.$color-secondary-fixed-dim;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    }
+  }
+
+  &__contact {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-sm;
+    margin-top: t.$space-md;
+    @include m.type(body-sm);
+
+    a:hover {
+      color: t.$color-secondary-fixed-dim;
+    }
+  }
+
+  &__bottom {
+    @include m.container;
+    padding-block: t.$space-lg;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    @include m.type(label-sm);
+    opacity: 0.8;
+  }
+}

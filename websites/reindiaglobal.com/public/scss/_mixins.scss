@@ -1,0 +1,104 @@
+@use 'sass:map';
+@use 'tokens' as t;
+
+@mixin up($breakpoint) {
+  @media (min-width: map.get(t.$breakpoints, $breakpoint)) {
+    @content;
+  }
+}
+
+@mixin down($breakpoint) {
+  @media (max-width: (map.get(t.$breakpoints, $breakpoint) - 0.02px)) {
+    @content;
+  }
+}
+
+// Sets family, size, line-height, weight and tracking from the type scale.
+@mixin type($name) {
+  $family: t.type-value($name, 1);
+  @if $family == 'heading' {
+    font-family: t.$font-family-heading;
+  } @else if $family == 'mono' {
+    font-family: t.$font-family-mono;
+  } @else {
+    font-family: t.$font-family-base;
+  }
+  font-size: t.type-value($name, 2);
+  line-height: t.type-value($name, 3);
+  font-weight: t.type-value($name, 4);
+  letter-spacing: t.type-value($name, 5);
+}
+
+@mixin label($name: label-md) {
+  @include type($name);
+  text-transform: uppercase;
+}
+
+@mixin container {
+  width: 100%;
+  max-width: t.$container-max;
+  margin-inline: auto;
+  padding-inline: t.$margin-mobile;
+
+  @include up(md) {
+    padding-inline: t.$margin-desktop;
+  }
+}
+
+@mixin section-spacing {
+  padding-block: t.$space-xl;
+
+  @include up(lg) {
+    padding-block: t.$space-2xl;
+  }
+}
+
+@mixin focus-ring($color: t.$color-secondary) {
+  outline: 2px solid $color;
+  outline-offset: 2px;
+}
+
+@mixin cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// White card with the hairline outline used across the Stitch screens.
+@mixin card {
+  background: t.$color-surface-lowest;
+  border: 1px solid t.$color-outline-variant;
+  border-radius: t.$radius-sm;
+  transition:
+    border-color t.$transition-base,
+    box-shadow t.$transition-base;
+
+  &:hover {
+    border-color: t.$color-secondary;
+  }
+}
+
+// Short orange rule under section titles.
+@mixin title-rule {
+  &::after {
+    content: '';
+    display: block;
+    width: 96px;
+    height: 4px;
+    margin-top: t.$space-sm;
+    background: t.$color-secondary;
+  }
+}
