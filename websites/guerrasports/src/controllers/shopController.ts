@@ -505,8 +505,8 @@ export class ShopController {
           productSku: (productDetails as any).sku,
           variantSku: defaultVariant?.sku
         }),
-        value: defaultVariant?.price != null
-          ? parseFloat(String(defaultVariant.price))
+        value: defaultVariant?.selling_price != null
+          ? Number(defaultVariant.selling_price)
           : parseFloat(String((productDetails as any).price)) || 0,
         currency: ShopController.metaCurrency(res)
       };

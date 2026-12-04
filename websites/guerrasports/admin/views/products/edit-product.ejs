@@ -219,7 +219,7 @@
 																<tr>
 																	<th>Name</th>
 																	<th>SKU</th>
-																	<th>Price</th>
+																	<th title="Regular price of the variant. When the product has a discount (Price vs Compare at Price), the shop applies that percent to this price.">Price</th>
 																	<th>Stock</th>
 																	<th>Image</th>
 																	<th width="120">Actions</th>
@@ -666,6 +666,7 @@
 							<span class="input-group-text">$</span>
 							<input type="number" class="form-control" id="variant_price" value="${variant?.price || ''}" step="0.01" min="0" placeholder="Leave empty for default">
 						</div>
+						<small class="text-muted">Regular price of this variant. The product discount percent is applied to it on the shop.</small>
 					</div>
 					<div class="col-md-6 mb-3">
 						<label for="variant_stock" class="form-label">Stock Quantity</label>

@@ -1,6 +1,7 @@
 import { db } from '../config/database';
 import { EcommerceSettingsService } from '../../admin/services/ecommerceSettingsService';
 import { resolveFacebookCatalogContentId } from '../utils/facebookCatalogId';
+import { resolveSellingPrice } from './sellingPriceService';
 
 const G_NS = 'http://base.google.com/ns/1.0';
 /** RSS extension namespace for Facebook/Meta channel hints (optional). */
@@ -431,14 +432,15 @@ export async function collectFacebookFeedItems(options: FacebookFeedBuildOptions
 
         const priceVal = toNum(v.price);
         const productPrice = toNum(p.price);
-        const effectivePrice = Number.isFinite(priceVal) ? priceVal : productPrice;
-        if (!Number.isFinite(effectivePrice)) continue;
+        if (!Number.isFinite(priceVal) && !Number.isFinite(productPrice)) continue;
 
-        const compare = toNum(v.compare_at_price ?? p.compare_at_price);
+        // Same selling price as the shop: product discount percent applied to the variant price.
+        const resolved = resolveSellingPrice(p, v);
+        const effectivePrice = resolved.price;
         let salePrice = '';
         let listPrice = effectivePrice;
-        if (Number.isFinite(compare) && compare > effectivePrice) {
-          listPrice = compare;
+        if (resolved.compareAt !== null) {
+          listPrice = resolved.compareAt;
           salePrice = `${effectivePrice.toFixed(2)} ${currency}`;
         }
         const priceStr = `${listPrice.toFixed(2)} ${currency}`;

@@ -3,6 +3,7 @@ import { ProductAttributeService } from '../../admin/services/productAttributeSe
 import { buildColorOptionsForListing } from './variantDisplayService';
 import { resolveListingThumbUrl } from './imageThumbService';
 import { normalizeProductImageRow, normalizeProductImages } from './productImageUrlService';
+import { attachSellingPricesToVariants, resolveSellingPrice } from './sellingPriceService';
 
 export type { VariantDisplayModel } from './variantDisplayService';
 
@@ -14,25 +15,30 @@ export function attachMultiPriceListingFieldsForProduct(product: any, variants: 
     product.has_multi_prices = false;
     return;
   }
-  const prices: number[] = [];
+  // Selling prices include the product discount percent (see sellingPriceService).
+  attachSellingPricesToVariants(product, variants);
+  let minPrice = Infinity;
+  let minCompareAt: number | null = null;
+  let maxPrice = -Infinity;
+  const round2 = (x: number) => Math.round(x * 100) / 100;
+  const uniques = new Set<number>();
   for (const v of variants) {
-    if (v && v.price != null && String(v.price) !== '') {
-      const n = Number(v.price);
-      if (Number.isFinite(n)) {
-        prices.push(n);
-      }
+    const n = Number(v?.selling_price);
+    if (!Number.isFinite(n)) continue;
+    uniques.add(round2(n));
+    if (n < minPrice) {
+      minPrice = n;
+      minCompareAt = v.selling_compare_at != null ? Number(v.selling_compare_at) : null;
     }
+    if (n > maxPrice) maxPrice = n;
   }
-  if (prices.length === 0) {
+  if (uniques.size === 0) {
     product.has_multi_prices = false;
     return;
   }
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  product.variant_price_min = min;
-  product.variant_price_max = max;
-  const round2 = (x: number) => Math.round(x * 100) / 100;
-  const uniques = new Set(prices.map(round2));
+  product.variant_price_min = minPrice;
+  product.variant_price_max = maxPrice;
+  product.variant_compare_at_min = minCompareAt;
   product.has_multi_prices = uniques.size > 1;
 }
 
@@ -214,6 +220,7 @@ export class ProductService {
         ...v,
         attributes: typeof v.attributes === 'string' ? JSON.parse(v.attributes) : v.attributes
       }));
+      attachSellingPricesToVariants(product, variants);
 
       // Get brand (with logo) when product has brand_id
       let brand: { id: number; name: string; slug: string; logo_url: string | null } | null = null;
@@ -467,7 +474,7 @@ export class ProductService {
     if (!products || products.length === 0) return;
     const productIds = products.map((p: any) => p.id);
     const [variantRows] = await db.query<any>(
-      `SELECT id, product_id, sku, name, attributes, price, stock_quantity, is_default, track_inventory
+      `SELECT id, product_id, sku, name, attributes, price, compare_at_price, stock_quantity, is_default, track_inventory
        FROM product_variants WHERE product_id IN (?) AND is_active = TRUE ORDER BY product_id, is_default DESC, id ASC`,
       [productIds]
     );
@@ -827,29 +834,21 @@ export class ProductService {
    */
   public async getProductPrice(productId: number, variantId?: number): Promise<number> {
     try {
-      const toNum = (v: unknown): number => {
-        if (v === null || v === undefined || v === '') return NaN;
-        const n = parseFloat(String(v));
-        return Number.isFinite(n) ? n : NaN;
-      };
-
       if (variantId) {
         const [rows] = await db.query<any>(
-          `SELECT v.price AS variant_price, p.price AS product_price
+          `SELECT v.price AS variant_price, v.compare_at_price AS variant_compare_at_price,
+                  p.price AS product_price, p.compare_at_price AS product_compare_at_price
            FROM product_variants v
            INNER JOIN products p ON p.id = v.product_id
            WHERE v.id = ? AND v.product_id = ? AND v.is_active = TRUE`,
           [variantId, productId]
         );
         if (rows.length > 0) {
-          const vp = toNum(rows[0].variant_price);
-          if (!Number.isNaN(vp)) {
-            return vp;
-          }
-          const pp = toNum(rows[0].product_price);
-          if (!Number.isNaN(pp)) {
-            return pp;
-          }
+          const row = rows[0];
+          return resolveSellingPrice(
+            { price: row.product_price, compare_at_price: row.product_compare_at_price },
+            { price: row.variant_price, compare_at_price: row.variant_compare_at_price }
+          ).price;
         }
       }
 
@@ -857,8 +856,7 @@ export class ProductService {
         'SELECT price FROM products WHERE id = ?',
         [productId]
       );
-      const p = rows.length > 0 ? toNum(rows[0].price) : NaN;
-      return Number.isNaN(p) ? 0 : p;
+      return rows.length > 0 ? resolveSellingPrice({ price: rows[0].price }).price : 0;
     } catch (error) {
       console.error('Error getting product price:', error);
       return 0;

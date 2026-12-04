@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import { resolveSellingPrice } from './sellingPriceService';
 
 export interface CartItem {
   id?: number;
@@ -128,10 +129,43 @@ export class CartService {
   }
 
   /**
+   * Bring the stored price of each open cart line in line with the current selling price
+   * (product discount percent applied to variant prices). Placed orders are not touched.
+   */
+  public async refreshCartPrices(cartId: number): Promise<void> {
+    try {
+      const [rows] = await db.query<any>(
+        `SELECT ci.id, ci.variant_id, ci.price,
+                p.price AS product_price, p.compare_at_price AS product_compare_at_price,
+                pv.id AS found_variant_id, pv.price AS variant_price, pv.compare_at_price AS variant_compare_at_price
+         FROM cart_items ci
+         INNER JOIN products p ON p.id = ci.product_id
+         LEFT JOIN product_variants pv ON pv.id = ci.variant_id
+         WHERE ci.cart_id = ?`,
+        [cartId]
+      );
+      for (const row of rows as any[]) {
+        if (row.variant_id && !row.found_variant_id) continue;
+        const productSource = { price: row.product_price, compare_at_price: row.product_compare_at_price };
+        const resolved = row.variant_id
+          ? resolveSellingPrice(productSource, { price: row.variant_price, compare_at_price: row.variant_compare_at_price })
+          : resolveSellingPrice(productSource);
+        const stored = parseFloat(row.price || '0');
+        if (Math.abs(resolved.price - stored) > 0.004) {
+          await db.query('UPDATE cart_items SET price = ? WHERE id = ?', [resolved.price, row.id]);
+        }
+      }
+    } catch (error) {
+      console.error('Error refreshing cart prices:', error);
+    }
+  }
+
+  /**
    * Get cart items
    */
   public async getCartItems(cartId: number): Promise<CartItem[]> {
     try {
+      await this.refreshCartPrices(cartId);
       const [rows] = await db.query<any>(
         `SELECT 
           ci.*,
@@ -372,6 +406,7 @@ export class CartService {
     totalWeight: number;
   }> {
     try {
+      await this.refreshCartPrices(cartId);
       const [rows] = await db.query<any>(
         `SELECT 
           ci.quantity,

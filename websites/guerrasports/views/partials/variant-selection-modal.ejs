@@ -667,8 +667,9 @@
             if (inStock) {
                 confirmBtn.disabled = false;
                 confirmBtn.dataset.variantId = matchingVariant.id;
-                if (matchingVariant.price) {
-                    priceDisplay.textContent = '$' + formatMoneyAmount(matchingVariant.price);
+                var variantSelling = matchingVariant.selling_price != null ? matchingVariant.selling_price : matchingVariant.price;
+                if (variantSelling) {
+                    priceDisplay.textContent = '$' + formatMoneyAmount(variantSelling);
                 }
             } else {
                 confirmBtn.disabled = true;

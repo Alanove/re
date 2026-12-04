@@ -618,7 +618,8 @@
             })(),
             hasMulti: !!(product.has_multi_prices === true || product.has_multi_prices === 1),
             min: (product.variant_price_min != null && product.variant_price_min !== '') ? Number(product.variant_price_min) : null,
-            max: (product.variant_price_max != null && product.variant_price_max !== '') ? Number(product.variant_price_max) : null
+            max: (product.variant_price_max != null && product.variant_price_max !== '') ? Number(product.variant_price_max) : null,
+            compareMin: (product.variant_compare_at_min != null && product.variant_compare_at_min !== '') ? Number(product.variant_compare_at_min) : null
         }) %>;
         const pdpStartingAtText = <%- JSON.stringify(typeof t !== 'undefined' ? t('ecommerce.listing.startingAt') : 'Starting at') %>;
         const pdpRangeSep = <%- JSON.stringify(typeof t !== 'undefined' ? t('ecommerce.listing.priceRangeSeparator') : '–') %>;
@@ -666,6 +667,10 @@
             const sym = currencySymbol;
             const lo = Number(pdpMultiPrice.min);
             const hi = Number(pdpMultiPrice.max);
+            const cmp = pdpMultiPrice.compareMin != null ? Number(pdpMultiPrice.compareMin) : null;
+            const compareHtml = (cmp != null && Number.isFinite(cmp) && cmp > lo)
+                ? '<span class="product-price-compare"><del>' + sym + formatMoneyClient(cmp) + '</del></span>'
+                : '';
             if (pdpMultiPrice.mode === 'range' && Math.abs(hi - lo) > 0.0001) {
                 container.innerHTML = '<span class="d-inline-flex align-items-baseline flex-wrap justify-content-center">' +
                     '<span>' + sym + formatMoneyClient(lo) + '</span>' +
@@ -674,9 +679,9 @@
             } else if (pdpMultiPrice.mode === 'starting') {
                 container.innerHTML = '<span class="d-inline-flex flex-column align-items-center">' +
                     '<span class="text-muted small product-price-starting-label">' + pdpStartingAtText.replace(/</g, '&lt;') + '</span>' +
-                    '<span>' + sym + formatMoneyClient(lo) + '</span></span>';
+                    '<span>' + sym + formatMoneyClient(lo) + '</span>' + compareHtml + '</span>';
             } else {
-                container.innerHTML = '<span>' + sym + formatMoneyClient(lo) + '</span>';
+                container.innerHTML = '<span class="product-price-current">' + sym + formatMoneyClient(lo) + '</span>' + compareHtml;
             }
         }
 
@@ -689,20 +694,22 @@
             let current = baseProductPrice;
             let oldC = baseCompareAt;
             if (matchedVariant) {
-                if (matchedVariant.price != null && String(matchedVariant.price) !== '') {
-                    const pv = parseFloat(String(matchedVariant.price));
+                // selling_price / selling_compare_at already include the product discount percent (server-side).
+                if (matchedVariant.selling_price != null && String(matchedVariant.selling_price) !== '') {
+                    const pv = parseFloat(String(matchedVariant.selling_price));
                     if (Number.isFinite(pv)) {
                         current = pv;
                     }
                 }
-                if (matchedVariant.compare_at_price != null && String(matchedVariant.compare_at_price) !== '') {
-                    const cv = parseFloat(String(matchedVariant.compare_at_price));
-                    if (Number.isFinite(cv)) {
-                        oldC = cv;
-                    }
+                if (matchedVariant.selling_compare_at != null && String(matchedVariant.selling_compare_at) !== '') {
+                    const cv = parseFloat(String(matchedVariant.selling_compare_at));
+                    oldC = Number.isFinite(cv) ? cv : null;
                 } else {
-                    oldC = baseCompareAt;
+                    oldC = null;
                 }
+            } else if (pdpMultiPrice && pdpMultiPrice.min != null && Number.isFinite(Number(pdpMultiPrice.min))) {
+                current = Number(pdpMultiPrice.min);
+                oldC = pdpMultiPrice.compareMin != null ? Number(pdpMultiPrice.compareMin) : null;
             }
             renderProductPriceInPlace(current, oldC);
         }

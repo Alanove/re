@@ -1,18 +1,22 @@
 <%
+  // Badge uses the product discount percent (price vs compare-at). It is also shown when variants have
+  // different prices, because the same percent is applied to each variant's regular price.
   const item = (typeof product !== 'undefined' && product) ? product : null;
-  const hasMulti = item && (
-    item.has_multi_prices === true
-    || item.has_multi_prices === 1
-    || String(item.has_multi_prices) === '1'
-    || String(item.has_multi_prices) === 'true'
-  );
   const currentPrice = item && item.price != null ? parseFloat(item.price) : NaN;
   const oldPrice = item && item.compare_at_price != null && String(item.compare_at_price) !== ''
     ? parseFloat(item.compare_at_price)
     : NaN;
-  const percent = (!hasMulti && Number.isFinite(currentPrice) && Number.isFinite(oldPrice) && oldPrice > currentPrice && oldPrice > 0)
+  let percent = (Number.isFinite(currentPrice) && Number.isFinite(oldPrice) && oldPrice > currentPrice && oldPrice > 0)
     ? Math.round(((oldPrice - currentPrice) / oldPrice) * 100)
     : 0;
+  if (percent < 1 && item && item.variant_price_min != null && item.variant_compare_at_min != null) {
+    // Product itself is not discounted, but its cheapest variant has its own compare-at price.
+    const vNow = Number(item.variant_price_min);
+    const vOld = Number(item.variant_compare_at_min);
+    if (Number.isFinite(vNow) && Number.isFinite(vOld) && vOld > vNow && vOld > 0) {
+      percent = Math.round(((vOld - vNow) / vOld) * 100);
+    }
+  }
 %>
 <% if (percent >= 1) { %>
 <span class="product-sale-badge"><%= percent %>% <%= typeof t !== 'undefined' ? t('ecommerce.products.off') : 'Off' %></span>

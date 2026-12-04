@@ -27,9 +27,23 @@
       };
   const vmin = hasMulti && product.variant_price_min != null ? Number(product.variant_price_min) : NaN;
   const vmax = hasMulti && product.variant_price_max != null ? Number(product.variant_price_max) : NaN;
+  // Selling price of the cheapest variant (product discount percent already applied) and its regular price.
+  const vcmp = product.variant_compare_at_min != null && String(product.variant_compare_at_min) !== ''
+    ? Number(product.variant_compare_at_min)
+    : null;
+  const singleVariantPrice = !hasMulti && product.variant_price_min != null && Number.isFinite(Number(product.variant_price_min))
+    ? Number(product.variant_price_min)
+    : NaN;
 %>
 
-<% if (!hasMulti || !Number.isFinite(vmin) || !Number.isFinite(vmax)) { %>
+<% if (!hasMulti && Number.isFinite(singleVariantPrice)) { %>
+  <%- include('partials/price', {
+    price: singleVariantPrice,
+    compare_at_price: vcmp,
+    currency: sym,
+    customClass: typeof customClass !== 'undefined' ? customClass : ''
+  }) %>
+<% } else if (!hasMulti || !Number.isFinite(vmin) || !Number.isFinite(vmax)) { %>
   <%- include('partials/price', {
     price: product.price,
     compare_at_price: product.compare_at_price,
@@ -46,7 +60,10 @@
   <span class="<%= typeof customClass !== 'undefined' ? customClass : '' %> d-inline-flex flex-column align-items-center">
     <span class="text-muted small product-price-starting-label"><%= typeof t !== 'undefined' ? t('ecommerce.listing.startingAt') : 'Starting at' %></span>
     <span><%= sym %><%= fmtMoney(vmin) %></span>
+    <% if (vcmp != null && vcmp > vmin) { %>
+      <span class="product-price-compare"><del><%= sym %><%= fmtMoney(vcmp) %></del></span>
+    <% } %>
   </span>
 <% } else { %>
-  <%- include('partials/price', { price: vmin, compare_at_price: null, currency: sym, customClass: typeof customClass !== 'undefined' ? customClass : '' }) %>
+  <%- include('partials/price', { price: vmin, compare_at_price: vcmp, currency: sym, customClass: typeof customClass !== 'undefined' ? customClass : '' }) %>
 <% } %>
