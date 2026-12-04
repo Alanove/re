@@ -110,9 +110,9 @@
                                             <br><small class="text-muted"><%= variantLabel %></small>
                                         <% } %>
                                     </td>
-                                    <td><%- include('../partials/price', { price: item.unit_price }) %></td>
+                                    <td><%- include('../partials/price', { price: item.unit_price, compare_at_price: item.compare_at_price }) %></td>
                                     <td><%= item.quantity %></td>
-                                    <td><%- include('../partials/price', { price: item.total_price }) %></td>
+                                    <td><%- include('../partials/price', { price: item.total_price, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null }) %></td>
                                 </tr>
                             <% }); %>
                         </tbody>
@@ -127,6 +127,21 @@
                                     <h6>Subtotal</h6>
                                     <h6><%- include('../partials/price', { price: order.subtotal }) %></h6>
                                 </div>
+                                <%
+                                    var orderSavings = 0;
+                                    (order.items || []).forEach(function(it) {
+                                        var cmp = parseFloat(it.compare_at_price);
+                                        var unit = parseFloat(it.unit_price);
+                                        if (cmp > unit) { orderSavings += (cmp - unit) * it.quantity; }
+                                    });
+                                    orderSavings = Math.round(orderSavings * 100) / 100;
+                                %>
+                                <% if (orderSavings > 0) { %>
+                                <div class="d-flex justify-content-between mb-3 text-success">
+                                    <h6 class="font-weight-medium"><%= typeof t !== 'undefined' ? t('ecommerce.cart.youSaved') : 'You saved' %></h6>
+                                    <h6 class="font-weight-medium"><%- include('../partials/price', { price: orderSavings }) %></h6>
+                                </div>
+                                <% } %>
                                 <div class="d-flex justify-content-between">
                                     <h6 class="font-weight-medium">Shipping</h6>
                                     <h6 class="font-weight-medium"><%- include('../partials/price', { price: order.shipping_amount }) %></h6>

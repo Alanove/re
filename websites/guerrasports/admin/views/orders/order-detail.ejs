@@ -63,8 +63,18 @@
 														</td>
 														<td><%= item.variant_sku || item.sku || '-' %></td>
 														<td><%= item.quantity %></td>
-														<td>$<%= parseFloat(item.unit_price).toFixed(2) %></td>
-														<td class="fw-bold">$<%= parseFloat(item.total_price).toFixed(2) %></td>
+														<td>
+															<% if (item.compare_at_price && parseFloat(item.compare_at_price) > parseFloat(item.unit_price)) { %>
+																<del class="text-muted small">$<%= parseFloat(item.compare_at_price).toFixed(2) %></del><br>
+															<% } %>
+															$<%= parseFloat(item.unit_price).toFixed(2) %>
+														</td>
+														<td class="fw-bold">
+															<% if (item.compare_at_price && parseFloat(item.compare_at_price) > parseFloat(item.unit_price)) { %>
+																<del class="text-muted small fw-normal">$<%= (parseFloat(item.compare_at_price) * item.quantity).toFixed(2) %></del><br>
+															<% } %>
+															$<%= parseFloat(item.total_price).toFixed(2) %>
+														</td>
 													</tr>
 												<% }); %>
 											<% } else { %>
@@ -173,6 +183,20 @@
 									<span>Subtotal:</span>
 									<span>$<%= parseFloat(order.subtotal).toFixed(2) %></span>
 								</div>
+								<%
+									var adminSavings = 0;
+									(order.items || []).forEach(function(it) {
+										var cmp = parseFloat(it.compare_at_price);
+										var unit = parseFloat(it.unit_price);
+										if (cmp > unit) { adminSavings += (cmp - unit) * it.quantity; }
+									});
+								%>
+								<% if (adminSavings > 0) { %>
+									<div class="d-flex justify-content-between mb-2 text-success">
+										<span>Product discounts (included in subtotal):</span>
+										<span>$<%= adminSavings.toFixed(2) %></span>
+									</div>
+								<% } %>
 								<% if (order.discount_amount > 0) { %>
 									<div class="d-flex justify-content-between mb-2 text-success">
 										<span>Discount:</span>

@@ -121,8 +121,12 @@
                                 <div style="font-weight: bold;"><%= item.name %></div>
                             </td>
                             <td style="text-align: center;"><%= item.quantity %></td>
-                            <td style="text-align: right;">$<%= item.price %></td>
-                            <td style="text-align: right;">$<%= item.total %></td>
+                            <td style="text-align: right;">
+                                <% if (item.compareAtPrice) { %><span style="color: #999; text-decoration: line-through; font-size: 0.9em;">$<%= item.compareAtPrice %></span><br><% } %>$<%= item.price %>
+                            </td>
+                            <td style="text-align: right;">
+                                <% if (item.compareAtTotal) { %><span style="color: #999; text-decoration: line-through; font-size: 0.9em;">$<%= item.compareAtTotal %></span><br><% } %>$<%= item.total %>
+                            </td>
                         </tr>
                     <% }); %>
                 <% } else { %>
@@ -136,6 +140,12 @@
                     <span>Subtotal:</span>
                     <span>${{subtotal}}</span>
                 </div>
+                <% if (hasSavings) { %>
+                <div class="total-row" style="color: {{primaryColor}};">
+                    <span>You saved:</span>
+                    <span>${{savings}}</span>
+                </div>
+                <% } %>
                 <div class="total-row">
                     <span>Tax:</span>
                     <span>${{tax}}</span>

@@ -1396,7 +1396,8 @@ export class ShopController {
         const emailItems = orderItems.map((item: any) => ({
           name: item.variant_name ? `${item.product_name || 'Product'} (${item.variant_name})` : (item.product_name || 'Product'),
           quantity: item.quantity,
-          price: Number(item.unit_price)
+          price: Number(item.unit_price),
+          compareAtPrice: item.compare_at_price != null ? Number(item.compare_at_price) : null
         }));
         const settingsService = EcommerceSettingsService.getInstance();
         const settings = await settingsService.getSettings();
@@ -1721,7 +1722,8 @@ export class ShopController {
           product_id: item.product_id,
           variant_id: item.variant_id || null,
           quantity: item.quantity,
-          unit_price: item.price
+          unit_price: item.price,
+          compare_at_price: item.compare_at_price ?? null
         })),
         subtotal: cartTotals.subtotal,
         tax_amount: taxAmount,
@@ -1801,7 +1803,8 @@ export class ShopController {
             const emailItems = orderItems.map(item => ({
               name: item.variant_name ? `${item.product_name || 'Product'} (${item.variant_name})` : (item.product_name || 'Product'),
               quantity: item.quantity,
-              price: Number(item.unit_price)
+              price: Number(item.unit_price),
+              compareAtPrice: item.compare_at_price != null ? Number(item.compare_at_price) : null
             }));
 
             const settingsService = EcommerceSettingsService.getInstance();

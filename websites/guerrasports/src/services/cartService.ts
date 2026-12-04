@@ -1,5 +1,5 @@
 import { db } from '../config/database';
-import { resolveSellingPrice } from './sellingPriceService';
+import { resolveSellingPrice, ResolvedPrice } from './sellingPriceService';
 
 export interface CartItem {
   id?: number;
@@ -8,6 +8,8 @@ export interface CartItem {
   variant_id?: number | null;
   quantity: number;
   price: number;
+  /** Original unit price when the line is discounted (set when the cart is read), otherwise null. */
+  compare_at_price?: number | null;
   created_at?: Date;
   updated_at?: Date;
   // Joined data
@@ -131,8 +133,10 @@ export class CartService {
   /**
    * Bring the stored price of each open cart line in line with the current selling price
    * (product discount percent applied to variant prices). Placed orders are not touched.
+   * Returns the resolved selling price and original price of each cart line, keyed by cart item id.
    */
-  public async refreshCartPrices(cartId: number): Promise<void> {
+  public async refreshCartPrices(cartId: number): Promise<Map<number, ResolvedPrice>> {
+    const resolvedByItem = new Map<number, ResolvedPrice>();
     try {
       const [rows] = await db.query<any>(
         `SELECT ci.id, ci.variant_id, ci.price,
@@ -154,10 +158,12 @@ export class CartService {
         if (Math.abs(resolved.price - stored) > 0.004) {
           await db.query('UPDATE cart_items SET price = ? WHERE id = ?', [resolved.price, row.id]);
         }
+        resolvedByItem.set(row.id, resolved);
       }
     } catch (error) {
       console.error('Error refreshing cart prices:', error);
     }
+    return resolvedByItem;
   }
 
   /**
@@ -165,7 +171,7 @@ export class CartService {
    */
   public async getCartItems(cartId: number): Promise<CartItem[]> {
     try {
-      await this.refreshCartPrices(cartId);
+      const resolvedByItem = await this.refreshCartPrices(cartId);
       const [rows] = await db.query<any>(
         `SELECT 
           ci.*,
@@ -184,6 +190,11 @@ export class CartService {
 
       // Process items to find variant-specific images
       const items = rows as unknown as CartItem[];
+      // Original price per unit (null when the line is not discounted), shown struck through in the views.
+      for (const item of items) {
+        const resolved = item.id != null ? resolvedByItem.get(item.id) : undefined;
+        item.compare_at_price = resolved && resolved.compareAt !== null ? resolved.compareAt : null;
+      }
       const itemsWithVariants = items.filter(item => item.variant_id && (item as any).variant_attributes);
 
       if (itemsWithVariants.length > 0) {
@@ -404,11 +415,14 @@ export class CartService {
     itemCount: number;
     subtotal: number;
     totalWeight: number;
+    /** Total saved against original prices (product discounts only, not coupons). */
+    savings: number;
   }> {
     try {
-      await this.refreshCartPrices(cartId);
+      const resolvedByItem = await this.refreshCartPrices(cartId);
       const [rows] = await db.query<any>(
         `SELECT 
+          ci.id,
           ci.quantity,
           ci.price,
           p.weight as product_weight,
@@ -423,25 +437,31 @@ export class CartService {
       let itemCount = 0;
       let subtotal = 0;
       let totalWeight = 0;
+      let savings = 0;
 
       rows.forEach((row: any) => {
         const qty = parseInt(row.quantity || '0');
         const price = parseFloat(row.price || '0');
         const weight = parseFloat(row.variant_weight || row.product_weight || '0.5'); // Default to 0.5kg if not set
+        const compareAt = resolvedByItem.get(row.id)?.compareAt;
 
         itemCount += qty;
         subtotal += qty * price;
         totalWeight += qty * weight;
+        if (compareAt != null && compareAt > price) {
+          savings += qty * (compareAt - price);
+        }
       });
 
       return {
         itemCount,
         subtotal,
-        totalWeight
+        totalWeight,
+        savings: Math.round(savings * 100) / 100
       };
     } catch (error) {
       console.error('Error getting cart totals:', error);
-      return { itemCount: 0, subtotal: 0, totalWeight: 0 };
+      return { itemCount: 0, subtotal: 0, totalWeight: 0, savings: 0 };
     }
   }
 

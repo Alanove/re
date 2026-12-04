@@ -297,7 +297,7 @@
                                         </small>
                                     </div>
                                     <span class="font-weight-medium money"><%- include('partials/price', { price:
-                                            parseFloat(item.price) * item.quantity }) %></span>
+                                            parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null }) %></span>
                                 </div>
                                 <% }); %>
                                     <% } else { %>
@@ -315,6 +315,15 @@
                             <h6>$<%= totals && totals.subtotal != null ? formatMoneyAmount(totals.subtotal) : formatMoneyAmount(0) %>
                             </h6>
                         </div>
+                        <% if (totals && totals.savings > 0) { %>
+                            <div class="d-flex justify-content-between mb-3">
+                                <h6 class="font-weight-medium text-success">
+                                    <%= typeof t !=='undefined' ? t('ecommerce.cart.youSaved') : 'You saved' %>
+                                </h6>
+                                <h6 class="font-weight-medium text-success">$<%= formatMoneyAmount(totals.savings) %>
+                                </h6>
+                            </div>
+                            <% } %>
                         <!-- Shipping Options Container (populated by AJAX on load and address change) -->
                         <div id="shipping-methods-container">
                             <div id="shipping-loading" class="d-flex align-items-center justify-content-between py-2">

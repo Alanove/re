@@ -408,8 +408,11 @@ export class OrderManagementService {
 
         if (it.id != null && incomingIds.has(it.id)) {
           await connection.query(
-            'UPDATE order_items SET quantity = ?, unit_price = ?, total_price = ? WHERE id = ?',
-            [it.quantity, it.unit_price, total_price, it.id]
+            `UPDATE order_items
+             SET quantity = ?, unit_price = ?, total_price = ?,
+                 compare_at_price = CASE WHEN compare_at_price > ? THEN compare_at_price ELSE NULL END
+             WHERE id = ?`,
+            [it.quantity, it.unit_price, total_price, it.unit_price, it.id]
           );
           const cur = currentById.get(it.id);
           if (cur && it.quantity > cur.quantity) {

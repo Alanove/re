@@ -41,6 +41,8 @@ export interface OrderItem {
   sku: string | null;
   quantity: number;
   unit_price: number;
+  /** Original unit price when the line was discounted at purchase; null otherwise. */
+  compare_at_price?: number | string | null;
   total_price: number;
   created_at: Date;
   variant_attributes?: string | Record<string, string> | null;
@@ -62,6 +64,8 @@ export interface CreateOrderData {
     variant_id?: number | null | undefined;
     quantity: number;
     unit_price: number;
+    /** Original unit price when the line is discounted; null otherwise. */
+    compare_at_price?: number | null | undefined;
   }>;
   subtotal: number;
   tax_amount: number;
@@ -177,8 +181,8 @@ export class OrderService {
         await connection.query(
           `INSERT INTO order_items (
             order_id, product_id, variant_id, product_name, variant_name, sku,
-            quantity, unit_price, total_price
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            quantity, unit_price, compare_at_price, total_price
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             orderId,
             item.product_id,
@@ -188,6 +192,7 @@ export class OrderService {
             itemSku,
             item.quantity,
             item.unit_price,
+            item.compare_at_price != null && item.compare_at_price > item.unit_price ? item.compare_at_price : null,
             item.unit_price * item.quantity
           ]
         );

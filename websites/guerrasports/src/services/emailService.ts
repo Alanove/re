@@ -247,6 +247,44 @@ export class EmailService {
   }
 
   /**
+   * Format order lines for emails. A line carries a compare-at (original) price only
+   * when it is higher than the price charged; savings is the total of those differences.
+   */
+  private buildEmailItems(
+    rawItems: Array<{ name: string; quantity: number; price: number; compareAtPrice?: number | string | null }>
+  ): {
+    items: Array<{
+      name: string;
+      quantity: number;
+      price: string;
+      total: string;
+      compareAtPrice: string | null;
+      compareAtTotal: string | null;
+    }>;
+    savings: number;
+  } {
+    const n = (v: unknown) => Number(v) || 0;
+    let savings = 0;
+    const items = rawItems.map(item => {
+      const price = n(item.price);
+      const compareAt = n(item.compareAtPrice);
+      const discounted = compareAt > price;
+      if (discounted) {
+        savings += (compareAt - price) * item.quantity;
+      }
+      return {
+        name: item.name,
+        quantity: item.quantity,
+        price: price.toFixed(2),
+        total: (item.quantity * price).toFixed(2),
+        compareAtPrice: discounted ? compareAt.toFixed(2) : null,
+        compareAtTotal: discounted ? (item.quantity * compareAt).toFixed(2) : null
+      };
+    });
+    return { items, savings: Math.round(savings * 100) / 100 };
+  }
+
+  /**
    * Send new order notification to admin
    */
   public async sendNewOrderNotification(
@@ -255,7 +293,7 @@ export class EmailService {
     customerName: string,
     customerEmail: string,
     orderData: {
-      items: Array<{ name: string; quantity: number; price: number }>;
+      items: Array<{ name: string; quantity: number; price: number; compareAtPrice?: number | string | null }>;
       total: number;
       shippingAddress: any;
       adminOrderUrl?: string;
@@ -268,19 +306,21 @@ export class EmailService {
       const adminUrl = orderData.adminOrderUrl || `${branding.siteUrl}/admin/orders?search=${orderNumber}`;
       const n = (v: unknown) => Number(v) || 0;
 
-      const items = orderData.items.map(item => ({
-        name: item.name,
-        quantity: item.quantity,
-        price: n(item.price).toFixed(2),
-        total: (item.quantity * n(item.price)).toFixed(2)
-      }));
+      const { items, savings } = this.buildEmailItems(orderData.items);
+      const strike = 'color: #999; text-decoration: line-through; font-size: 0.9em;';
       const itemsTableHtml = items.length
-        ? items.map(item =>
-            `<tr><td><div style="font-weight: bold;">${this.escapeHtml(item.name)}</div></td><td style="text-align: center;">${item.quantity}</td><td style="text-align: right;">$${item.price}</td><td style="text-align: right;">$${item.total}</td></tr>`
-          ).join('')
+        ? items.map(item => {
+            const unitCell = item.compareAtPrice
+              ? `<span style="${strike}">$${item.compareAtPrice}</span><br>$${item.price}`
+              : `$${item.price}`;
+            const totalCell = item.compareAtTotal
+              ? `<span style="${strike}">$${item.compareAtTotal}</span><br>$${item.total}`
+              : `$${item.total}`;
+            return `<tr><td><div style="font-weight: bold;">${this.escapeHtml(item.name)}</div></td><td style="text-align: center;">${item.quantity}</td><td style="text-align: right;">${unitCell}</td><td style="text-align: right;">${totalCell}</td></tr>`;
+          }).join('')
         : '<tr><td colspan="4" style="text-align: center; color: #666;">No items</td></tr>';
       const itemsList = items.length
-        ? items.map(item => `${item.name} x${item.quantity} - $${item.price}`).join('<br>')
+        ? items.map(item => `${item.name} x${item.quantity} - $${item.price}${item.compareAtPrice ? ` (was $${item.compareAtPrice})` : ''}`).join('<br>')
         : 'No items';
 
       const template = await this.loadTemplate('admin-new-order', {
@@ -293,6 +333,8 @@ export class EmailService {
         itemsTableHtml,
         subtotal: orderData.subtotal != null ? n(orderData.subtotal).toFixed(2) : null,
         shipping: orderData.shipping != null ? n(orderData.shipping).toFixed(2) : null,
+        savings: savings > 0 ? savings.toFixed(2) : null,
+        hasSavings: savings > 0,
         total: n(orderData.total).toFixed(2),
         shippingAddress: this.formatAddress(orderData.shippingAddress),
         adminOrderUrl: adminUrl
@@ -318,7 +360,7 @@ export class EmailService {
     customerEmail: string,
     customerName: string,
     orderData: {
-      items: Array<{ name: string; quantity: number; price: number }>;
+      items: Array<{ name: string; quantity: number; price: number; compareAtPrice?: number | string | null }>;
       subtotal: number;
       tax: number;
       shipping: number;
@@ -332,20 +374,18 @@ export class EmailService {
 
       // Coerce to number (DB may return DECIMAL as string)
       const n = (v: unknown) => Number(v) || 0;
+      const { items, savings } = this.buildEmailItems(orderData.items);
       const template = await this.loadTemplate('order-confirmation', {
         ...branding,
         orderNumber,
         customerName,
-        items: orderData.items.map(item => ({
-          name: item.name,
-          quantity: item.quantity,
-          price: n(item.price).toFixed(2),
-          total: (item.quantity * n(item.price)).toFixed(2)
-        })),
+        items,
         rawItems: orderData.items,
-        itemsList: orderData.items.map(item =>
-          `${item.name} x${item.quantity} - $${n(item.price).toFixed(2)}`
+        itemsList: items.map(item =>
+          `${item.name} x${item.quantity} - $${item.price}${item.compareAtPrice ? ` (was $${item.compareAtPrice})` : ''}`
         ).join('<br>'),
+        savings: savings > 0 ? savings.toFixed(2) : null,
+        hasSavings: savings > 0,
         subtotal: n(orderData.subtotal).toFixed(2),
         tax: n(orderData.tax).toFixed(2),
         shipping: n(orderData.shipping).toFixed(2),

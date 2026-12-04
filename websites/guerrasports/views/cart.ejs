@@ -71,7 +71,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="align-middle money"><%- include('partials/price', { price: item.price })
+                                    <td class="align-middle money"><%- include('partials/price', { price: item.price, compare_at_price: item.compare_at_price })
                                             %></td>
                                     <td class="align-middle">
                                         <div class="input-group quantity mx-auto" style="width: 100px;">
@@ -93,7 +93,7 @@
                                         </div>
                                     </td>
                                     <td class="align-middle money"><%- include('partials/price', { price:
-                                            parseFloat(item.price) * item.quantity }) %></td>
+                                            parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null }) %></td>
                                     <td class="align-middle">
                                         <button class="btn btn-sm btn-danger remove-item-btn"
                                             data-item-id="<%= item.id %>">
@@ -148,7 +148,7 @@
                                             </small>
                                         <% } %>
                                                 <div class="money mb-2"><%- include('partials/price', { price:
-                                                        item.price }) %></div>
+                                                        item.price, compare_at_price: item.compare_at_price }) %></div>
                                     </div>
                                     <button class="btn btn-sm btn-danger remove-item-btn" data-item-id="<%= item.id %>">
                                         <i class="fa fa-times"></i>
@@ -173,7 +173,7 @@
                                         </div>
                                     </div>
                                     <div class="money font-weight-bold">
-                                        <%- include('partials/price', { price: parseFloat(item.price) * item.quantity })
+                                        <%- include('partials/price', { price: parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null })
                                             %>
                                     </div>
                                 </div>
@@ -222,6 +222,15 @@
                                 formatMoneyAmount(totals.subtotal) : formatMoneyAmount(0) %>
                         </h6>
                     </div>
+                    <% if (totals && totals.savings > 0) { %>
+                        <div class="d-flex justify-content-between mb-3">
+                            <h6 class="font-weight-medium text-success">
+                                <%= typeof t !=='undefined' ? t('ecommerce.cart.youSaved') : 'You saved' %>
+                            </h6>
+                            <h6 class="font-weight-medium text-success" id="cart-savings">$<%= formatMoneyAmount(totals.savings) %>
+                            </h6>
+                        </div>
+                        <% } %>
                     <!-- <div class="d-flex justify-content-between mb-3">
                         <h6 class="font-weight-medium"><%= typeof t !== 'undefined' ? t('ecommerce.cart.shipping') : 'Shipping' %></h6>
                         <h6 class="font-weight-medium" id="cart-shipping">$<%= (totals && totals.shipping != null) ? formatMoneyAmount(totals.shipping) : formatMoneyAmount(0) %></h6>

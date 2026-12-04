@@ -134,6 +134,12 @@
                     <span>${{subtotal}}</span>
                 </div>
                 <% } %>
+                <% if (typeof hasSavings !== 'undefined' && hasSavings) { %>
+                <div class="total-row" style="color: {{primaryColor}};">
+                    <span>Product discounts (included in subtotal):</span>
+                    <span>${{savings}}</span>
+                </div>
+                <% } %>
                 <% if (typeof shipping !== 'undefined' && shipping !== null) { %>
                 <div class="total-row">
                     <span>Shipping:</span>
