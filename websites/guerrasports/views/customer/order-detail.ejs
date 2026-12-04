@@ -110,9 +110,9 @@
                                             <br><small class="text-muted"><%= variantLabel %></small>
                                         <% } %>
                                     </td>
-                                    <td><%- include('../partials/price', { price: item.unit_price, compare_at_price: item.compare_at_price }) %></td>
+                                    <td><%- include('../partials/price', { price: item.unit_price, compare_at_price: item.compare_at_price, stacked: true }) %></td>
                                     <td><%= item.quantity %></td>
-                                    <td><%- include('../partials/price', { price: item.total_price, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null }) %></td>
+                                    <td><%- include('../partials/price', { price: item.total_price, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null, stacked: true }) %></td>
                                 </tr>
                             <% }); %>
                         </tbody>

@@ -71,7 +71,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="align-middle money"><%- include('partials/price', { price: item.price, compare_at_price: item.compare_at_price })
+                                    <td class="align-middle money"><%- include('partials/price', { price: item.price, compare_at_price: item.compare_at_price, stacked: true })
                                             %></td>
                                     <td class="align-middle">
                                         <div class="input-group quantity mx-auto" style="width: 100px;">
@@ -93,7 +93,7 @@
                                         </div>
                                     </td>
                                     <td class="align-middle money"><%- include('partials/price', { price:
-                                            parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null }) %></td>
+                                            parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null, stacked: true }) %></td>
                                     <td class="align-middle">
                                         <button class="btn btn-sm btn-danger remove-item-btn"
                                             data-item-id="<%= item.id %>">
@@ -148,7 +148,7 @@
                                             </small>
                                         <% } %>
                                                 <div class="money mb-2"><%- include('partials/price', { price:
-                                                        item.price, compare_at_price: item.compare_at_price }) %></div>
+                                                        item.price, compare_at_price: item.compare_at_price, stacked: true }) %></div>
                                     </div>
                                     <button class="btn btn-sm btn-danger remove-item-btn" data-item-id="<%= item.id %>">
                                         <i class="fa fa-times"></i>
@@ -173,7 +173,7 @@
                                         </div>
                                     </div>
                                     <div class="money font-weight-bold">
-                                        <%- include('partials/price', { price: parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null })
+                                        <%- include('partials/price', { price: parseFloat(item.price) * item.quantity, compare_at_price: item.compare_at_price ? parseFloat(item.compare_at_price) * item.quantity : null, stacked: true })
                                             %>
                                     </div>
                                 </div>

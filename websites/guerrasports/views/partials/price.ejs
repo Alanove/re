@@ -4,6 +4,7 @@
     // compare_at_price?: number | string | null
     // currency?: string (default '$')
     // customClass?: string
+    // stacked?: boolean (original price on its own line above the current price)
     
     const currentPrice = typeof price !== 'undefined' ? parseFloat(price) : 0;
     const oldPrice = typeof compare_at_price !== 'undefined' && compare_at_price ? parseFloat(compare_at_price) : null;
@@ -18,7 +19,16 @@
           };
 %>
 
-<% if (oldPrice && oldPrice > currentPrice) { %>
+<% if (oldPrice && oldPrice > currentPrice && typeof stacked !== 'undefined' && stacked) { %>
+    <span class="d-inline-block price-stacked">
+        <span class="product-price-compare d-block" style="margin-left: 0; line-height: 1.2;">
+            <del><%= symbol %><%= fmtMoney(oldPrice) %></del>
+        </span>
+        <span class="product-price-current d-block <%= typeof customClass !== 'undefined' ? customClass : '' %>">
+            <%= symbol %><%= fmtMoney(currentPrice) %>
+        </span>
+    </span>
+<% } else if (oldPrice && oldPrice > currentPrice) { %>
     <span class="product-price-current <%= typeof customClass !== 'undefined' ? customClass : '' %>">
         <%= symbol %><%= fmtMoney(currentPrice) %>
     </span>
