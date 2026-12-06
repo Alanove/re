@@ -5,9 +5,15 @@
   "nodeBin": null,
   "aapanelProject": "financealainhaddad",
   "restartCommand": "PIDFILE=/www/server/nodejs/vhost/pids/financealainhaddad.pid; if [ -f \"$PIDFILE\" ]; then kill \"$(tr -dc 0-9 < \"$PIDFILE\")\" 2>/dev/null || true; fi; fuser -k 3100/tcp 2>/dev/null || true; sleep 1; nohup /www/server/nodejs/v22.20.0/bin/npm run start >>/www/wwwlogs/nodejs/financealainhaddad.log 2>&1 & echo $! > \"$PIDFILE\"",
-  "protect": ["data/receipts"],
+  "protect": [
+    "data/receipts"
+  ],
   "migrations": {
     "dir": "prisma/migrations",
     "script": "db:migrate:deploy"
+  },
+  "lastDeploy": {
+    "sha": "cf68d6f8719d7f5e2e1f4d26035f40d21d9995ee",
+    "at": "2026-12-03T12:36:38Z"
   }
 }

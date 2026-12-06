@@ -97,7 +97,7 @@ path_needs_build() {
   local p="$1"
   path_needs_deps "$p" && return 0
   case "$p" in
-    src|src/*|scripts|scripts/*|public/scss|public/scss/*) return 0 ;;
+    src|src/*|admin|admin/*|scripts|scripts/*|public/scss|public/scss/*) return 0 ;;
     prisma|prisma/*) return 0 ;;
     next.config.js|next.config.mjs|next.config.ts|tailwind.config.js|tailwind.config.ts|postcss.config.js|postcss.config.mjs) return 0 ;;
     tsconfig.json|tsconfig.*.json) return 0 ;;

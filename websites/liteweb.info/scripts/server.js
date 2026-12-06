@@ -4,8 +4,12 @@ const express = require("express");
 const nodemailer = require("nodemailer");
 const { loadEnv } = require("./load-env");
 const { LOCALES, SHOW_ARABIC } = require("./i18n");
+const { mountOceanairRoutes } = require("./oceanair-wwa");
 
 loadEnv();
+if (process.env.NODE_ENV === "production") {
+  loadEnv(path.join(__dirname, "..", ".env.production"));
+}
 
 const PORT = Number(process.argv[2] || process.env.PORT || 3041);
 const HTML_DIR = path.join(__dirname, "..", "html");
@@ -283,6 +287,8 @@ app.use(express.urlencoded({ extended: true, limit: "32kb" }));
 app.get("/api/config", (req, res) => {
   res.json({ recaptchaSiteKey: RECAPTCHA_SITE_KEY });
 });
+
+mountOceanairRoutes(app);
 
 app.post(["/api/contact", "/api/project"], async (req, res) => {
   try {

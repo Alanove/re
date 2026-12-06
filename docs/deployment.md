@@ -77,7 +77,7 @@ The server hardlinks the previous build under `/www/deploy/builds/<domain>/` and
 | --- | --- |
 | Same commit as `current.sha` | No-op (unless `-Full`) |
 | `package.json`, `package-lock.json` or `.npmrc` | Replace staging `node_modules` with `npm ci --include=dev`, then `npm run build` |
-| `src/`, `scripts/`, `public/scss/`, any `.scss`, or `tsconfig*.json` (deps unchanged) | Reuse hardlinked `node_modules` when `tsc`/`tsx` is present (otherwise `npm install --include=dev`), then `npm run build` |
+| `src/`, `admin/`, `scripts/`, `public/scss/`, any `.scss`, or `tsconfig*.json` (deps unchanged) | Reuse hardlinked `node_modules` when `tsc`/`tsx` is present (otherwise `npm install --include=dev`), then `npm run build` |
 | Views, static assets, committed bundles, `data/`, `content/`, `.env.production`, etc. | Hardlink previous build, overlay changed files only; skip npm install and build |
 | No previous build, hardlink failure, or `-Full` | Full extract, `npm ci` and `npm run build` |
 
@@ -144,7 +144,9 @@ Options:
 | `port` | Port the site listens on. Must match `PORT` in `.env.production`. |
 | `healthPath` | Path that must answer with a 2xx or 3xx status after the restart. |
 | `nodeBin` | Node `bin` folder. `null` uses the version from the aaPanel project's start script. |
-| `aapanelProject` | aaPanel project name. `null` finds the project whose start script points at `serverPath`. |
+| `aapanelProject` | aaPanel project name. `null` finds the project whose start script points at `serverPath`. Provision requires a name. |
+| `domain` | Hostname to bind and certify. Until go-live this is the test name, for example `reindiaglobal.liteweb.info`. Deploy does not read it. |
+| `liveDomain` | Real hostname, recorded only. Provision does not send it to aaPanel. |
 | `restartCommand` | Optional shell command, run as `www` in `serverPath`, that replaces the aaPanel restart. |
 | `protect` | Extra paths, relative to `serverPath`, that a deploy must never change or delete. |
 | `migrations` | Optional. `dir` is the migrations folder inside the site and `script` the npm script that applies pending migrations. See "Database migrations". |
@@ -218,6 +220,21 @@ Run everything in PowerShell. Replace `<server-ip>` with the server's IP address
    powershell -ExecutionPolicy Bypass -File scripts\deploy\deploy.ps1 -Site thronetrading.com
    ```
 
+## Create the site in aaPanel
+
+`deploy.ps1` does not create the Node project. Run this once per site, before the first deploy:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy\provision.ps1 -Site reindiaglobal.com
+```
+
+- Reads `domain` from `websites/<domain>/deploy.json` and binds only that hostname. `liveDomain` is printed and left unbound.
+- Creates the aaPanel Node project (`aapanelProject`, `serverPath`, `port`, run user `www`, start command `npm start`) when it is missing. A second run does not create another project. The project is left stopped until deploy.
+- Requests a Let's Encrypt certificate for `domain` with the panel's File Verification option (the same one used for Cloudflare-proxied names). A certificate failure does not delete the project.
+- Create the DNS name first. If it is proxied (Cloudflare), the public address will not be the server IP; the script warns and continues. Port 80 on the origin must still reach nginx so the file check can be read.
+- At go-live, put the live hostname in `domain` and run the script again. It adds that name and requests a certificate. Remove the test name in the panel when you no longer need it.
+- Needs `panel.url` and `panel.apiKey` in `scripts/deploy/deploy.local.json`. The example file leaves both empty. If the panel says `IP validation failed`, add the address from that message to the API whitelist.
+
 ## Server setup (once)
 
 Run these as root, or as a user with sudo.
@@ -243,25 +260,27 @@ Run these as root, or as a user with sudo.
    ```
 
    On GitHub, open the repository, go to Settings > Deploy keys > Add deploy key, paste the public key and leave write access off. The first deploy clones the repo into `/www/deploy/repo` by itself.
-4. **aaPanel Node Project, for each site**:
+4. **aaPanel API, once**: the free panel includes it. Open Settings, then API, enable it, and whitelist the public IP of each laptop that will run the provision script. Copy the API secret into `panel.apiKey` in `scripts/deploy/deploy.local.json` (gitignored). Set `panel.url` to the panel address you open in the browser, using the hostname that has the panel certificate (`https://ubuntu.liteweb.info:12298` on this server). The raw IP stays "Not secure" because a certificate cannot match an IP.
+5. **aaPanel Node Project, for each site**: run `scripts/deploy/provision.ps1 -Site <domain>` (see below). To create it by hand instead:
    - **Project folder**: the site's `serverPath`. Make sure `www` owns it: `chown -R www:www /www/wwwroot/<domain>`.
    - **Start command**: `npm start` (typically `node dist/src/server.js`, or `node dist/src/app.js` on older sites). The deploy accepts either build entry.
    - **Port**: the same as `deploy.json`.
    - **Run user**: `www`.
    - **Node version**: 22.12 or newer (the server's v22.20.0 is fine; 24 LTS also works). Older versions fail during `npm run build` because the current `sass` and `eslint` releases need them.
-5. **Check the aaPanel paths**:
+6. **Check the aaPanel paths**:
 
    ```bash
    ls -l /www/server/nodejs/vhost/scripts /www/server/nodejs/vhost/pids
    ```
 
    The deploy finds the project script whose contents mention the site's `serverPath`. Both folders must be writable by `www`, or at least the site's `.pid` file and start script must be. If they are owned by root, either `chown www` the files for that project or set `restartCommand` in `deploy.json`.
-6. **First deploy**: the server's current `.env` is replaced by `.env.production`. Before the first deploy, copy any real values from the server `.env` (SMTP settings, for example) into `.env.production` and commit them. Changing `SESSION_SECRET` only logs admins out once.
+7. **First deploy**: the server's current `.env` is replaced by `.env.production`. Before the first deploy, copy any real values from the server `.env` (SMTP settings, for example) into `.env.production` and commit them. Changing `SESSION_SECRET` only logs admins out once.
 
 ## Troubleshooting
 
 | Message | Fix |
 | --- | --- |
+| `IP validation failed` | The laptop's public IP is not on the aaPanel API whitelist. Add the address shown in the message. |
 | `sudo: a password is required` | The sudoers rule from server setup step 2 is missing. |
 | `git fetch failed` | The deploy key is not on GitHub, or `/www/deploy/.ssh` is not owned by `www`. |
 | `The aaPanel start script logs to ... which www cannot write` | The project is set to run as root. In aaPanel, edit the project, set the run user to `www` and the start command to `npm start`, and save. aaPanel then rewrites the start script. |

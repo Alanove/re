@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I.D Branding &amp; Advertising | Website Redesign Proposals</title>
+  <link rel="icon" href="assets/brand/logo-new.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --surface: #ffffff;
+      --ink: #111116;
+      --muted: #595866;
+      --line: rgba(17, 17, 22, 0.11);
+      --magenta: #a9198d;
+      --yellow: #ffcd00;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(880px 420px at 88% -8%, rgba(169, 25, 141, 0.11), transparent 68%),
+        radial-gradient(760px 380px at 8% 12%, rgba(255, 205, 0, 0.16), transparent 65%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: min(1180px, 100% - 2.5rem);
+      margin: 0 auto;
+      padding: clamp(2.5rem, 5vw, 4rem) 0 4.5rem;
+    }
+
+    /* Header */
+    header.hero-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.75rem;
+      padding-bottom: 2.2rem;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 2.5rem;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      max-width: 740px;
+    }
+    .logo-box {
+      width: 86px;
+      height: 86px;
+      border-radius: 20px;
+      background: #221e1f;
+      border: 1px solid rgba(17, 17, 22, 0.18);
+      padding: 4px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 18px 36px -22px rgba(17, 17, 22, 0.45);
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; }
+    .kicker {
+      font-family: "Space Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--magenta);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.7rem, 3.5vw, 2.55rem);
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+    .lead {
+      margin: 0.55rem 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.98rem;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-family: "Space Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--ink);
+      text-decoration: none;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .live-badge:hover { border-color: var(--magenta); transform: translateY(-2px); }
+    .live-badge span { width: 8px; height: 8px; border-radius: 50%; background: var(--magenta); }
+
+    /* Cards Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.6rem;
+    }
+    a.card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 24px 55px -34px rgba(17, 17, 22, 0.42);
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.3s;
+    }
+    a.card:hover, a.card:focus-visible {
+      transform: translateY(-8px);
+      box-shadow: 0 36px 70px -30px rgba(17, 17, 22, 0.5);
+      border-color: var(--magenta);
+      outline: none;
+    }
+
+    /* Live Architectural Mini-Mockup Previews */
+    .thumb {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      padding: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+    .tag {
+      position: absolute;
+      left: 0.95rem;
+      top: 0.95rem;
+      z-index: 5;
+      padding: 0.32rem 0.78rem;
+      border-radius: 999px;
+      background: var(--yellow);
+      color: var(--ink);
+      font-family: "Space Mono", monospace;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      border: 1px solid rgba(17, 17, 22, 0.16);
+    }
+
+    /* Preview 1: Kinetic Manifesto */
+    .thumb-1 {
+      background:
+        linear-gradient(to right, rgba(15,15,19,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15,15,19,0.04) 1px, transparent 1px),
+        #fbf9f5;
+      background-size: 26px 26px;
+    }
+    .p1-copy {
+      padding-top: 1.4rem;
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: 1.08rem;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: #0f0f13;
+    }
+    .p1-copy .hl { background: var(--yellow); padding: 0 4px; border-radius: 3px; }
+    .p1-copy .m { color: var(--magenta); }
+    .p1-orb {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(169, 25, 141, 0.5);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      position: relative;
+      animation: spinSlow 24s linear infinite;
+    }
+    .p1-orb img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      background: #221e1f;
+      border-radius: 50%;
+      padding: 3px;
+      border: 1.5px solid #0f0f13;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+    /* Preview 2: Nocturne Creative Lab */
+    .thumb-2 {
+      background:
+        radial-gradient(circle at 80% 25%, rgba(230, 34, 184, 0.42), transparent 55%),
+        radial-gradient(circle at 18% 85%, rgba(255, 212, 0, 0.25), transparent 50%),
+        #08080c;
+      color: #fff;
+    }
+    .p2-copy {
+      padding-top: 1.4rem;
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+    .p2-copy .stroke { color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.8); }
+    .p2-copy .neon { color: #ff69e0; }
+    .p2-card {
+      width: 96px;
+      padding: 0.6rem;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      flex-shrink: 0;
+      transform: rotate(4deg);
+      box-shadow: 0 16px 30px -10px rgba(230, 34, 184, 0.55);
+      transition: transform 0.35s var(--ease);
+    }
+    a.card:hover .p2-card { transform: rotate(0deg) scale(1.06); }
+    .p2-card img { width: 54px; height: 54px; margin: 0 auto 0.3rem; border-radius: 50%; background: #221e1f; object-fit: cover; border: 1px solid rgba(255,255,255,0.25); }
+    .p2-card span { display: block; font-family: "Space Mono", monospace; font-size: 0.52rem; color: var(--yellow); }
+
+    /* Preview 3: Editorial Studio Zine */
+    .thumb-3 {
+      background: #f3efe7;
+      padding-left: 2.3rem;
+    }
+    .p3-rail {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 24px;
+      background: #faf8f3;
+      border-right: 1.5px solid #121215;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+    }
+    .p3-rail span {
+      width: 10px; height: 10px; background: var(--yellow); border: 1px solid #121215;
+    }
+    .p3-copy {
+      padding-top: 1.4rem;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 1.38rem;
+      line-height: 0.98;
+      color: #121215;
+    }
+    .p3-copy em { color: #881e79; }
+    .p3-stack {
+      position: relative;
+      width: 86px;
+      height: 102px;
+      flex-shrink: 0;
+    }
+    .p3-sheet {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      border: 1.5px solid #121215;
+      border-radius: 8px;
+      padding: 6px;
+      display: grid;
+      place-items: center;
+      transition: transform 0.35s var(--ease);
+    }
+    .p3-sheet.back { background: var(--yellow); transform: rotate(8deg) translate(5px, 3px); }
+    .p3-sheet.front { transform: rotate(-4deg); box-shadow: 4px 4px 0 #121215; }
+    a.card:hover .p3-sheet.front { transform: rotate(0deg) translate(-2px, -3px); }
+    .p3-sheet img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+
+    /* Card Body */
+    .body {
+      padding: 1.55rem 1.55rem 1.7rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .body h2 {
+      margin: 0 0 0.35rem;
+      font-family: "Syne", sans-serif;
+      font-size: 1.38rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-family: "Space Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--magenta);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.85rem;
+      display: block;
+    }
+    .body p {
+      margin: 0 0 1.1rem;
+      color: var(--muted);
+      line-height: 1.62;
+      font-size: 0.93rem;
+    }
+    .highlights {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1.35rem;
+      display: grid;
+      gap: 0.42rem;
+      font-size: 0.84rem;
+      color: var(--ink);
+    }
+    .highlights li::before {
+      content: "✦ ";
+      color: var(--magenta);
+      font-weight: 700;
+    }
+    .open {
+      margin-top: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--magenta);
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--line);
+    }
+    a.card:hover .open { color: var(--ink); }
+
+    /* Comparison Table */
+    .compare {
+      margin-top: 2.5rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 1.75rem;
+      overflow-x: auto;
+    }
+    .compare h3 {
+      font-family: "Syne", sans-serif;
+      margin: 0 0 1rem;
+      font-size: 1.15rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 640px;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      font-family: "Space Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    td strong { color: var(--ink); }
+
+    footer {
+      margin-top: 2.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 1020px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) {
+      main { width: min(1180px, 100% - 1.75rem); }
+      .grid { grid-template-columns: 1fr; }
+      .brand-lockup { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero-head">
+      <div class="brand-lockup">
+        <div class="logo-box">
+          <img src="assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising">
+        </div>
+        <div>
+          <span class="kicker">Website Revamp · Client Review</span>
+          <h1>I.D Branding &amp; Advertising: Three Creative Directions</h1>
+          <p class="lead">
+            Inspired directly by your live website's manifesto (<em>Passport · Identity · New Perspectives · No Limitations</em>), signature Magenta &amp; Yellow palette, and real portfolio &amp; client roster — reimagined as modern, interactive, out-of-the-box agency experiences. Open each option on desktop and mobile.
+          </p>
+        </div>
+      </div>
+      <a class="live-badge" href="https://idbrandingandadvertising.com/" target="_blank" rel="noopener">
+        <span></span> Reference: Live Site ↗
+      </a>
+    </header>
+
+    <div class="grid">
+      <!-- OPTION 1 -->
+      <a class="card" href="option-1/index.html">
+        <div class="thumb thumb-1">
+          <span class="tag">Option 01</span>
+          <div class="p1-copy">
+            Your I.D is your <span class="hl">Passport</span> — shows your <span class="m">Identity</span>.
+          </div>
+          <div class="p1-orb">
+            <img src="assets/brand/logo-new.jpg" alt="">
+          </div>
+        </div>
+        <div class="body">
+          <h2>Kinetic Manifesto</h2>
+          <span class="subtitle">Light Swiss Print-Lab · Interactive Motion</span>
+          <p>
+            A crisp, gallery-white evolution of your original Adobe Edge animation spirit. Bold kinetic typography meets a rotating circular manifesto stamp, gliding magenta/yellow dot-rails, and an interactive hover-stage for all six agency disciplines.
+          </p>
+          <ul class="highlights">
+            <li>Masked kinetic hero + accelerating orbital I.D stamp</li>
+            <li>Animated dot-rail tribute to your live site footer</li>
+            <li>Interactive capability switcher + filterable work archive</li>
+          </ul>
+          <span class="open">Explore Option 1 →</span>
+        </div>
+      </a>
+
+      <!-- OPTION 2 -->
+      <a class="card" href="option-2/index.html">
+        <div class="thumb thumb-2">
+          <span class="tag">Option 02</span>
+          <div class="p2-copy">
+            NEW <span class="stroke">HORIZONS.</span><br>
+            NEW <span class="neon">PERSPECTIVES.</span>
+          </div>
+          <div class="p2-card">
+            <img src="assets/brand/logo-new.jpg" alt="">
+            <span>ID-PASSPORT</span>
+          </div>
+        </div>
+        <div class="body">
+          <h2>Nocturne Creative Lab</h2>
+          <span class="subtitle">Dark Experimental Canvas · High Contrast</span>
+          <p>
+            A dramatic, agency-forward dark mode illuminated by electric Magenta &amp; Acid Yellow spotlights. Features a live cursor-reactive particle constellation canvas, a 3D-tilting Creative Passport card, and a backlit bento showcase.
+          </p>
+          <ul class="highlights">
+            <li>Interactive HTML5 particle field + cursor glow</li>
+            <li>3D-tilting glass Creative Passport with live Beirut time</li>
+            <li>Asymmetric bento portfolio + expandable capability rows</li>
+          </ul>
+          <span class="open">Explore Option 2 →</span>
+        </div>
+      </a>
+
+      <!-- OPTION 3 -->
+      <a class="card" href="option-3/index.html">
+        <div class="thumb thumb-3">
+          <span class="tag">Option 03</span>
+          <div class="p3-rail"><span></span></div>
+          <div class="p3-copy">
+            Identity without borders, <em>No Limitations.</em>
+          </div>
+          <div class="p3-stack">
+            <div class="p3-sheet back"></div>
+            <div class="p3-sheet front">
+              <img src="assets/work/concept-04.jpg" alt="">
+            </div>
+          </div>
+        </div>
+        <div class="body">
+          <h2>Editorial Studio Zine</h2>
+          <span class="subtitle">Avant-Garde Art Book · Tactile Collage</span>
+          <p>
+            An unmistakable art-direction magazine experience with a persistent vertical left studio rail, high-fashion serif-meets-sans typography, a clickable shuffleable deck of studio prints, and a perforated boarding-pass brief ticket.
+          </p>
+          <ul class="highlights">
+            <li>Clickable/shuffleable 5-card studio lookbook stack</li>
+            <li>Scroll-triggered yellow &amp; magenta highlighter manifesto</li>
+            <li>4-stage creative process + boarding-pass contact ticket</li>
+          </ul>
+          <span class="open">Explore Option 3 →</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- QUICK COMPARISON -->
+    <section class="compare" aria-label="Quick comparison">
+      <h3>At-a-Glance Direction Comparison</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Direction</th>
+            <th>Visual Tone</th>
+            <th>Signature Motion</th>
+            <th>Best For Positioning I.D As</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>01 · Kinetic Manifesto</strong></td>
+            <td>Bright paper-white, crisp ink black, bold Magenta &amp; Yellow accents</td>
+            <td>Rotating circular manifesto stamp + gliding dot-rails + hover stage</td>
+            <td>Modern, high-trust creative &amp; pharmaceutical/BTL powerhouse</td>
+          </tr>
+          <tr>
+            <td><strong>02 · Nocturne Creative Lab</strong></td>
+            <td>Obsidian dark studio, neon Magenta &amp; Acid Yellow glassmorphism</td>
+            <td>Interactive magnetic particle canvas + 3D-tilt Creative Passport</td>
+            <td>Bold, cutting-edge experiential, booth &amp; events innovator</td>
+          </tr>
+          <tr>
+            <td><strong>03 · Editorial Studio Zine</strong></td>
+            <td>Warm alabaster print stock, ink frames, yellow highlighter, italic serif</td>
+            <td>Tactile shuffleable card deck + scroll highlighter sweep</td>
+            <td>Boutique, art-directed, unmistakably out-of-the-box creative house</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <span>I.D Branding &amp; Advertising · <a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener" style="color:var(--magenta);text-decoration:none;font-weight:600;">Dekwaneh - Zahra Bldg - GF, Beirut, Lebanon ↗</a> · <a href="mailto:info@idbrandingandadvertising.com" style="color:inherit;text-decoration:none;">info@idbrandingandadvertising.com</a></span>
+      <span><a href="https://www.facebook.com/IDbrandingandadvertising/" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:700;">Facebook ↗</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/i.dbrandingandadvertising/" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:700;">Instagram ↗</a> &nbsp;·&nbsp; <a href="https://idbrandingandadvertising.com/" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;font-weight:700;">idbrandingandadvertising.com ↗</a></span>
+    </footer>
+  </main>
+</body>
+</html>

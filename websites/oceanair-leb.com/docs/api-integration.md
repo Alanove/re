@@ -51,6 +51,8 @@ The live site today only iframes / links to sailingschedule.com (broken). The Ex
 | Destination CFS list | `/sailing/SailingScheduleGetDestinationWebservice` |
 | Schedule search | `/sailing/getScheduleSearch` (version `4.0.0`) |
 
+**Proposal note (Dec 2026):** the revised LiteWeb preview proxies schedule search and tracking through `liteweb.info` (`/proposals/oceanair/api/...`). The origin/destination list endpoints currently return 502 from WWA, so the preview falls back to a curated CFS catalogue while search stays live.
+
 Search body fields that matter for the UI: `cfsOrigin`, `cfsDestination`, `cutOffDateFrom`, `cutOffDateTo`, `limit`, `offset`. Response includes vessel, voyage, carrier SCAC, ETD/ETA, cut-off, transit times and route legs.
 
 Same proxy rule: Node backend only; public page posts origin/destination/dates to our own `/api/sailing` route.

@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I.D Branding &amp; Advertising — Option 1: Kinetic Manifesto</title>
+  <link rel="icon" href="../assets/brand/logo-new.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #fbf9f5;
+      --surface: #ffffff;
+      --ink: #0f0f13;
+      --muted: #5a5a68;
+      --line: rgba(15, 15, 19, 0.12);
+      --magenta: #a9198d;
+      --magenta-bright: #d926b8;
+      --yellow: #ffcd00;
+      --radius: 22px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle registration-grid backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(15, 15, 19, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 15, 19, 0.03) 1px, transparent 1px);
+      background-size: 72px 72px;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    .wrap {
+      position: relative;
+      z-index: 2;
+      width: min(1240px, 100% - 3rem);
+      margin: 0 auto;
+    }
+
+    /* Top scroll progress bar */
+    .scroll-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--magenta), var(--yellow));
+      z-index: 100;
+    }
+
+    /* Floating Proposal Switcher Pill */
+    .proposal-dock {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(15, 15, 19, 0.88);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .proposal-dock a {
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      transition: background 0.25s, color 0.25s;
+      white-space: nowrap;
+    }
+    .proposal-dock a:hover { background: rgba(255, 255, 255, 0.12); }
+    .proposal-dock a.active { background: var(--yellow); color: var(--ink); font-weight: 800; }
+    .proposal-dock .sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.2); margin: 0 0.15rem; }
+
+    /* Navigation */
+    header.nav {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(251, 249, 245, 0.86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 78px;
+      gap: 1.5rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #221e1f;
+      border: 1px solid var(--line);
+      transition: transform 0.5s var(--ease);
+    }
+    .brand:hover .brand-mark { transform: rotate(-6deg) scale(1.06); }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .brand-text strong {
+      font-family: "Syne", sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-text span {
+      font-family: "Space Mono", monospace;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--magenta);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .nav-links a {
+      position: relative;
+      padding: 0.25rem 0;
+    }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -2px;
+      width: 100%;
+      height: 2px;
+      background: var(--magenta);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.35s var(--ease);
+    }
+    .nav-links a:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 1.3rem;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      transition: transform 0.3s var(--ease), background 0.3s;
+    }
+    .nav-cta:hover {
+      background: var(--magenta);
+      transform: translateY(-2px);
+    }
+    .nav-cta .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.7; }
+    }
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.55rem 0.75rem;
+      font-family: "Space Mono", monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* HERO */
+    .hero {
+      padding: clamp(3rem, 7vh, 5.5rem) 0 clamp(3rem, 6vh, 4.5rem);
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: "Space Mono", monospace;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      margin-bottom: 1.5rem;
+    }
+    .eyebrow .swatch-m, .eyebrow .swatch-y {
+      width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+    }
+    .eyebrow .swatch-m { background: var(--magenta); }
+    .eyebrow .swatch-y { background: var(--yellow); }
+
+    h1.manifesto {
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.6rem, 6.2vw, 5.2rem);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      margin: 0 0 1.6rem;
+    }
+    .line-mask {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 0.08em;
+    }
+    .line-inner {
+      display: inline-block;
+      transform: translateY(115%);
+      animation: revealUp 0.9s var(--ease) forwards;
+    }
+    .line-mask:nth-child(2) .line-inner { animation-delay: 0.12s; }
+    .line-mask:nth-child(3) .line-inner { animation-delay: 0.24s; }
+    .line-mask:nth-child(4) .line-inner { animation-delay: 0.36s; }
+    @keyframes revealUp {
+      to { transform: translateY(0); }
+    }
+    .hl-yellow {
+      position: relative;
+      display: inline-block;
+      padding: 0 0.14em;
+      z-index: 1;
+    }
+    .hl-yellow::before {
+      content: "";
+      position: absolute;
+      inset: 8% 0 4% 0;
+      background: var(--yellow);
+      z-index: -1;
+      border-radius: 8px;
+      transform: scaleX(0);
+      transform-origin: left;
+      animation: sweepIn 0.7s var(--ease) 0.55s forwards;
+    }
+    @keyframes sweepIn {
+      to { transform: scaleX(1); }
+    }
+    .hl-magenta { color: var(--magenta); }
+
+    .hero-sub {
+      max-width: 560px;
+      font-size: clamp(1rem, 1.35vw, 1.16rem);
+      line-height: 1.68;
+      color: var(--muted);
+      margin: 0 0 2.1rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 1rem 1.75rem;
+      border-radius: 999px;
+      background: var(--magenta);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.96rem;
+      box-shadow: 0 18px 34px -14px rgba(169, 25, 141, 0.55);
+      transition: transform 0.3s var(--ease), background 0.3s;
+    }
+    .btn-primary:hover { transform: translateY(-3px); background: #8f1377; }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 1rem 1.65rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      font-weight: 700;
+      font-size: 0.96rem;
+      transition: background 0.3s, color 0.3s, transform 0.3s var(--ease);
+    }
+    .btn-outline:hover { background: var(--ink); color: #fff; transform: translateY(-2px); }
+
+    /* Interactive Orbital Stamp (Homage to live rotating circular logo!) */
+    .orbital-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 410px;
+    }
+    .orbital-card {
+      position: relative;
+      width: min(390px, 90vw);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .orbital-ring {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      animation: spinSlow 28s linear infinite;
+      transition: animation-duration 0.4s;
+    }
+    .orbital-card:hover .orbital-ring {
+      animation-duration: 9s;
+    }
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+    .orbital-inner-ring {
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(169, 25, 141, 0.32);
+      animation: spinSlow 22s linear infinite reverse;
+    }
+    .orbital-core {
+      position: relative;
+      z-index: 3;
+      width: 58%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #221e1f;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 28px 60px -22px rgba(15, 15, 19, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.45rem;
+      overflow: hidden;
+      transition: transform 0.45s var(--ease);
+    }
+    .orbital-card:hover .orbital-core { transform: scale(1.06); }
+    .orbital-core img {
+      width: 94%;
+      height: 94%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .orbit-dot {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px var(--paper);
+    }
+    .orbit-dot.m { background: var(--magenta); top: 10%; right: 14%; animation: floatY 4s ease-in-out infinite; }
+    .orbit-dot.y { background: var(--yellow); bottom: 12%; left: 10%; width: 22px; height: 22px; animation: floatY 5s ease-in-out infinite reverse; }
+    .orbit-dot.k { background: var(--ink); top: 52%; right: 2%; width: 10px; height: 10px; }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .stamp-caption {
+      position: absolute;
+      bottom: -0.75rem;
+      right: 0;
+      background: var(--ink);
+      color: var(--yellow);
+      font-family: "Space Mono", monospace;
+      font-size: 0.72rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+    }
+
+    /* Animated Rail Divider (Modern tribute to live site's lines_edge.js!) */
+    .rail-band {
+      position: relative;
+      height: 82px;
+      margin: 1rem 0 2rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+    .rail-track {
+      position: relative;
+      height: 1.5px;
+      background: var(--line);
+      width: 100%;
+    }
+    .rail-orb {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      border-radius: 50%;
+      animation: glideRail var(--dur, 12s) linear infinite;
+      animation-delay: var(--del, 0s);
+    }
+    .rail-orb.m { width: 14px; height: 14px; background: var(--magenta); }
+    .rail-orb.y { width: 18px; height: 18px; background: var(--yellow); border: 1.5px solid var(--ink); }
+    .rail-orb.s { width: 10px; height: 10px; background: var(--ink); }
+    @keyframes glideRail {
+      0% { left: -40px; }
+      100% { left: calc(100% + 40px); }
+    }
+
+    /* Section chrome */
+    section.block { padding: clamp(3.5rem, 7vw, 6rem) 0; }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+    .sec-tag {
+      font-family: "Space Mono", monospace;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--magenta);
+      display: block;
+      margin-bottom: 0.6rem;
+    }
+    .sec-head h2 {
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(2rem, 4.2vw, 3.35rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+    .sec-head p {
+      max-width: 440px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ABOUT / PHILOSOPHY SPLIT */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 2.5rem;
+      align-items: stretch;
+    }
+    .about-card {
+      background: var(--ink);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: clamp(2rem, 4vw, 3.2rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .about-card::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 38, 184, 0.35), transparent 70%);
+      bottom: -90px;
+      right: -70px;
+      pointer-events: none;
+    }
+    .about-card blockquote {
+      margin: 0 0 2rem;
+      font-family: "Syne", sans-serif;
+      font-size: clamp(1.35rem, 2.3vw, 1.95rem);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .about-card blockquote span { color: var(--yellow); }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      padding-top: 1.5rem;
+    }
+    .stat-row strong {
+      display: block;
+      font-family: "Syne", sans-serif;
+      font-size: 1.85rem;
+      color: var(--yellow);
+    }
+    .stat-row span {
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .about-copy {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(2rem, 4vw, 3.2rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+    .about-copy h3 {
+      font-family: "Syne", sans-serif;
+      font-size: 1.5rem;
+      margin: 0;
+    }
+    .about-copy p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 1.02rem;
+    }
+    .keyword-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .keyword-cloud span {
+      font-family: "Space Mono", monospace;
+      font-size: 0.75rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      transition: background 0.25s, color 0.25s, border-color 0.25s;
+    }
+    .keyword-cloud span:hover {
+      background: var(--magenta);
+      color: #fff;
+      border-color: var(--magenta);
+    }
+
+    /* INTERACTIVE DISCIPLINES INDEX (Out-of-the-box split hover stage) */
+    .disciplines-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+    .disc-list {
+      border-top: 1.5px solid var(--ink);
+    }
+    .disc-item {
+      display: grid;
+      grid-template-columns: 54px 1fr auto;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.45rem 1rem;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.3s var(--ease), padding-left 0.3s var(--ease);
+    }
+    .disc-item:hover, .disc-item.active {
+      background: var(--surface);
+      padding-left: 1.65rem;
+    }
+    .disc-item.active {
+      border-bottom-color: var(--magenta);
+      box-shadow: inset 4px 0 0 var(--magenta);
+    }
+    .disc-num {
+      font-family: "Space Mono", monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--magenta);
+    }
+    .disc-title {
+      font-family: "Syne", sans-serif;
+      font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+      font-weight: 700;
+      margin: 0;
+    }
+    .disc-arrow {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      transition: transform 0.3s var(--ease), background 0.3s, color 0.3s;
+    }
+    .disc-item.active .disc-arrow, .disc-item:hover .disc-arrow {
+      background: var(--yellow);
+      border-color: var(--ink);
+      transform: rotate(-45deg);
+    }
+
+    .disc-stage {
+      position: sticky;
+      top: 105px;
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: 10px 10px 0 var(--yellow);
+      transition: transform 0.4s var(--ease);
+    }
+    .disc-stage-media {
+      background: #f2eef4;
+      border-radius: 14px;
+      padding: 1.5rem;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+      position: relative;
+    }
+    .disc-stage-media img {
+      max-height: 210px;
+      width: auto;
+      border-radius: 8px;
+      box-shadow: 0 16px 32px -12px rgba(15, 15, 19, 0.35);
+      transition: transform 0.5s var(--ease), opacity 0.3s;
+    }
+    .disc-stage-badge {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      font-family: "Space Mono", monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      background: var(--ink);
+      color: var(--yellow);
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+    }
+    .disc-stage h3 {
+      font-family: "Syne", sans-serif;
+      font-size: 1.4rem;
+      margin: 0 0 0.5rem;
+    }
+    .disc-stage p {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+    .disc-deliverables {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .disc-deliverables span {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.32rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(169, 25, 141, 0.08);
+      color: var(--magenta);
+    }
+
+    /* PORTFOLIO ARCHIVE GALLERY */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 2rem;
+    }
+    .filter-btn {
+      font-family: "Space Mono", monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.62rem 1.15rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.25s var(--ease);
+    }
+    .filter-btn:hover { border-color: var(--ink); }
+    .filter-btn.active {
+      background: var(--ink);
+      color: var(--yellow);
+      border-color: var(--ink);
+    }
+
+    .work-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem;
+    }
+    .work-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.3s;
+    }
+    .work-card:hover {
+      transform: translateY(-6px) rotate(-0.6deg);
+      box-shadow: 0 24px 44px -22px rgba(15, 15, 19, 0.28);
+      border-color: var(--magenta);
+    }
+    .work-frame {
+      background: linear-gradient(135deg, #f6f2f7, #fdf9e8);
+      padding: 1.35rem;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .work-frame img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.28);
+      transition: transform 0.45s var(--ease);
+    }
+    .work-card:hover .work-frame img { transform: scale(1.07); }
+    .work-meta {
+      padding: 1rem 1.15rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .work-meta strong { font-size: 0.92rem; display: block; }
+    .work-meta span {
+      font-family: "Space Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--magenta);
+      text-transform: uppercase;
+    }
+    .work-zoom {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--paper);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    /* CLIENTS MARQUEE */
+    .clients-section {
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 4rem 0;
+      overflow: hidden;
+    }
+    .marquee-wrap {
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+      margin-top: 2rem;
+    }
+    .marquee-track {
+      display: flex;
+      gap: 1.25rem;
+      width: max-content;
+      animation: marquee 34s linear infinite;
+    }
+    .marquee-track.reverse {
+      animation-direction: reverse;
+      animation-duration: 38s;
+      margin-top: 1.25rem;
+    }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .client-tile {
+      width: 195px;
+      height: 92px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.9rem 1.2rem;
+      transition: transform 0.3s var(--ease), border-color 0.3s;
+    }
+    .client-tile img {
+      max-height: 54px;
+      max-width: 145px;
+      object-fit: contain;
+      filter: grayscale(100%) opacity(0.72);
+      transition: filter 0.3s;
+    }
+    .client-tile:hover { transform: translateY(-3px); border-color: var(--magenta); }
+    .client-tile:hover img { filter: grayscale(0%) opacity(1); }
+
+    /* CONTACT PASSPORT SECTION */
+    .contact-box {
+      background: var(--ink);
+      color: #fff;
+      border-radius: 28px;
+      padding: clamp(2.2rem, 5vw, 4rem);
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 3rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .contact-box::before {
+      content: "";
+      position: absolute;
+      top: -120px;
+      right: -100px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 205, 0, 0.22), transparent 68%);
+      pointer-events: none;
+    }
+    .contact-box h2 {
+      font-family: "Syne", sans-serif;
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      line-height: 1.05;
+      margin: 0 0 1rem;
+    }
+    .contact-box h2 span { color: var(--yellow); }
+    .contact-details {
+      display: grid;
+      gap: 1rem;
+      margin: 2rem 0;
+      font-size: 0.96rem;
+    }
+    .contact-details div {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding-left: 1rem;
+      border-left: 2px solid var(--magenta);
+    }
+    .contact-details label {
+      font-family: "Space Mono", monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--yellow);
+      letter-spacing: 0.1em;
+    }
+    .socials {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .socials a {
+      font-family: "Space Mono", monospace;
+      font-size: 0.76rem;
+      padding: 0.5rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: background 0.25s, color 0.25s;
+    }
+    .socials a:hover { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+
+    .brief-form {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 1.8rem;
+      display: grid;
+      gap: 1rem;
+      position: relative;
+      z-index: 2;
+    }
+    .brief-form input, .brief-form textarea, .brief-form select {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.25s;
+    }
+    .brief-form select option { color: var(--ink); }
+    .brief-form input:focus, .brief-form textarea:focus, .brief-form select:focus {
+      border-color: var(--yellow);
+    }
+    .brief-form button {
+      padding: 1rem 1.5rem;
+      border-radius: 999px;
+      border: none;
+      background: var(--yellow);
+      color: var(--ink);
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease), background 0.25s;
+    }
+    .brief-form button:hover { transform: translateY(-2px); background: #ffd93d; }
+    .form-msg {
+      display: none;
+      font-size: 0.88rem;
+      color: var(--yellow);
+      font-weight: 600;
+    }
+
+    footer.site-footer {
+      padding: 2.5rem 0 5.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(10, 10, 14, 0.85);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-card {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 1.75rem;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      animation: popIn 0.3s var(--ease);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .lightbox-card img {
+      margin: 0 auto 1.25rem;
+      max-height: 55vh;
+      border-radius: 10px;
+      box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.35);
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .hero-grid, .about-grid, .disciplines-layout, .contact-box { grid-template-columns: 1fr; }
+      .work-grid { grid-template-columns: repeat(2, 1fr); }
+      .disc-stage { position: static; }
+      .orbital-stage { min-height: 320px; }
+    }
+    @media (max-width: 680px) {
+      .wrap { width: min(1240px, 100% - 2rem); }
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 78px;
+        left: 0;
+        right: 0;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        flex-direction: column;
+        padding: 1.5rem;
+        gap: 1rem;
+      }
+      .nav-links.open { display: flex; }
+      .menu-toggle { display: inline-block; }
+      .nav-cta { display: none; }
+      .work-grid { grid-template-columns: 1fr; }
+      .stat-row { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-bar" id="scrollBar"></div>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">
+        <img class="brand-mark" src="../assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising">
+        <div class="brand-text">
+          <strong>I.D Branding &amp; Advertising</strong>
+          <span>Dekwaneh, Beirut · Lebanon &amp; Middle East</span>
+        </div>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#company">Company</a>
+        <a href="#disciplines">Capabilities</a>
+        <a href="#work">Selected Work</a>
+        <a href="#clients">Clients</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="nav-cta" href="#contact"><span class="dot"></span> Start a Brief</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">MENU</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="swatch-m"></span>
+            <span class="swatch-y"></span>
+            Creative Agency · Branding &amp; BTL · MENA
+          </div>
+          <h1 class="manifesto">
+            <span class="line-mask"><span class="line-inner">Your I.D is your</span></span>
+            <span class="line-mask"><span class="line-inner"><span class="hl-yellow">Passport</span> — shows</span></span>
+            <span class="line-mask"><span class="line-inner">your <span class="hl-magenta">Identity</span> with</span></span>
+            <span class="line-mask"><span class="line-inner">No Limitations.</span></span>
+          </h1>
+          <p class="hero-sub">
+            Everywhere it represents you — opening new horizons and new perspectives. We craft bold creative concepts, below-the-line campaigns, exhibition booths, and brand experiences across Lebanon &amp; the Middle East.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#work">Explore Our Work →</a>
+            <a class="btn-outline" href="#disciplines">6 Core Disciplines</a>
+          </div>
+        </div>
+
+        <div class="orbital-stage">
+          <div class="orbital-card" id="orbitalCard" title="Hover to accelerate • Click to jump to work">
+            <svg class="orbital-ring" viewBox="0 0 340 340" aria-hidden="true">
+              <defs>
+                <path id="manifestoPath" d="M 170,170 m -138,0 a 138,138 0 1,1 276,0 a 138,138 0 1,1 -276,0"/>
+              </defs>
+              <text font-family="Space Mono, monospace" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="#0f0f13">
+                <textPath href="#manifestoPath">
+                  YOUR I.D IS YOUR PASSPORT • SHOWS YOUR IDENTITY • NEW HORIZONS &amp; PERSPECTIVES • NO LIMITATIONS •
+                </textPath>
+              </text>
+            </svg>
+            <div class="orbital-inner-ring"></div>
+            <span class="orbit-dot m"></span>
+            <span class="orbit-dot y"></span>
+            <span class="orbit-dot k"></span>
+            <div class="orbital-core">
+              <img src="../assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising S.A.R.L Logo">
+            </div>
+            <div class="stamp-caption">EST. LEBANON · BTL &amp; BRANDING</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANIMATED DOT-RAIL DIVIDER (Tribute to live site's animated lines) -->
+    <div class="rail-band" aria-hidden="true">
+      <div class="rail-track">
+        <span class="rail-orb m" style="--dur:13s;--del:-2s"></span>
+        <span class="rail-orb y" style="--dur:17s;--del:-9s"></span>
+      </div>
+      <div class="rail-track">
+        <span class="rail-orb y" style="--dur:15s;--del:-4s"></span>
+        <span class="rail-orb s" style="--dur:11s;--del:-7s"></span>
+        <span class="rail-orb m" style="--dur:19s;--del:-12s"></span>
+      </div>
+      <div class="rail-track">
+        <span class="rail-orb m" style="--dur:16s;--del:-6s"></span>
+        <span class="rail-orb y" style="--dur:12s;--del:-1s"></span>
+      </div>
+    </div>
+
+    <!-- COMPANY PROFILE -->
+    <section class="block" id="company">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <span class="sec-tag">01 / Company Profile</span>
+            <h2>Creative ideas.<br>Innovative methods.</h2>
+          </div>
+          <p>We seek perfection and maintain professionalism with our clients in a highly efficient and value-added manner.</p>
+        </div>
+
+        <div class="about-grid reveal">
+          <div class="about-card">
+            <blockquote>
+              “Your perception of <span>new horizons</span> &amp; <span>new perspectives</span>, with no limitations.”
+            </blockquote>
+            <div class="stat-row">
+              <div><strong>17+</strong><span>Global &amp; MENA Clients</span></div>
+              <div><strong>06</strong><span>Core Disciplines</span></div>
+              <div><strong>360°</strong><span>Concept to Production</span></div>
+            </div>
+          </div>
+
+          <div class="about-copy">
+            <h3>Built for brands that refuse to blend in.</h3>
+            <p>
+              I.D Branding &amp; Advertising offers creative ideas with innovative work methods. We provide successful communication solutions at the highest standards aiming always at ensuring our clients' satisfaction.
+            </p>
+            <p>
+              We are committed to delivering the best services across Lebanon &amp; the Middle East region — bridging strategic creative direction with flawless physical and below-the-line execution.
+            </p>
+            <div class="keyword-cloud">
+              <span>Brainstorming</span>
+              <span>Illustration</span>
+              <span>Slogans</span>
+              <span>Creative Concepts</span>
+              <span>Events</span>
+              <span>Finding Solutions</span>
+              <span>Photography</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE CAPABILITIES -->
+    <section class="block" id="disciplines">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <span class="sec-tag">02 / Core Competencies</span>
+            <h2>What we craft &amp; produce.</h2>
+          </div>
+          <p>Hover or click any discipline to preview real work from our archive and see how we take ideas from sketch to showroom floor.</p>
+        </div>
+
+        <div class="disciplines-layout reveal">
+          <div class="disc-list" id="discList">
+            <div class="disc-item active" data-index="0">
+              <span class="disc-num">01</span>
+              <h3 class="disc-title">Creative Concepts</h3>
+              <span class="disc-arrow">→</span>
+            </div>
+            <div class="disc-item" data-index="1">
+              <span class="disc-num">02</span>
+              <h3 class="disc-title">Layout &amp; Design</h3>
+              <span class="disc-arrow">→</span>
+            </div>
+            <div class="disc-item" data-index="2">
+              <span class="disc-num">03</span>
+              <h3 class="disc-title">Branding Events</h3>
+              <span class="disc-arrow">→</span>
+            </div>
+            <div class="disc-item" data-index="3">
+              <span class="disc-num">04</span>
+              <h3 class="disc-title">Below the Line Advertising</h3>
+              <span class="disc-arrow">→</span>
+            </div>
+            <div class="disc-item" data-index="4">
+              <span class="disc-num">05</span>
+              <h3 class="disc-title">Booth Design &amp; Production</h3>
+              <span class="disc-arrow">→</span>
+            </div>
+            <div class="disc-item" data-index="5">
+              <span class="disc-num">06</span>
+              <h3 class="disc-title">Promotional Materials &amp; Printing</h3>
+              <span class="disc-arrow">→</span>
+            </div>
+          </div>
+
+          <aside class="disc-stage" id="discStage">
+            <div class="disc-stage-media">
+              <span class="disc-stage-badge" id="stageBadge">01 / CONCEPTS</span>
+              <img id="stageImg" src="../assets/work/concept-01.jpg" alt="Creative Concept Archive">
+            </div>
+            <h3 id="stageTitle">Creative Concepts</h3>
+            <p id="stageDesc">Original campaign territories, visual metaphors, key visuals, and taglines crafted for healthcare, pharmaceutical, and commercial launches.</p>
+            <div class="disc-deliverables" id="stageTags">
+              <span>Key Visuals</span><span>Campaign Slogans</span><span>Launch Identity</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- PORTFOLIO ARCHIVE -->
+    <section class="block" id="work">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <span class="sec-tag">03 / Our Work</span>
+            <h2>Selected studio archive.</h2>
+          </div>
+          <p>Here you can find some of the creative projects we have worked on across campaigns, booths, print, and activations. Click any piece to inspect.</p>
+        </div>
+
+        <div class="filter-bar reveal" id="filterBar">
+          <button class="filter-btn active" data-cat="all">All Work (12)</button>
+          <button class="filter-btn" data-cat="concepts">Concepts</button>
+          <button class="filter-btn" data-cat="booth">Booths</button>
+          <button class="filter-btn" data-cat="posters">Posters &amp; Billboards</button>
+          <button class="filter-btn" data-cat="brochures">Brochures</button>
+          <button class="filter-btn" data-cat="print">Drop Cards &amp; Calendars</button>
+        </div>
+
+        <div class="work-grid reveal" id="workGrid">
+          <article class="work-card" data-cat="concepts" data-title="Campaign Key Visual — Concept 01" data-label="Creative Concepts" data-img="../assets/work/concept-01.jpg">
+            <div class="work-frame"><img src="../assets/work/concept-01.jpg" alt="Creative Concept 01"></div>
+            <div class="work-meta"><div><strong>Campaign Key Visual 01</strong><span>Concepts</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="booth" data-title="Congress &amp; Event Branding Booth" data-label="Booth Design &amp; Production" data-img="../assets/work/booth-01.jpg">
+            <div class="work-frame"><img src="../assets/work/booth-01.jpg" alt="Booth Production 01"></div>
+            <div class="work-meta"><div><strong>Event &amp; Congress Stand</strong><span>Booths</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="posters" data-title="Outdoor Billboard Campaign" data-label="Below the Line &amp; Outdoor" data-img="../assets/work/billboard-01.jpg">
+            <div class="work-frame"><img src="../assets/work/billboard-01.jpg" alt="Billboard Campaign 01"></div>
+            <div class="work-meta"><div><strong>Outdoor Billboard Series</strong><span>Posters &amp; OOH</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="brochures" data-title="Editorial Product Brochure" data-label="Layout &amp; Design" data-img="../assets/work/brochure-01.png">
+            <div class="work-frame"><img src="../assets/work/brochure-01.png" alt="Brochure Layout 01"></div>
+            <div class="work-meta"><div><strong>Product Brochure System</strong><span>Brochures</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="concepts" data-title="Creative Campaign Concept 02" data-label="Creative Concepts" data-img="../assets/work/concept-02.jpg">
+            <div class="work-frame"><img src="../assets/work/concept-02.jpg" alt="Creative Concept 02"></div>
+            <div class="work-meta"><div><strong>Visual Storytelling 02</strong><span>Concepts</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="booth" data-title="3D Exhibition Pavilion" data-label="Booth Design &amp; Production" data-img="../assets/work/booth-02.jpg">
+            <div class="work-frame"><img src="../assets/work/booth-02.jpg" alt="Booth Production 02"></div>
+            <div class="work-meta"><div><strong>Custom Exhibition Pavilion</strong><span>Booths</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="posters" data-title="Print Poster Campaign" data-label="Posters &amp; Campaigns" data-img="../assets/work/poster-01.jpg">
+            <div class="work-frame"><img src="../assets/work/poster-01.jpg" alt="Poster 01"></div>
+            <div class="work-meta"><div><strong>Launch Poster Artwork</strong><span>Posters</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="print" data-title="Direct Mail &amp; Drop Card" data-label="Drop Cards &amp; Print" data-img="../assets/work/dropcard-01.jpg">
+            <div class="work-frame"><img src="../assets/work/dropcard-01.jpg" alt="Drop Card 01"></div>
+            <div class="work-meta"><div><strong>BTL Drop Card Edition</strong><span>Drop Cards</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="booth" data-title="Medical Symposium Booth" data-label="Booth Design &amp; Production" data-img="../assets/work/booth-03.jpg">
+            <div class="work-frame"><img src="../assets/work/booth-03.jpg" alt="Booth Production 03"></div>
+            <div class="work-meta"><div><strong>Symposium Exhibition</strong><span>Booths</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="brochures" data-title="Corporate Folded Literature" data-label="Layout &amp; Design" data-img="../assets/work/brochure-02.png">
+            <div class="work-frame"><img src="../assets/work/brochure-02.png" alt="Brochure Layout 02"></div>
+            <div class="work-meta"><div><strong>Die-Cut Brand Literature</strong><span>Brochures</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="print" data-title="Custom Corporate Desk Calendar" data-label="Promotional Printing" data-img="../assets/work/calendar-01.jpg">
+            <div class="work-frame"><img src="../assets/work/calendar-01.jpg" alt="Calendar 01"></div>
+            <div class="work-meta"><div><strong>Annual Brand Calendar</strong><span>Calendars</span></div><span class="work-zoom">+</span></div>
+          </article>
+          <article class="work-card" data-cat="posters" data-title="Regional Billboard Activation" data-label="Below the Line &amp; Outdoor" data-img="../assets/work/billboard-02.jpg">
+            <div class="work-frame"><img src="../assets/work/billboard-02.jpg" alt="Billboard 02"></div>
+            <div class="work-meta"><div><strong>Highway Campaign Visual</strong><span>Posters &amp; OOH</span></div><span class="work-zoom">+</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="clients-section" id="clients">
+      <div class="wrap">
+        <div class="sec-head reveal" style="margin-bottom:1.5rem">
+          <div>
+            <span class="sec-tag">04 / Trusted Partnerships</span>
+            <h2>Brands we represent.</h2>
+          </div>
+          <p>Trusted by leading global pharmaceutical pioneers, medical societies, and regional enterprises across Lebanon &amp; the Middle East.</p>
+        </div>
+      </div>
+      <div class="marquee-wrap">
+        <div class="marquee-track" id="marqueeRow1"></div>
+        <div class="marquee-track reverse" id="marqueeRow2"></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="block" id="contact">
+      <div class="wrap">
+        <div class="contact-box reveal">
+          <div>
+            <span class="sec-tag" style="color:var(--yellow)">05 / Contact Us</span>
+            <h2>Ready for your next <span>perspective?</span></h2>
+            <p style="color:rgba(255,255,255,0.72); line-height:1.65; max-width:440px;">
+              Whether you're launching a flagship product, designing a congress pavilion, or refreshing your brand identity — let's create without limitations.
+            </p>
+            <div class="contact-details">
+              <div>
+                <label>Studio Address (Google Maps)</label>
+                <span><a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener" style="text-decoration:underline; text-underline-offset:4px;">Dekwaneh - Zahra Bldg - GF, Beirut, Lebanon ↗</a></span>
+              </div>
+              <div>
+                <label>Direct Lines</label>
+                <span><a href="tel:+9611902842">+961 1 902 842</a> &nbsp;·&nbsp; <a href="tel:+9613455102">+961 3 455 102</a></span>
+              </div>
+              <div>
+                <label>Email &amp; Website</label>
+                <span><a href="mailto:info@idbrandingandadvertising.com">info@idbrandingandadvertising.com</a> &nbsp;·&nbsp; <a href="https://idbrandingandadvertising.com/" target="_blank" rel="noopener">idbrandingandadvertising.com ↗</a></span>
+              </div>
+            </div>
+            <div class="socials">
+              <a href="https://www.facebook.com/IDbrandingandadvertising/" target="_blank" rel="noopener">Facebook ↗</a>
+              <a href="https://www.instagram.com/i.dbrandingandadvertising/" target="_blank" rel="noopener">Instagram ↗</a>
+              <a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener">Google Maps ↗</a>
+            </div>
+          </div>
+
+          <form class="brief-form" id="briefForm">
+            <strong style="font-family:'Syne',sans-serif; font-size:1.25rem;">Send a Quick Brief</strong>
+            <input type="text" placeholder="Your Name &amp; Company" required>
+            <input type="email" placeholder="Work Email" required>
+            <select>
+              <option value="">Select Discipline</option>
+              <option>Creative Concepts &amp; Campaigns</option>
+              <option>Booth Design &amp; Production</option>
+              <option>Branding Events &amp; Activations</option>
+              <option>Below the Line Advertising</option>
+              <option>Layout, Brochures &amp; Printing</option>
+            </select>
+            <textarea rows="3" placeholder="Tell us about your upcoming campaign, event, or timeline..."></textarea>
+            <button type="submit">Stamp &amp; Send Brief →</button>
+            <div class="form-msg" id="formMsg">✓ Preview Mode: Brief captured! We will connect this form to info@idbrandingandadvertising.com on launch.</div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <span>© 2026 I.D Branding &amp; Advertising — Dekwaneh, Beirut, Lebanon.</span>
+    <span>Design Proposal 01 · Kinetic Manifesto</span>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <button class="lightbox-close" id="lightboxClose" aria-label="Close">×</button>
+      <img id="lbImg" src="" alt="">
+      <span class="sec-tag" id="lbLabel" style="margin-bottom:0.3rem"></span>
+      <h3 id="lbTitle" style="font-family:'Syne',sans-serif; margin:0;"></h3>
+    </div>
+  </div>
+
+  <!-- Proposal Switcher -->
+  <nav class="proposal-dock" aria-label="Proposal navigation">
+    <a href="../index.html">← All Proposals</a>
+    <span class="sep"></span>
+    <a class="active" href="../option-1/index.html">01 Kinetic</a>
+    <a href="../option-2/index.html">02 Nocturne</a>
+    <a href="../option-3/index.html">03 Zine</a>
+  </nav>
+
+  <script>
+    // Scroll progress bar
+    const scrollBar = document.getElementById('scrollBar');
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+      scrollBar.style.width = pct + '%';
+    }, { passive: true });
+
+    // Mobile menu
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      document.getElementById('navLinks').classList.toggle('open');
+    });
+
+    // Orbital click jump
+    document.getElementById('orbitalCard').addEventListener('click', () => {
+      document.getElementById('work').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Interactive Disciplines Switcher
+    const disciplines = [
+      {
+        badge: '01 / CONCEPTS',
+        title: 'Creative Concepts',
+        desc: 'Original campaign territories, visual metaphors, key visuals, and taglines crafted for healthcare, pharmaceutical, and commercial launches.',
+        img: '../assets/work/concept-01.jpg',
+        tags: ['Key Visuals', 'Campaign Slogans', 'Launch Identity']
+      },
+      {
+        badge: '02 / LAYOUT & DESIGN',
+        title: 'Layout & Design',
+        desc: 'Tactile editorial systems, scientific and corporate brochures, product folders, and die-cut print collateral engineered for clarity and elegance.',
+        img: '../assets/work/brochure-01.png',
+        tags: ['Brochures', 'Product Literature', 'Editorial Grids']
+      },
+      {
+        badge: '03 / BRANDING EVENTS',
+        title: 'Branding Events',
+        desc: 'End-to-end visual identity and environmental branding for regional medical congresses, corporate launches, gala dinners, and symposiums.',
+        img: '../assets/work/booth-01.jpg',
+        tags: ['Stage Backdrops', 'Congress Signage', 'Experiential']
+      },
+      {
+        badge: '04 / BELOW THE LINE',
+        title: 'Below the Line Advertising',
+        desc: 'High-impact posters, roll-ups, outdoor billboards, point-of-sale displays, and targeted drop cards that capture attention on the ground.',
+        img: '../assets/work/billboard-01.jpg',
+        tags: ['Posters & Roll-Ups', 'Billboards', 'Drop Cards']
+      },
+      {
+        badge: '05 / BOOTHS',
+        title: 'Booth Design & Production',
+        desc: 'Custom 3D exhibition booths designed, fabricated, and installed across Lebanon & the Middle East — turning floor space into a brand destination.',
+        img: '../assets/work/booth-02.jpg',
+        tags: ['3D Architecture', 'Fabrication', 'On-Site Build']
+      },
+      {
+        badge: '06 / PROMO & PRINT',
+        title: 'Promotional Materials & Printing',
+        desc: 'Bespoke corporate calendars, executive giveaways, packaging, and precision offset/digital printing managed to the finest color detail.',
+        img: '../assets/work/calendar-01.jpg',
+        tags: ['Corporate Calendars', 'Giveaways', 'Offset & Digital Print']
+      }
+    ];
+
+    const discItems = document.querySelectorAll('.disc-item');
+    const stageBadge = document.getElementById('stageBadge');
+    const stageImg = document.getElementById('stageImg');
+    const stageTitle = document.getElementById('stageTitle');
+    const stageDesc = document.getElementById('stageDesc');
+    const stageTags = document.getElementById('stageTags');
+
+    function setDiscipline(idx) {
+      const d = disciplines[idx];
+      discItems.forEach((el, i) => el.classList.toggle('active', i === idx));
+      stageImg.style.opacity = '0';
+      stageImg.style.transform = 'scale(0.92)';
+      setTimeout(() => {
+        stageBadge.textContent = d.badge;
+        stageImg.src = d.img;
+        stageImg.alt = d.title;
+        stageTitle.textContent = d.title;
+        stageDesc.textContent = d.desc;
+        stageTags.innerHTML = d.tags.map(t => `<span>${t}</span>`).join('');
+        stageImg.style.opacity = '1';
+        stageImg.style.transform = 'scale(1)';
+      }, 150);
+    }
+
+    discItems.forEach((item, idx) => {
+      item.addEventListener('mouseenter', () => setDiscipline(idx));
+      item.addEventListener('click', () => setDiscipline(idx));
+    });
+
+    // Portfolio filters
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const workCards = document.querySelectorAll('.work-card');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const cat = btn.dataset.cat;
+        workCards.forEach(card => {
+          const show = cat === 'all' || card.dataset.cat === cat;
+          card.style.display = show ? 'flex' : 'none';
+        });
+      });
+    });
+
+    // Lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbLabel = document.getElementById('lbLabel');
+    const lbTitle = document.getElementById('lbTitle');
+    workCards.forEach(card => {
+      card.addEventListener('click', () => {
+        lbImg.src = card.dataset.img;
+        lbImg.alt = card.dataset.title;
+        lbLabel.textContent = card.dataset.label;
+        lbTitle.textContent = card.dataset.title;
+        lb.classList.add('open');
+      });
+    });
+    document.getElementById('lightboxClose').addEventListener('click', () => lb.classList.remove('open'));
+    lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+
+    // Populate dual client marquees (all 17 live clients)
+    const row1Nums = ['01','02','03','04','05','06','07','08','09'];
+    const row2Nums = ['10','11','12','13','14','15','16','17','01'];
+    function fillMarquee(el, list) {
+      const items = [...list, ...list].map(n =>
+        `<div class="client-tile"><img src="../assets/clients/client-${n}.jpg" alt="Client ${n}" loading="lazy"></div>`
+      ).join('');
+      el.innerHTML = items;
+    }
+    fillMarquee(document.getElementById('marqueeRow1'), row1Nums);
+    fillMarquee(document.getElementById('marqueeRow2'), row2Nums);
+
+    // Form preview submit
+    document.getElementById('briefForm').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('formMsg').style.display = 'block';
+    });
+
+    // Intersection observer reveals
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('in'); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  </script>
+</body>
+</html>

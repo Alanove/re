@@ -9,9 +9,10 @@ alwaysApply: false
 Site rule for `websites/oceanair-leb.com/`. It applies in addition to the global rules in `.cursor/rules/`; where they conflict, the global rules win. Paths are relative to the site folder.
 
 ## Current state
-- Only static HTML design proposals exist, in `designs/` (`index.html` chooser, `option-1/` "Horizon", `option-2/` "Meridian", `option-3/` "Horizon multi-page" with a short home page plus About, Services, six service pages, Sailing Schedule, Tracking and Contact, shared `assets/`). Option 3 pages repeat the same header, footer and quote dialog, so change all of them together. There is no CMS yet, and `NOT_READY.md` blocks deployment.
-- Each option is plain HTML with its own `styles.css` and `main.js`; there is no build step. Photos in `designs/assets/img/` are WebP with `-thumb.webp` siblings.
-- Forms, tracking and schedules in the designs are previews only and send nothing. Real WWA Tracking and Sailing Schedule APIs are documented in `docs/api-integration.md` and are confirmed live; wire them through a Node proxy when the CMS is built. The old sailingschedule.com iframe is dead (403). Intro video is YouTube `ioJ2m-B_T3s`.
+- Static HTML design proposals live in `proposals/` (`index.html` chooser, `option-1/` "Horizon", `option-2/` "Meridian", `option-3/` "Horizon multi-page"). Client chose Option 3; the revised proposal that applies the 30 Nov meeting notes is in `proposals/revised/` (self-contained, with its own `assets/`). Share link: `https://liteweb.info/proposals/oceanair/` (mirror under `websites/liteweb.info/html/proposals/oceanair/`). There is no CMS yet, and `NOT_READY.md` blocks deployment of oceanair-leb.com.
+- Each option is plain HTML with its own `styles.css` and `main.js`; there is no build step. Photos are WebP with `-thumb.webp` siblings.
+- The revised proposal's sailing schedule and tracking call live WWA APIs through LiteWeb proxies (`/proposals/oceanair/api/...`) using server-side credentials in LiteWeb `.env` / `.env.production`. Do not put WWA credentials in the static HTML. The old sailingschedule.com iframe is dead (403). Intro video is YouTube `ioJ2m-B_T3s`.
+- Revised contact address is Beirut Port Logistics Free Zone, lot L2 (no Gemmayzeh head-office block on contact). Instagram was requested in the meeting notes but no official URL was found; Facebook, YouTube and LinkedIn are linked.
 
 ## Brand palette (sampled from the logo)
 - Source: legacy `styles/images/header-logo.svg`, copied to `designs/assets/logo.svg`. Fills read directly from the SVG.

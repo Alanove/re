@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I.D Branding &amp; Advertising — Option 3: Editorial Studio Zine</title>
+  <link rel="icon" href="../assets/brand/logo-new.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #f3efe7;
+      --card: #faf8f3;
+      --ink: #121215;
+      --muted: #55535d;
+      --magenta: #881e79;
+      --magenta-vivid: #b91c9d;
+      --yellow: #ffcd00;
+      --rail-w: 76px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", system-ui, sans-serif;
+      overflow-x: hidden;
+      padding-left: var(--rail-w);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* Persistent Left Studio Rail */
+    aside.rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--rail-w);
+      background: var(--card);
+      border-right: 1.5px solid var(--ink);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 0.5rem;
+    }
+    .rail-logo {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink);
+      background: #221e1f;
+      transition: transform 0.4s var(--ease);
+    }
+    .rail-logo:hover { transform: rotate(-8deg) scale(1.08); }
+    .rail-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .rail-pct {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--yellow);
+      border: 1.5px solid var(--ink);
+      padding: 0.3rem 0.42rem;
+      border-radius: 8px;
+    }
+
+    /* Floating Proposal Switcher */
+    .proposal-dock {
+      position: fixed;
+      bottom: 1.25rem;
+      left: calc(50% + var(--rail-w) / 2);
+      transform: translateX(-50%);
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.55rem;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+    }
+    .proposal-dock a {
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      transition: background 0.25s, color 0.25s;
+      white-space: nowrap;
+    }
+    .proposal-dock a:hover { background: rgba(255, 255, 255, 0.14); }
+    .proposal-dock a.active { background: var(--yellow); color: var(--ink); font-weight: 800; }
+    .proposal-dock .sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.22); margin: 0 0.15rem; }
+
+    /* Top Editorial Masthead Bar */
+    header.masthead {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(243, 239, 231, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem clamp(1.25rem, 4vw, 3.5rem);
+      gap: 1rem;
+    }
+    .mast-left {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+    .mast-mobile-logo { display: none; width: 42px; height: 42px; object-fit: cover; border-radius: 8px; border: 1.5px solid var(--ink); background: #221e1f; }
+    .issue-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.32rem 0.7rem;
+      border: 1.5px solid var(--ink);
+      background: var(--yellow);
+      font-weight: 600;
+    }
+    .mast-nav {
+      display: flex;
+      align-items: center;
+      gap: 1.8rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .mast-nav a { position: relative; }
+    .mast-nav a:hover { color: var(--magenta); }
+    .mast-cta {
+      padding: 0.62rem 1.25rem;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      box-shadow: 4px 4px 0 var(--magenta);
+      transition: transform 0.2s var(--ease), box-shadow 0.2s;
+    }
+    .mast-cta:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--yellow); }
+    .mob-toggle {
+      display: none;
+      border: 1.5px solid var(--ink);
+      background: var(--card);
+      padding: 0.45rem 0.8rem;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .container {
+      width: min(1200px, 100% - clamp(2rem, 6vw, 5.5rem));
+      margin: 0 auto;
+    }
+
+    /* HERO SPREAD WITH INTERACTIVE ARTIFACT DECK */
+    .hero-spread {
+      border-bottom: 1.5px solid var(--ink);
+      padding: clamp(2.8rem, 6vh, 5rem) 0 clamp(3.5rem, 7vh, 5.5rem);
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: clamp(2rem, 4vw, 4rem);
+      align-items: center;
+    }
+    .kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--magenta);
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .kicker::before {
+      content: "";
+      width: 28px;
+      height: 2px;
+      background: var(--magenta);
+    }
+    .editorial-h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(3.2rem, 7.2vw, 6.2rem);
+      line-height: 0.93;
+      letter-spacing: -0.025em;
+      margin: 0 0 1.6rem;
+    }
+    .editorial-h1 em {
+      font-style: italic;
+      color: var(--magenta);
+    }
+    .editorial-h1 .sans-pop {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-weight: 800;
+      font-size: 0.76em;
+      letter-spacing: -0.04em;
+      background: var(--yellow);
+      padding: 0.02em 0.16em;
+      border: 1.5px solid var(--ink);
+      display: inline-block;
+      transform: rotate(-1.5deg);
+    }
+    .hero-text {
+      max-width: 520px;
+      font-size: 1.08rem;
+      line-height: 1.68;
+      color: var(--muted);
+      margin: 0 0 2rem;
+    }
+    .hero-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+    .btn-zine {
+      padding: 0.95rem 1.7rem;
+      background: var(--magenta);
+      color: #fff;
+      border: 1.5px solid var(--ink);
+      font-weight: 700;
+      box-shadow: 5px 5px 0 var(--ink);
+      transition: transform 0.25s var(--ease), box-shadow 0.25s;
+    }
+    .btn-zine:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
+    .btn-zine-alt {
+      padding: 0.95rem 1.6rem;
+      background: var(--card);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      font-weight: 700;
+      transition: background 0.25s;
+    }
+    .btn-zine-alt:hover { background: var(--yellow); }
+
+    /* Interactive Tactile Lookbook Deck */
+    .deck-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.35rem;
+    }
+    .deck-stack {
+      position: relative;
+      width: min(360px, 86vw);
+      height: 410px;
+      cursor: pointer;
+    }
+    .deck-card {
+      position: absolute;
+      inset: 0;
+      background: var(--card);
+      border: 1.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 8px 8px 0 rgba(18, 18, 21, 0.14);
+      transition: transform 0.55s var(--ease), opacity 0.4s, z-index 0.1s;
+      user-select: none;
+    }
+    .deck-card[data-pos="0"] { transform: rotate(-1.5deg) translate(0, 0); z-index: 5; box-shadow: 10px 10px 0 var(--ink); }
+    .deck-card[data-pos="1"] { transform: rotate(3.5deg) translate(14px, 10px) scale(0.96); z-index: 4; }
+    .deck-card[data-pos="2"] { transform: rotate(-4deg) translate(-12px, 18px) scale(0.92); z-index: 3; }
+    .deck-card[data-pos="3"] { transform: rotate(6deg) translate(20px, 24px) scale(0.88); z-index: 2; opacity: 0.85; }
+    .deck-card[data-pos="4"] { transform: rotate(-6deg) translate(-16px, 28px) scale(0.84); z-index: 1; opacity: 0.65; }
+    .deck-card.flying { transform: translate(110%, -25px) rotate(18deg) !important; opacity: 0 !important; }
+
+    .deck-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(18, 18, 21, 0.14);
+      padding-bottom: 0.65rem;
+    }
+    .deck-top .sticker {
+      background: var(--yellow);
+      border: 1px solid var(--ink);
+      padding: 0.15rem 0.5rem;
+      font-weight: 600;
+    }
+    .deck-img-box {
+      flex: 1;
+      margin: 0.9rem 0;
+      background: #ece6db;
+      border: 1px solid rgba(18, 18, 21, 0.12);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow: hidden;
+    }
+    .deck-img-box img {
+      max-height: 235px;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.35);
+    }
+    .deck-foot strong { display: block; font-size: 1.05rem; }
+    .deck-foot span { font-size: 0.82rem; color: var(--muted); }
+    .deck-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+    }
+    .deck-btn {
+      padding: 0.55rem 1.1rem;
+      border: 1.5px solid var(--ink);
+      background: var(--yellow);
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.2s;
+    }
+    .deck-btn:hover { transform: translate(-1px, -1px); }
+
+    /* SCROLL-HIGHLIGHTED MANIFESTO BAND */
+    .manifesto-band {
+      background: var(--ink);
+      color: var(--cream);
+      border-bottom: 1.5px solid var(--ink);
+      padding: clamp(3.5rem, 8vw, 6.5rem) 0;
+    }
+    .manifesto-big {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2.1rem, 4.8vw, 4.1rem);
+      line-height: 1.18;
+      margin: 0;
+      max-width: 1020px;
+    }
+    .mark-y, .mark-m {
+      display: inline;
+      padding: 0 0.18em;
+      background-repeat: no-repeat;
+      background-size: 0% 100%;
+      transition: background-size 0.9s var(--ease), color 0.5s;
+    }
+    .mark-y {
+      background-image: linear-gradient(var(--yellow), var(--yellow));
+    }
+    .mark-m {
+      background-image: linear-gradient(var(--magenta-vivid), var(--magenta-vivid));
+    }
+    .manifesto-band.lit .mark-y { background-size: 100% 100%; color: var(--ink); }
+    .manifesto-band.lit .mark-m { background-size: 100% 100%; color: #fff; transition-delay: 0.25s; }
+    .manifesto-subgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      margin-top: 2.8rem;
+      padding-top: 2.2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      color: rgba(243, 239, 231, 0.78);
+      line-height: 1.75;
+    }
+
+    /* 4-STAGE CREATIVE ALCHEMY STRIP */
+    .process-band {
+      border-bottom: 1.5px solid var(--ink);
+      background: var(--card);
+    }
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .proc-cell {
+      padding: 2.4rem 1.8rem;
+      border-right: 1.5px solid var(--ink);
+      position: relative;
+      transition: background 0.3s;
+    }
+    .proc-cell:last-child { border-right: none; }
+    .proc-cell:hover { background: var(--yellow); }
+    .proc-num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--magenta);
+      margin-bottom: 1.2rem;
+      display: block;
+    }
+    .proc-cell:hover .proc-num { color: var(--ink); }
+    .proc-cell h3 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 1.95rem;
+      font-weight: 400;
+      margin: 0 0 0.75rem;
+      line-height: 1.05;
+    }
+    .proc-cell p { margin: 0; font-size: 0.92rem; line-height: 1.6; color: var(--muted); }
+    .proc-cell:hover p { color: var(--ink); }
+
+    /* EXHIBITION SPREAD GALLERY */
+    section.zine-sec {
+      padding: clamp(3.5rem, 7vw, 6rem) 0;
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .zine-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    .zine-head h2 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.5rem, 5vw, 4.2rem);
+      line-height: 0.98;
+      margin: 0;
+    }
+    .zine-head h2 em { font-style: italic; color: var(--magenta); }
+
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 2.2rem;
+    }
+    .cat-pill {
+      padding: 0.55rem 1.05rem;
+      border: 1.5px solid var(--ink);
+      background: var(--card);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .cat-pill:hover { transform: translateY(-2px); }
+    .cat-pill.active { background: var(--ink); color: var(--yellow); }
+
+    .spread-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.75rem;
+    }
+    .art-piece {
+      background: var(--card);
+      border: 1.5px solid var(--ink);
+      padding: 1.15rem;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    }
+    .art-piece:nth-child(even) { transform: rotate(0.7deg); }
+    .art-piece:nth-child(odd) { transform: rotate(-0.7deg); }
+    .art-piece:hover {
+      transform: rotate(0deg) translate(-3px, -5px);
+      box-shadow: 8px 8px 0 var(--magenta);
+      z-index: 4;
+    }
+    .art-num {
+      position: absolute;
+      top: -12px;
+      right: 14px;
+      background: var(--yellow);
+      border: 1.5px solid var(--ink);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+    }
+    .art-mat {
+      background: #eae4d8;
+      border: 1px solid rgba(18, 18, 21, 0.14);
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .art-mat img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.35);
+    }
+    .art-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .art-cap strong { font-size: 1rem; }
+    .art-cap span {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--magenta);
+    }
+
+    /* CLIENT ARCHIVAL CONTACT SHEET */
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      border-top: 1.5px solid var(--ink);
+      border-left: 1.5px solid var(--ink);
+    }
+    .sheet-cell {
+      background: #fff;
+      border-right: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      height: 112px;
+      padding: 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.25s;
+    }
+    .sheet-cell:hover { background: #fffbe6; }
+    .sheet-cell img {
+      max-height: 58px;
+      max-width: 135px;
+      object-fit: contain;
+      filter: grayscale(100%);
+      transition: filter 0.3s, transform 0.3s var(--ease);
+    }
+    .sheet-cell:hover img { filter: grayscale(0%); transform: scale(1.06); }
+    .sheet-idx {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.62rem;
+      color: var(--muted);
+    }
+
+    /* BOARDING PASS / PASSPORT CONTACT TICKET */
+    .ticket {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 12px 12px 0 var(--ink);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      overflow: hidden;
+    }
+    .ticket-main {
+      padding: clamp(2rem, 4.5vw, 3.5rem);
+      border-right: 2px dashed var(--ink);
+      position: relative;
+    }
+    .ticket-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      padding-bottom: 1rem;
+      border-bottom: 1.5px solid var(--ink);
+      margin-bottom: 1.75rem;
+    }
+    .ticket-route {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2rem, 4.2vw, 3.3rem);
+      line-height: 1;
+      margin-bottom: 1.75rem;
+    }
+    .ticket-route span.arrow {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 1.2rem;
+      background: var(--yellow);
+      border: 1.5px solid var(--ink);
+      padding: 0.3rem 0.65rem;
+    }
+    .ticket-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      font-size: 0.92rem;
+    }
+    .ticket-meta small {
+      display: block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--magenta);
+      margin-bottom: 0.25rem;
+    }
+    .ticket-stub {
+      background: var(--yellow);
+      padding: clamp(2rem, 4vw, 3rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.9rem;
+    }
+    .ticket-stub input, .ticket-stub textarea {
+      width: 100%;
+      padding: 0.85rem 0.95rem;
+      border: 1.5px solid var(--ink);
+      background: var(--card);
+      font: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .ticket-stub button {
+      padding: 0.95rem;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.25s;
+    }
+    .ticket-stub button:hover { background: var(--magenta); }
+
+    footer.zine-foot {
+      padding: 2rem 0 5.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(18, 18, 21, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .lightbox.open { display: flex; }
+    .lb-card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      box-shadow: 10px 10px 0 var(--yellow);
+      padding: 1.75rem;
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .lb-card img { margin: 0 auto 1.15rem; max-height: 55vh; }
+    .lb-x {
+      position: absolute; top: 0.85rem; right: 0.85rem;
+      width: 34px; height: 34px;
+      border: 1.5px solid var(--ink);
+      background: var(--yellow);
+      cursor: pointer; font-weight: 800;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid, .ticket { grid-template-columns: 1fr; }
+      .ticket-main { border-right: none; border-bottom: 2px dashed var(--ink); }
+      .process-grid { grid-template-columns: repeat(2, 1fr); }
+      .proc-cell:nth-child(2) { border-right: none; }
+      .proc-cell:nth-child(1), .proc-cell:nth-child(2) { border-bottom: 1.5px solid var(--ink); }
+      .spread-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 740px) {
+      body { padding-left: 0; }
+      aside.rail { display: none; }
+      .proposal-dock { left: 50%; }
+      .mast-mobile-logo { display: block; }
+      .mast-nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0; right: 0;
+        background: var(--card);
+        border-bottom: 1.5px solid var(--ink);
+        flex-direction: column;
+        padding: 1.25rem;
+        gap: 0.9rem;
+      }
+      .mast-nav.open { display: flex; }
+      .mast-cta { display: none; }
+      .mob-toggle { display: inline-block; }
+      .manifesto-subgrid, .process-grid, .spread-grid, .ticket-meta { grid-template-columns: 1fr; }
+      .proc-cell { border-right: none; border-bottom: 1.5px solid var(--ink); }
+      .proc-cell:last-child { border-bottom: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Persistent Vertical Left Agency Rail -->
+  <aside class="rail">
+    <a href="#top"><img class="rail-logo" src="../assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising"></a>
+    <span class="rail-title">I.D BRANDING &amp; ADVERTISING · DEKWANEH, BEIRUT</span>
+    <span class="rail-pct" id="railPct">00%</span>
+  </aside>
+
+  <header class="masthead">
+    <div class="mast-left">
+      <img class="mast-mobile-logo" src="../assets/brand/logo-new.jpg" alt="I.D Logo">
+      <span class="issue-tag">STUDIO ZINE · NO. 03</span>
+    </div>
+    <nav class="mast-nav" id="mastNav">
+      <a href="#manifesto">Manifesto</a>
+      <a href="#process">Method</a>
+      <a href="#exhibition">Exhibition</a>
+      <a href="#directory">Clients</a>
+      <a href="#passport">Brief Ticket</a>
+    </nav>
+    <a class="mast-cta" href="#passport">Book a Creative Brief →</a>
+    <button class="mob-toggle" id="mobToggle">INDEX</button>
+  </header>
+
+  <main id="top">
+    <!-- HERO SPREAD -->
+    <section class="hero-spread">
+      <div class="container hero-grid">
+        <div>
+          <div class="kicker">Branding · BTL Advertising · Booths · Events</div>
+          <h1 class="editorial-h1">
+            Your I.D is your <em>Passport</em> — <span class="sans-pop">NO LIMITATIONS</span> across every horizon.
+          </h1>
+          <p class="hero-text">
+            Everywhere it represents you, shows your identity, and unlocks new perspectives. An independent branding and advertising studio in Lebanon crafting creative concepts, tactile print, and exhibition spaces across the Middle East.
+          </p>
+          <div class="hero-btns">
+            <a class="btn-zine" href="#exhibition">Browse Exhibition →</a>
+            <a class="btn-zine-alt" href="#manifesto">Read the Manifesto</a>
+          </div>
+        </div>
+
+        <!-- Interactive Shuffleable Studio Lookbook Deck -->
+        <div class="deck-area">
+          <div class="deck-stack" id="deckStack" title="Click top print to shuffle deck">
+            <div class="deck-card" data-pos="0">
+              <div class="deck-top"><span>ARTIFACT 01 / 05</span><span class="sticker">CONCEPTS</span></div>
+              <div class="deck-img-box"><img src="../assets/work/concept-04.jpg" alt="Creative Concept 04"></div>
+              <div class="deck-foot"><strong>Launch Campaign Concept</strong><span>Visual Metaphor &amp; Key Visual</span></div>
+            </div>
+            <div class="deck-card" data-pos="1">
+              <div class="deck-top"><span>ARTIFACT 02 / 05</span><span class="sticker">BOOTHS</span></div>
+              <div class="deck-img-box"><img src="../assets/work/booth-02.jpg" alt="Exhibition Booth 02"></div>
+              <div class="deck-foot"><strong>3D Exhibition Pavilion</strong><span>Design, Fabrication &amp; Installation</span></div>
+            </div>
+            <div class="deck-card" data-pos="2">
+              <div class="deck-top"><span>ARTIFACT 03 / 05</span><span class="sticker">BILLBOARDS</span></div>
+              <div class="deck-img-box"><img src="../assets/work/billboard-01.jpg" alt="Billboard 01"></div>
+              <div class="deck-foot"><strong>Outdoor Billboard Series</strong><span>Below the Line &amp; OOH Visibility</span></div>
+            </div>
+            <div class="deck-card" data-pos="3">
+              <div class="deck-top"><span>ARTIFACT 04 / 05</span><span class="sticker">BROCHURES</span></div>
+              <div class="deck-img-box"><img src="../assets/work/brochure-02.png" alt="Brochure 02"></div>
+              <div class="deck-foot"><strong>Die-Cut Brand Literature</strong><span>Editorial Layout &amp; Offset Print</span></div>
+            </div>
+            <div class="deck-card" data-pos="4">
+              <div class="deck-top"><span>ARTIFACT 05 / 05</span><span class="sticker">IDENTITY</span></div>
+              <div class="deck-img-box" style="background:#221e1f;"><img src="../assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising S.A.R.L Logo"></div>
+              <div class="deck-foot"><strong>I.D Branding &amp; Advertising</strong><span>S.A.R.L · Beirut, Lebanon</span></div>
+            </div>
+          </div>
+          <div class="deck-ctrl">
+            <button class="deck-btn" id="shuffleBtn" type="button">Flip Next Print ↻</button>
+            <span>Click the stack to cycle archive</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HIGHLIGHTER MANIFESTO -->
+    <section class="manifesto-band" id="manifesto">
+      <div class="container">
+        <p class="manifesto-big">
+          “Your I.D is your <span class="mark-y">Passport</span> — everywhere it represents you, shows your <span class="mark-m">Identity</span>. Your perception of new horizons &amp; <span class="mark-m">new Perspectives</span>, with <span class="mark-y">No Limitations</span>.”
+        </p>
+        <div class="manifesto-subgrid">
+          <p>
+            I.D Branding &amp; Advertising offers creative ideas with innovative work methods. We provide successful communication solutions at the highest standards aiming always at ensuring our clients' satisfaction. We seek perfection and maintain professionalism in a highly efficient and value-added manner.
+          </p>
+          <p>
+            Committed to delivering the best services across Lebanon &amp; the Middle East region. Our core competencies span Creative Concepts, Layout &amp; Design, Branding Events, Below the Line Advertising, Booth Design &amp; Production, and Promotional Materials &amp; Printing.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-STAGE CREATIVE ALCHEMY -->
+    <section class="process-band" id="process">
+      <div class="process-grid">
+        <div class="proc-cell">
+          <span class="proc-num">STAGE 01</span>
+          <h3>Brainstorming &amp; Strategy</h3>
+          <p>Uncovering sharp insights and finding solutions that give pharmaceutical and commercial brands an unmistakable voice.</p>
+        </div>
+        <div class="proc-cell">
+          <span class="proc-num">STAGE 02</span>
+          <h3>Concepts &amp; Slogans</h3>
+          <p>Crafting memorable headlines, campaign narratives, and visual metaphors built for regional resonance.</p>
+        </div>
+        <div class="proc-cell">
+          <span class="proc-num">STAGE 03</span>
+          <h3>Illustration &amp; Layout</h3>
+          <p>Bespoke brochures, posters, drop cards, calendars, and editorial photography brought together with print-house precision.</p>
+        </div>
+        <div class="proc-cell">
+          <span class="proc-num">STAGE 04</span>
+          <h3>Events &amp; Booth Production</h3>
+          <p>Turning ideas into physical spaces — full 3D booth fabrication, medical congress branding, and promotional printing.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXHIBITION SPREAD -->
+    <section class="zine-sec" id="exhibition">
+      <div class="container">
+        <div class="zine-head">
+          <div>
+            <div class="kicker">Selected Projects</div>
+            <h2>The Studio <em>Exhibition</em></h2>
+          </div>
+          <p style="max-width:410px; color:var(--muted); margin:0; line-height:1.6;">
+            Curated artifacts directly from our live portfolio across campaigns, exhibition booths, print brochures, and promotional materials.
+          </p>
+        </div>
+
+        <div class="cat-pills" id="catPills">
+          <button class="cat-pill active" data-cat="all">All Artifacts (09)</button>
+          <button class="cat-pill" data-cat="concepts">Concepts</button>
+          <button class="cat-pill" data-cat="booth">Booths</button>
+          <button class="cat-pill" data-cat="posters">Posters &amp; OOH</button>
+          <button class="cat-pill" data-cat="brochures">Brochures</button>
+          <button class="cat-pill" data-cat="print">Drop Cards &amp; Calendars</button>
+        </div>
+
+        <div class="spread-grid" id="spreadGrid">
+          <article class="art-piece" data-cat="concepts" data-title="Creative Campaign Concept 01" data-label="Concepts" data-img="../assets/work/concept-01.jpg">
+            <span class="art-num">№ 01</span>
+            <div class="art-mat"><img src="../assets/work/concept-01.jpg" alt="Concept 01"></div>
+            <div class="art-cap"><strong>Campaign Key Visual</strong><span>Concepts</span></div>
+          </article>
+          <article class="art-piece" data-cat="booth" data-title="Symposium Branding &amp; Stand" data-label="Booth Production" data-img="../assets/work/booth-01.jpg">
+            <span class="art-num">№ 02</span>
+            <div class="art-mat"><img src="../assets/work/booth-01.jpg" alt="Booth 01"></div>
+            <div class="art-cap"><strong>Congress Stand &amp; Branding</strong><span>Booths</span></div>
+          </article>
+          <article class="art-piece" data-cat="posters" data-title="Highway Billboard Visual" data-label="Posters &amp; OOH" data-img="../assets/work/billboard-02.jpg">
+            <span class="art-num">№ 03</span>
+            <div class="art-mat"><img src="../assets/work/billboard-02.jpg" alt="Billboard 02"></div>
+            <div class="art-cap"><strong>Outdoor Billboard Series</strong><span>OOH</span></div>
+          </article>
+          <article class="art-piece" data-cat="brochures" data-title="Editorial Product Brochure" data-label="Layout &amp; Design" data-img="../assets/work/brochure-01.png">
+            <span class="art-num">№ 04</span>
+            <div class="art-mat"><img src="../assets/work/brochure-01.png" alt="Brochure 01"></div>
+            <div class="art-cap"><strong>Folded Brand Brochure</strong><span>Brochures</span></div>
+          </article>
+          <article class="art-piece" data-cat="posters" data-title="Launch Campaign Poster" data-label="Below the Line" data-img="../assets/work/poster-02.jpg">
+            <span class="art-num">№ 05</span>
+            <div class="art-mat"><img src="../assets/work/poster-02.jpg" alt="Poster 02"></div>
+            <div class="art-cap"><strong>BTL Poster Artwork</strong><span>Posters</span></div>
+          </article>
+          <article class="art-piece" data-cat="booth" data-title="Architectural Trade Booth" data-label="Booth Production" data-img="../assets/work/booth-03.jpg">
+            <span class="art-num">№ 06</span>
+            <div class="art-mat"><img src="../assets/work/booth-03.jpg" alt="Booth 03"></div>
+            <div class="art-cap"><strong>Exhibition Pavilion Build</strong><span>Booths</span></div>
+          </article>
+          <article class="art-piece" data-cat="print" data-title="Direct BTL Drop Card" data-label="Drop Cards" data-img="../assets/work/dropcard-01.jpg">
+            <span class="art-num">№ 07</span>
+            <div class="art-mat"><img src="../assets/work/dropcard-01.jpg" alt="Drop Card 01"></div>
+            <div class="art-cap"><strong>Direct Mail Drop Card</strong><span>Drop Cards</span></div>
+          </article>
+          <article class="art-piece" data-cat="print" data-title="Annual Corporate Calendar" data-label="Promotional Print" data-img="../assets/work/calendar-01.jpg">
+            <span class="art-num">№ 08</span>
+            <div class="art-mat"><img src="../assets/work/calendar-01.jpg" alt="Calendar 01"></div>
+            <div class="art-cap"><strong>Bespoke Desk Calendar</strong><span>Calendars</span></div>
+          </article>
+          <article class="art-piece" data-cat="concepts" data-title="Campaign Visual Concept 02" data-label="Concepts" data-img="../assets/work/concept-02.jpg">
+            <span class="art-num">№ 09</span>
+            <div class="art-mat"><img src="../assets/work/concept-02.jpg" alt="Concept 02"></div>
+            <div class="art-cap"><strong>Visual Identity Concept</strong><span>Concepts</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENT CONTACT SHEET -->
+    <section class="zine-sec" id="directory">
+      <div class="container">
+        <div class="zine-head">
+          <div>
+            <div class="kicker">Client Directory</div>
+            <h2>17+ Brands in <em>Print &amp; Space</em></h2>
+          </div>
+          <p style="max-width:400px; color:var(--muted); margin:0; line-height:1.6;">
+            Hover any proof frame to reveal full color — pharmaceutical leaders, medical societies, and regional enterprises.
+          </p>
+        </div>
+        <div class="sheet-grid" id="clientSheet"></div>
+      </div>
+    </section>
+
+    <!-- BOARDING PASS CONTACT TICKET -->
+    <section class="zine-sec" id="passport" style="border-bottom:none;">
+      <div class="container">
+        <div class="ticket">
+          <div class="ticket-main">
+            <div class="ticket-banner">
+              <span>CREATIVE PASSPORT // BOARDING BRIEF</span>
+              <span>GATE: DEKWANEH, BEIRUT</span>
+            </div>
+            <div class="ticket-route">
+              <span>Your Brand</span>
+              <span class="arrow">→</span>
+              <span><em>New Horizons</em></span>
+            </div>
+            <div class="ticket-meta">
+              <div>
+                <small>Studio Address (Google Maps)</small>
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener" style="text-decoration:underline; text-underline-offset:3px;">Dekwaneh - Zahra Bldg - GF, Beirut, Lebanon ↗</a>
+              </div>
+              <div>
+                <small>Direct Telephone</small>
+                <a href="tel:+9611902842">+961 1 902 842</a><br>
+                <a href="tel:+9613455102">+961 3 455 102</a>
+              </div>
+              <div>
+                <small>Email &amp; Website</small>
+                <a href="mailto:info@idbrandingandadvertising.com">info@idbrandingandadvertising.com</a><br>
+                <a href="https://idbrandingandadvertising.com/" target="_blank" rel="noopener">idbrandingandadvertising.com ↗</a>
+              </div>
+              <div>
+                <small>Social Channels</small>
+                <a href="https://www.facebook.com/IDbrandingandadvertising/" target="_blank" rel="noopener">Facebook ↗</a> ·
+                <a href="https://www.instagram.com/i.dbrandingandadvertising/" target="_blank" rel="noopener">Instagram ↗</a> ·
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener">Maps ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <form class="ticket-stub" id="ticketForm">
+            <strong style="font-family:'IBM Plex Mono',monospace; font-size:0.8rem; text-transform:uppercase;">ISSUE A NEW BRIEF</strong>
+            <input type="text" placeholder="Name &amp; Brand" required>
+            <input type="email" placeholder="Work Email" required>
+            <textarea rows="3" placeholder="Project scope, event date, or booth specs..."></textarea>
+            <button type="submit">Validate &amp; Send Brief →</button>
+            <div id="ticketMsg" style="display:none; font-size:0.84rem; font-weight:700;">
+              ✓ Preview Mode: Brief stamped! Ready to connect to info@idbrandingandadvertising.com.
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container zine-foot">
+    <span>© 2026 I.D BRANDING &amp; ADVERTISING · LEBANON &amp; MIDDLE EAST</span>
+    <span>PROPOSAL 03 · EDITORIAL STUDIO ZINE</span>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="zLb" role="dialog" aria-modal="true">
+    <div class="lb-card">
+      <button class="lb-x" id="zLbClose" aria-label="Close">×</button>
+      <img id="zLbImg" src="" alt="">
+      <div class="kicker" id="zLbLabel" style="justify-content:center; margin-bottom:0.35rem;"></div>
+      <h3 id="zLbTitle" style="font-family:'Instrument Serif',serif; font-size:1.8rem; font-weight:400; margin:0;"></h3>
+    </div>
+  </div>
+
+  <!-- Proposal Switcher -->
+  <nav class="proposal-dock" aria-label="Proposal navigation">
+    <a href="../index.html">← All Proposals</a>
+    <span class="sep"></span>
+    <a href="../option-1/index.html">01 Kinetic</a>
+    <a href="../option-2/index.html">02 Nocturne</a>
+    <a class="active" href="../option-3/index.html">03 Zine</a>
+  </nav>
+
+  <script>
+    // Rail scroll percentage
+    const railPct = document.getElementById('railPct');
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const p = Math.min(100, Math.round((h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100)) || 0;
+      railPct.textContent = String(p).padStart(2, '0') + '%';
+    }, { passive: true });
+
+    // Mobile nav toggle
+    document.getElementById('mobToggle').addEventListener('click', () => {
+      document.getElementById('mastNav').classList.toggle('open');
+    });
+
+    // Interactive Shuffleable Lookbook Deck
+    const deckCards = Array.from(document.querySelectorAll('.deck-card'));
+    let busy = false;
+    function shuffleDeck() {
+      if (busy) return;
+      busy = true;
+      const top = deckCards.find(c => c.dataset.pos === '0');
+      top.classList.add('flying');
+      setTimeout(() => {
+        top.classList.remove('flying');
+        deckCards.forEach(c => {
+          const cur = Number(c.dataset.pos);
+          c.dataset.pos = cur === 0 ? deckCards.length - 1 : cur - 1;
+        });
+        busy = false;
+      }, 320);
+    }
+    document.getElementById('deckStack').addEventListener('click', shuffleDeck);
+    document.getElementById('shuffleBtn').addEventListener('click', shuffleDeck);
+
+    // Scroll-triggered highlighter sweep
+    const manifesto = document.getElementById('manifesto');
+    const mObs = new IntersectionObserver(es => {
+      es.forEach(e => { if (e.isIntersecting) manifesto.classList.add('lit'); });
+    }, { threshold: 0.3 });
+    mObs.observe(manifesto);
+
+    // Exhibition category filter
+    const pills = document.querySelectorAll('.cat-pill');
+    const pieces = document.querySelectorAll('.art-piece');
+    pills.forEach(p => {
+      p.addEventListener('click', () => {
+        pills.forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        const cat = p.dataset.cat;
+        pieces.forEach(el => {
+          el.style.display = (cat === 'all' || el.dataset.cat === cat) ? 'block' : 'none';
+        });
+      });
+    });
+
+    // Lightbox
+    const zLb = document.getElementById('zLb');
+    pieces.forEach(el => {
+      el.addEventListener('click', () => {
+        document.getElementById('zLbImg').src = el.dataset.img;
+        document.getElementById('zLbLabel').textContent = el.dataset.label;
+        document.getElementById('zLbTitle').textContent = el.dataset.title;
+        zLb.classList.add('open');
+      });
+    });
+    document.getElementById('zLbClose').addEventListener('click', () => zLb.classList.remove('open'));
+    zLb.addEventListener('click', e => { if (e.target === zLb) zLb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') zLb.classList.remove('open'); });
+
+    // Populate 17 client proof cells
+    const sheet = document.getElementById('clientSheet');
+    let html = '';
+    for (let i = 1; i <= 17; i++) {
+      const n = String(i).padStart(2, '0');
+      html += `<div class="sheet-cell"><span class="sheet-idx">${n}</span><img src="../assets/clients/client-${n}.jpg" alt="Client ${n}" loading="lazy"></div>`;
+    }
+    sheet.innerHTML = html;
+
+    // Form submit
+    document.getElementById('ticketForm').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('ticketMsg').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

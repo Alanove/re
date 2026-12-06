@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I.D Branding &amp; Advertising — Option 2: Nocturne Creative Lab</title>
+  <link rel="icon" href="../assets/brand/logo-new.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08080c;
+      --bg-2: #101018;
+      --glass: rgba(255, 255, 255, 0.045);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --text: #f5f4f8;
+      --muted: #9b98ab;
+      --magenta: #e622b8;
+      --magenta-deep: #881e79;
+      --yellow: #ffd400;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* Interactive Cursor Spotlight */
+    .cursor-glow {
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(circle, rgba(230, 34, 184, 0.13), rgba(255, 212, 0, 0.05) 38%, transparent 70%);
+      transform: translate(-50%, -50%);
+      transition: opacity 0.4s;
+      will-change: left, top;
+    }
+
+    /* Fullscreen Particle Canvas */
+    #fieldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 3;
+      width: min(1240px, 100% - 3rem);
+      margin: 0 auto;
+    }
+
+    /* Floating Proposal Switcher */
+    .proposal-dock {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(16, 16, 24, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.75);
+    }
+    .proposal-dock a {
+      padding: 0.38rem 0.75rem;
+      border-radius: 999px;
+      transition: background 0.25s, color 0.25s;
+      white-space: nowrap;
+    }
+    .proposal-dock a:hover { background: rgba(255, 255, 255, 0.12); }
+    .proposal-dock a.active { background: var(--magenta); color: #fff; font-weight: 700; }
+    .proposal-dock .sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.2); margin: 0 0.15rem; }
+
+    /* Floating Glass Nav */
+    header.nav {
+      position: fixed;
+      top: 1.1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1180px, calc(100% - 2rem));
+      z-index: 60;
+      background: rgba(16, 16, 24, 0.72);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 0.55rem 0.9rem 0.55rem 1.2rem;
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #221e1f;
+      padding: 2px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(230, 34, 184, 0.45);
+    }
+    .brand-badge img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .brand strong {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.98rem;
+      letter-spacing: -0.02em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.75rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .nav-links a { transition: color 0.25s; }
+    .nav-links a:hover { color: #fff; }
+    .nav-btn {
+      padding: 0.65rem 1.25rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--magenta), #a9198d);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.84rem;
+      box-shadow: 0 10px 28px -8px rgba(230, 34, 184, 0.65);
+      transition: transform 0.25s var(--ease);
+    }
+    .nav-btn:hover { transform: scale(1.04); }
+    .menu-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 7.5rem 0 4.5rem;
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--yellow);
+      background: rgba(255, 212, 0, 0.09);
+      border: 1px solid rgba(255, 212, 0, 0.26);
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      margin-bottom: 1.6rem;
+    }
+    .status-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 12px var(--yellow);
+      animation: blink 1.8s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .hero h1 {
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.8rem, 6.3vw, 5.4rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      margin: 0 0 1.5rem;
+    }
+    .hero h1 .stroke {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.75);
+      transition: color 0.4s, -webkit-text-stroke 0.4s;
+    }
+    .hero h1:hover .stroke {
+      color: var(--yellow);
+      -webkit-text-stroke: 1.5px var(--yellow);
+    }
+    .hero h1 .glow-m {
+      background: linear-gradient(90deg, #ff5de0, var(--magenta), var(--yellow));
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 6s linear infinite;
+    }
+    @keyframes shimmer {
+      to { background-position: 200% center; }
+    }
+    .hero-copy {
+      max-width: 530px;
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1.7;
+      margin: 0 0 2.2rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .btn-neon {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 1rem 1.8rem;
+      border-radius: 999px;
+      background: var(--yellow);
+      color: #08080c;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      box-shadow: 0 16px 40px -12px rgba(255, 212, 0, 0.5);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s;
+    }
+    .btn-neon:hover { transform: translateY(-3px); box-shadow: 0 22px 48px -10px rgba(255, 212, 0, 0.65); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 1rem 1.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: #fff;
+      font-weight: 600;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .btn-ghost:hover { border-color: var(--magenta); background: rgba(230, 34, 184, 0.14); }
+
+    /* 3D Interactive Creative Passport Card */
+    .passport-wrap {
+      perspective: 1100px;
+      display: flex;
+      justify-content: center;
+    }
+    .passport-card {
+      position: relative;
+      width: min(410px, 100%);
+      border-radius: 26px;
+      padding: 1.85rem;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 35px 80px -20px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+      overflow: hidden;
+    }
+    .passport-card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 0deg, transparent 0 280deg, rgba(230, 34, 184, 0.32) 320deg, rgba(255, 212, 0, 0.38) 360deg);
+      animation: rotateGlow 9s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes rotateGlow { to { transform: rotate(360deg); } }
+    .passport-inner {
+      position: relative;
+      z-index: 2;
+      background: rgba(10, 10, 16, 0.86);
+      border-radius: 20px;
+      padding: 1.6rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .passport-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 1.3rem;
+    }
+    .passport-top span.chip {
+      color: #08080c;
+      background: var(--yellow);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .passport-emblem {
+      width: 158px;
+      height: 158px;
+      margin: 0.4rem auto 1.3rem;
+      border-radius: 26px;
+      background: #221e1f;
+      padding: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 0 50px -8px rgba(230, 34, 184, 0.65);
+    }
+    .passport-emblem img { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+    .passport-quote {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.06rem;
+      line-height: 1.45;
+      margin: 0 0 1.4rem;
+    }
+    .passport-quote b { color: var(--yellow); }
+    .passport-quote em { color: #ff69e0; font-style: normal; font-weight: 700; }
+    .passport-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      padding-top: 1.1rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.16);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+    }
+    .passport-meta small { display: block; color: var(--muted); margin-bottom: 0.18rem; }
+
+    /* KINETIC TICKER */
+    .ticker {
+      position: relative;
+      z-index: 3;
+      border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+      background: linear-gradient(90deg, rgba(230, 34, 184, 0.14), rgba(255, 212, 0, 0.08), rgba(230, 34, 184, 0.14));
+      padding: 1rem 0;
+      overflow: hidden;
+    }
+    .ticker-track {
+      display: flex;
+      gap: 2.5rem;
+      width: max-content;
+      animation: tickerRun 24s linear infinite;
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .ticker-track span.star { color: var(--yellow); }
+    @keyframes tickerRun { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* SECTIONS */
+    section.pad { padding: clamp(4rem, 8vw, 6.5rem) 0; }
+    .eyebrow-dark {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--yellow);
+      margin-bottom: 0.7rem;
+      display: block;
+    }
+    .sec-title {
+      font-family: "Syne", sans-serif;
+      font-size: clamp(2rem, 4.4vw, 3.5rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      margin: 0 0 1rem;
+    }
+    .sec-lead {
+      max-width: 560px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    /* BENTO PORTFOLIO SHOWCASE */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 2.2rem 0 2rem;
+    }
+    .tab-btn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .tab-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+    .tab-btn.active {
+      background: var(--yellow);
+      color: #08080c;
+      border-color: var(--yellow);
+      font-weight: 700;
+    }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.25rem;
+    }
+    .bento-card {
+      grid-column: span 4;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 1.25rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.35s var(--ease), border-color 0.35s, box-shadow 0.35s;
+    }
+    .bento-card.wide { grid-column: span 6; }
+    .bento-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--magenta);
+      box-shadow: 0 26px 55px -24px rgba(230, 34, 184, 0.5);
+    }
+    .bento-visual {
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.14), rgba(10, 10, 16, 0.6));
+      border-radius: 15px;
+      height: 225px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.15rem;
+      margin-bottom: 1.1rem;
+      overflow: hidden;
+    }
+    .bento-visual img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 18px 34px -10px rgba(0, 0, 0, 0.7);
+      transition: transform 0.5s var(--ease);
+    }
+    .bento-card:hover .bento-visual img { transform: scale(1.08); }
+    .bento-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .bento-foot small {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--yellow);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    .bento-foot strong {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.08rem;
+    }
+    .bento-arrow {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      display: grid;
+      place-items: center;
+      transition: background 0.25s, color 0.25s, transform 0.25s;
+      flex-shrink: 0;
+    }
+    .bento-card:hover .bento-arrow { background: var(--yellow); color: #08080c; transform: rotate(45deg); }
+
+    /* EXPANDABLE CAPABILITIES */
+    .cap-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 3rem;
+      align-items: start;
+    }
+    .metrics-box {
+      background: linear-gradient(155deg, rgba(230, 34, 184, 0.16), rgba(16, 16, 24, 0.9));
+      border: 1px solid rgba(230, 34, 184, 0.32);
+      border-radius: 24px;
+      padding: 2.2rem;
+      position: sticky;
+      top: 105px;
+    }
+    .metrics-box p { color: rgba(255, 255, 255, 0.8); line-height: 1.72; margin: 0 0 1.8rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .kpi {
+      background: rgba(8, 8, 12, 0.65);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1.1rem;
+    }
+    .kpi strong {
+      display: block;
+      font-family: "Syne", sans-serif;
+      font-size: 1.85rem;
+      color: var(--yellow);
+    }
+    .kpi span { font-size: 0.78rem; color: var(--muted); }
+
+    .accordion { display: grid; gap: 0.85rem; }
+    .acc-item {
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      border-radius: 18px;
+      overflow: hidden;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .acc-item.open {
+      border-color: var(--yellow);
+      background: rgba(255, 212, 0, 0.05);
+    }
+    .acc-head {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #fff;
+      padding: 1.35rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .acc-head-left { display: flex; align-items: center; gap: 1rem; }
+    .acc-num {
+      font-family: "JetBrains Mono", monospace;
+      color: var(--magenta);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .acc-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .acc-plus {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      display: grid; place-items: center;
+      transition: transform 0.35s var(--ease), background 0.3s;
+      flex-shrink: 0;
+    }
+    .acc-item.open .acc-plus { transform: rotate(45deg); background: var(--yellow); color: #08080c; }
+    .acc-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.45s var(--ease);
+    }
+    .acc-body-inner {
+      padding: 0 1.5rem 1.4rem 3.4rem;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 0.94rem;
+    }
+
+    /* ILLUMINATED CLIENTS RIBBON */
+    .clients-band {
+      position: relative;
+      z-index: 3;
+      padding: 4.5rem 0;
+      background: linear-gradient(180deg, transparent, rgba(230, 34, 184, 0.07), transparent);
+      border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+      overflow: hidden;
+    }
+    .ribbon-mask {
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+      margin-top: 2.2rem;
+    }
+    .ribbon-track {
+      display: flex;
+      gap: 1.15rem;
+      width: max-content;
+      animation: tickerRun 36s linear infinite;
+    }
+    .ribbon-track.rev {
+      animation-direction: reverse;
+      animation-duration: 42s;
+      margin-top: 1.15rem;
+    }
+    .ribbon-mask:hover .ribbon-track { animation-play-state: paused; }
+    .client-pill {
+      width: 185px;
+      height: 82px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 0.75rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s;
+    }
+    .client-pill:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 0 0 2px var(--yellow), 0 18px 34px -10px rgba(255, 212, 0, 0.35);
+    }
+    .client-pill img { max-height: 50px; max-width: 140px; object-fit: contain; }
+
+    /* CONTACT FINALE */
+    .contact-shell {
+      border-radius: 28px;
+      padding: clamp(2.2rem, 5vw, 4rem);
+      background:
+        radial-gradient(600px 300px at 90% 10%, rgba(230, 34, 184, 0.28), transparent 65%),
+        radial-gradient(500px 300px at 10% 90%, rgba(255, 212, 0, 0.16), transparent 65%),
+        #11111a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    .giant-cta {
+      display: inline-block;
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+      line-height: 1.02;
+      margin: 0 0 1.5rem;
+    }
+    .giant-cta span { color: var(--yellow); }
+    .contact-grid-info {
+      display: grid;
+      gap: 0.9rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .contact-grid-info strong { color: #fff; font-family: "JetBrains Mono", monospace; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; display: block; color: var(--yellow); }
+    .dark-form {
+      display: grid;
+      gap: 0.95rem;
+      background: rgba(8, 8, 12, 0.65);
+      padding: 1.8rem;
+      border-radius: 20px;
+      border: 1px solid var(--glass-border);
+    }
+    .dark-form input, .dark-form textarea {
+      width: 100%;
+      padding: 0.92rem 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      font: inherit;
+      outline: none;
+    }
+    .dark-form input:focus, .dark-form textarea:focus { border-color: var(--magenta); }
+    .dark-form button {
+      padding: 1rem;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(90deg, var(--magenta), #ff49d4);
+      color: #fff;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease);
+    }
+    .dark-form button:hover { transform: translateY(-2px); }
+
+    footer.foot {
+      padding: 2.5rem 0 5.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 4, 8, 0.9);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .lightbox.open { display: flex; }
+    .lb-box {
+      background: #14141f;
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 1.75rem;
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+    .lb-box img { margin: 0 auto 1.2rem; max-height: 55vh; border-radius: 10px; }
+    .lb-close {
+      position: absolute; top: 1rem; right: 1rem;
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff; cursor: pointer; font-size: 1.1rem;
+    }
+
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .hero-grid, .cap-grid, .contact-shell { grid-template-columns: 1fr; }
+      .bento-card, .bento-card.wide { grid-column: span 6; }
+      .metrics-box { position: static; }
+    }
+    @media (max-width: 680px) {
+      .wrap { width: min(1240px, 100% - 2rem); }
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: calc(100% + 0.6rem);
+        left: 0; right: 0;
+        background: rgba(16, 16, 24, 0.96);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        flex-direction: column;
+        padding: 1.25rem;
+        gap: 0.9rem;
+      }
+      .nav-links.open { display: flex; }
+      .nav-btn { display: none; }
+      .menu-btn { display: inline-block; }
+      .bento-card, .bento-card.wide { grid-column: span 12; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fieldCanvas" aria-hidden="true"></canvas>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-badge"><img src="../assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising"></span>
+        <strong>I.D Branding &amp; Advertising</strong>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#work">Archive</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#clients">Clients</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="nav-btn" href="#contact">Launch a Campaign ↗</a>
+      <button class="menu-btn" id="menuBtn">MENU</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="status-pill">Creative Lab · Lebanon &amp; Middle East</span>
+          <h1>
+            NEW <span class="stroke">HORIZONS.</span><br>
+            NEW <span class="glow-m">PERSPECTIVES.</span><br>
+            NO LIMITATIONS.
+          </h1>
+          <p class="hero-copy">
+            Your I.D is your passport — everywhere it represents you, shows your identity. We engineer high-impact creative concepts, below-the-line campaigns, exhibition booths, and unforgettable brand events.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-neon" href="#work">Enter the Archive →</a>
+            <a class="btn-ghost" href="#capabilities">Explore 6 Disciplines</a>
+          </div>
+        </div>
+
+        <div class="passport-wrap">
+          <div class="passport-card" id="tiltCard">
+            <div class="passport-inner">
+              <div class="passport-top">
+                <span>ID-PASSPORT // MENA</span>
+                <span class="chip">ACTIVE</span>
+              </div>
+              <div class="passport-emblem">
+                <img src="../assets/brand/logo-new.jpg" alt="I.D Branding &amp; Advertising S.A.R.L Logo">
+              </div>
+              <p class="passport-quote">
+                “Your I.D is your <b>Passport</b> — everywhere it represents you, shows your <em>Identity</em>.”
+              </p>
+              <div class="passport-meta">
+                <div><small>HQ STUDIO</small>Dekwaneh, Beirut</div>
+                <div><small>LOCAL TIME (EET)</small><span id="beirutClock">--:--</span></div>
+                <div><small>SPECIALTY</small>Branding · BTL · Booths</div>
+                <div><small>CLIENTS</small>17+ Pharma &amp; MENA</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KINETIC TICKER -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Creative Concepts</span><span class="star">✦</span>
+        <span>Booth Design &amp; Production</span><span class="star">✦</span>
+        <span>Branding Events</span><span class="star">✦</span>
+        <span>Below the Line Advertising</span><span class="star">✦</span>
+        <span>Layout &amp; Design</span><span class="star">✦</span>
+        <span>Promotional Printing</span><span class="star">✦</span>
+        <span>Creative Concepts</span><span class="star">✦</span>
+        <span>Booth Design &amp; Production</span><span class="star">✦</span>
+        <span>Branding Events</span><span class="star">✦</span>
+        <span>Below the Line Advertising</span><span class="star">✦</span>
+        <span>Layout &amp; Design</span><span class="star">✦</span>
+        <span>Promotional Printing</span><span class="star">✦</span>
+      </div>
+    </div>
+
+    <!-- PORTFOLIO BENTO -->
+    <section class="pad" id="work">
+      <div class="wrap">
+        <div class="reveal">
+          <span class="eyebrow-dark">01 // Creative Archive</span>
+          <h2 class="sec-title">Work built to command rooms.</h2>
+          <p class="sec-lead">Here you can find some of the creative projects we have worked on — from regional launch concepts and billboards to custom-fabricated exhibition pavilions.</p>
+        </div>
+
+        <div class="tabs reveal" id="tabs">
+          <button class="tab-btn active" data-cat="all">All Projects</button>
+          <button class="tab-btn" data-cat="concepts">Concepts</button>
+          <button class="tab-btn" data-cat="booth">Booths</button>
+          <button class="tab-btn" data-cat="posters">Posters &amp; OOH</button>
+          <button class="tab-btn" data-cat="brochures">Brochures</button>
+          <button class="tab-btn" data-cat="print">Drop Cards &amp; Calendars</button>
+        </div>
+
+        <div class="bento reveal" id="bentoGrid">
+          <article class="bento-card wide" data-cat="booth" data-title="Custom Congress Pavilion" data-label="Booth Design &amp; Production" data-img="../assets/work/booth-04.jpg">
+            <div class="bento-visual"><img src="../assets/work/booth-04.jpg" alt="Booth Design 04"></div>
+            <div class="bento-foot"><div><small>Booth Production</small><strong>Custom Congress Pavilion</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card wide" data-cat="posters" data-title="Outdoor Billboard Campaign" data-label="Below the Line Advertising" data-img="../assets/work/billboard-01.jpg">
+            <div class="bento-visual"><img src="../assets/work/billboard-01.jpg" alt="Billboard 01"></div>
+            <div class="bento-foot"><div><small>Outdoor &amp; BTL</small><strong>Regional Billboard Campaign</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card" data-cat="concepts" data-title="Campaign Key Visual 01" data-label="Creative Concepts" data-img="../assets/work/concept-01.jpg">
+            <div class="bento-visual"><img src="../assets/work/concept-01.jpg" alt="Concept 01"></div>
+            <div class="bento-foot"><div><small>Creative Concept</small><strong>Strategic Launch Visual</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card" data-cat="brochures" data-title="Product Brochure System" data-label="Layout &amp; Design" data-img="../assets/work/brochure-01.png">
+            <div class="bento-visual"><img src="../assets/work/brochure-01.png" alt="Brochure 01"></div>
+            <div class="bento-foot"><div><small>Layout &amp; Design</small><strong>Product Brochure System</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card" data-cat="concepts" data-title="Creative Campaign Concept 03" data-label="Creative Concepts" data-img="../assets/work/concept-03.jpg">
+            <div class="bento-visual"><img src="../assets/work/concept-03.jpg" alt="Concept 03"></div>
+            <div class="bento-foot"><div><small>Creative Concept</small><strong>Identity &amp; Visual Story</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card" data-cat="booth" data-title="Event Branding &amp; Signage" data-label="Branding Events" data-img="../assets/work/booth-01.jpg">
+            <div class="bento-visual"><img src="../assets/work/booth-01.jpg" alt="Booth 01"></div>
+            <div class="bento-foot"><div><small>Branding Events</small><strong>Symposium Environment</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card" data-cat="print" data-title="Targeted Drop Card Series" data-label="Promotional Materials" data-img="../assets/work/dropcard-02.jpg">
+            <div class="bento-visual"><img src="../assets/work/dropcard-02.jpg" alt="Drop Card 02"></div>
+            <div class="bento-foot"><div><small>Drop Cards</small><strong>BTL Drop Card Activation</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+          <article class="bento-card" data-cat="print" data-title="Custom Corporate Calendar" data-label="Promotional Printing" data-img="../assets/work/calendar-02.jpg">
+            <div class="bento-visual"><img src="../assets/work/calendar-02.jpg" alt="Calendar 02"></div>
+            <div class="bento-foot"><div><small>Calendars</small><strong>Bespoke Desk Calendar</strong></div><span class="bento-arrow">↗</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPABILITIES & STUDIO PROFILE -->
+    <section class="pad" id="capabilities">
+      <div class="wrap cap-grid">
+        <div class="metrics-box reveal">
+          <span class="eyebrow-dark">02 // Company Profile</span>
+          <h2 class="sec-title" style="font-size:clamp(1.85rem,3vw,2.6rem);">Perfection meets professionalism.</h2>
+          <p>
+            I.D Branding &amp; Advertising offers creative ideas with innovative work methods. We provide successful communication solutions at the highest standards across Lebanon &amp; the Middle East region — delivering value-added impact from brainstorming to final production.
+          </p>
+          <div class="kpi-grid">
+            <div class="kpi"><strong>17+</strong><span>Blue-chip &amp; MENA clients</span></div>
+            <div class="kpi"><strong>06</strong><span>End-to-end disciplines</span></div>
+            <div class="kpi"><strong>100%</strong><span>In-house creative craft</span></div>
+            <div class="kpi"><strong>MENA</strong><span>Regional execution reach</span></div>
+          </div>
+        </div>
+
+        <div class="accordion reveal" id="accordion">
+          <div class="acc-item open">
+            <button class="acc-head" type="button">
+              <span class="acc-head-left"><span class="acc-num">01</span><span class="acc-title">Creative Concepts</span></span>
+              <span class="acc-plus">+</span>
+            </button>
+            <div class="acc-body" style="max-height:160px"><div class="acc-body-inner">Sharp campaign thinking, visual metaphors, launch slogans, and original illustrations built to stand out in crowded pharmaceutical and commercial markets.</div></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head" type="button">
+              <span class="acc-head-left"><span class="acc-num">02</span><span class="acc-title">Layout &amp; Design</span></span>
+              <span class="acc-plus">+</span>
+            </button>
+            <div class="acc-body"><div class="acc-body-inner">Precision editorial layouts, scientific and corporate brochures, product detailers, and visual identity systems crafted for tactile clarity.</div></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head" type="button">
+              <span class="acc-head-left"><span class="acc-num">03</span><span class="acc-title">Branding Events</span></span>
+              <span class="acc-plus">+</span>
+            </button>
+            <div class="acc-body"><div class="acc-body-inner">Complete spatial branding for medical symposiums, launches, and corporate conferences — from stage design and directional signage to attendee touchpoints.</div></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head" type="button">
+              <span class="acc-head-left"><span class="acc-num">04</span><span class="acc-title">Below the Line Advertising</span></span>
+              <span class="acc-plus">+</span>
+            </button>
+            <div class="acc-body"><div class="acc-body-inner">High-impact posters, roll-up systems, outdoor billboards, drop cards, and direct experiential activations engineered for measurable recall.</div></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head" type="button">
+              <span class="acc-head-left"><span class="acc-num">05</span><span class="acc-title">Booth Design &amp; Production</span></span>
+              <span class="acc-plus">+</span>
+            </button>
+            <div class="acc-body"><div class="acc-body-inner">Turnkey 3D exhibition architecture, material fabrication, lighting, and on-site installation across Lebanon and Middle East trade fairs.</div></div>
+          </div>
+          <div class="acc-item">
+            <button class="acc-head" type="button">
+              <span class="acc-head-left"><span class="acc-num">06</span><span class="acc-title">Promotional Materials &amp; Printing</span></span>
+              <span class="acc-plus">+</span>
+            </button>
+            <div class="acc-body"><div class="acc-body-inner">Bespoke corporate calendars, executive promotional gifts, specialty packaging, and color-calibrated print production from proof to delivery.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="clients-band" id="clients">
+      <div class="wrap reveal">
+        <span class="eyebrow-dark">03 // Client Roster</span>
+        <h2 class="sec-title">Trusted by industry leaders.</h2>
+        <p class="sec-lead">Long-standing creative partnerships with global healthcare leaders, medical societies, and regional innovators.</p>
+      </div>
+      <div class="ribbon-mask">
+        <div class="ribbon-track" id="rib1"></div>
+        <div class="ribbon-track rev" id="rib2"></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="pad" id="contact">
+      <div class="wrap">
+        <div class="contact-shell reveal">
+          <div>
+            <span class="eyebrow-dark">04 // Start a Project</span>
+            <h2 class="giant-cta">LET'S BUILD<br>YOUR <span>I.D ↗</span></h2>
+            <div class="contact-grid-info">
+              <div><strong>Address (Google Maps)</strong><a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener" style="text-decoration:underline; text-underline-offset:4px;">Dekwaneh - Zahra Bldg - GF, Beirut, Lebanon ↗</a></div>
+              <div><strong>Telephone</strong><a href="tel:+9611902842">+961 1 902 842</a> &nbsp;/&nbsp; <a href="tel:+9613455102">+961 3 455 102</a></div>
+              <div><strong>Email &amp; Web</strong><a href="mailto:info@idbrandingandadvertising.com">info@idbrandingandadvertising.com</a> &nbsp;·&nbsp; <a href="https://idbrandingandadvertising.com/" target="_blank" rel="noopener">idbrandingandadvertising.com ↗</a></div>
+              <div>
+                <strong>Connect</strong>
+                <a href="https://www.facebook.com/IDbrandingandadvertising/" target="_blank" rel="noopener">Facebook ↗</a> &nbsp;·&nbsp;
+                <a href="https://www.instagram.com/i.dbrandingandadvertising/" target="_blank" rel="noopener">Instagram ↗</a> &nbsp;·&nbsp;
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=Dekwaneh+Zahra+Bldg+Beirut+Lebanon" target="_blank" rel="noopener">Google Maps ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <form class="dark-form" id="darkForm">
+            <strong style="font-family:'Space Grotesk',sans-serif; font-size:1.2rem;">Project Inquiry</strong>
+            <input type="text" placeholder="Full Name / Organization" required>
+            <input type="email" placeholder="Email Address" required>
+            <textarea rows="4" placeholder="Describe your campaign, booth, or branding vision..."></textarea>
+            <button type="submit">Transmit Brief →</button>
+            <div id="darkMsg" style="display:none; color:var(--yellow); font-size:0.86rem; font-weight:600;">
+              ✓ Preview Mode: Inquiry received! Ready to wire to info@idbrandingandadvertising.com.
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <span>© 2026 I.D Branding &amp; Advertising · Dekwaneh, Beirut, Lebanon</span>
+    <span>Design Proposal 02 · Nocturne Creative Lab</span>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lb" role="dialog" aria-modal="true">
+    <div class="lb-box">
+      <button class="lb-close" id="lbClose" aria-label="Close">×</button>
+      <img id="lbImg" src="" alt="">
+      <span class="eyebrow-dark" id="lbLabel" style="margin-bottom:0.25rem"></span>
+      <h3 id="lbTitle" style="font-family:'Space Grotesk',sans-serif; margin:0;"></h3>
+    </div>
+  </div>
+
+  <!-- Proposal Switcher -->
+  <nav class="proposal-dock" aria-label="Proposal navigation">
+    <a href="../index.html">← All Proposals</a>
+    <span class="sep"></span>
+    <a href="../option-1/index.html">01 Kinetic</a>
+    <a class="active" href="../option-2/index.html">02 Nocturne</a>
+    <a href="../option-3/index.html">03 Zine</a>
+  </nav>
+
+  <script>
+    // Interactive Particle Field Canvas (Magenta & Yellow Magnetic Orbs)
+    const canvas = document.getElementById('fieldCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, mouse = { x: -999, y: -999 };
+    const colors = ['#e622b8', '#ffd400', '#a9198d', '#ffffff'];
+    let nodes = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      const count = Math.min(54, Math.floor((W * H) / 26000));
+      nodes = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 2.4 + 1.4,
+        c: colors[i % colors.length]
+      }));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const glow = document.getElementById('cursorGlow');
+    window.addEventListener('mousemove', e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      glow.style.left = e.clientX + 'px';
+      glow.style.top = e.clientY + 'px';
+    }, { passive: true });
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > W) n.vx *= -1;
+        if (n.y < 0 || n.y > H) n.vy *= -1;
+
+        const dxm = mouse.x - n.x, dym = mouse.y - n.y;
+        const dm = Math.hypot(dxm, dym);
+        if (dm < 170) {
+          n.x -= dxm * 0.008;
+          n.y -= dym * 0.008;
+        }
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = n.c;
+        ctx.globalAlpha = 0.65;
+        ctx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const d = Math.hypot(n.x - m.x, n.y - m.y);
+          if (d < 135) {
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(m.x, m.y);
+            ctx.strokeStyle = 'rgba(230, 34, 184, ' + (0.18 * (1 - d / 135)) + ')';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (!reducedMotion) requestAnimationFrame(draw);
+    }
+    draw();
+
+    // 3D Tilt on Passport Card
+    const tiltCard = document.getElementById('tiltCard');
+    tiltCard.addEventListener('mousemove', e => {
+      const r = tiltCard.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      tiltCard.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 16}deg)`;
+    });
+    tiltCard.addEventListener('mouseleave', () => {
+      tiltCard.style.transform = 'rotateY(0deg) rotateX(0deg)';
+    });
+
+    // Live Beirut Time
+    function tickBeirut() {
+      try {
+        const now = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Beirut', hour: '2-digit', minute: '2-digit' });
+        document.getElementById('beirutClock').textContent = now;
+      } catch {
+        document.getElementById('beirutClock').textContent = 'LIVE';
+      }
+    }
+    tickBeirut(); setInterval(tickBeirut, 15000);
+
+    // Mobile Nav
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      document.getElementById('navLinks').classList.toggle('open');
+    });
+
+    // Accordion
+    document.querySelectorAll('.acc-head').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.parentElement;
+        const wasOpen = item.classList.contains('open');
+        document.querySelectorAll('.acc-item').forEach(el => {
+          el.classList.remove('open');
+          el.querySelector('.acc-body').style.maxHeight = null;
+        });
+        if (!wasOpen) {
+          item.classList.add('open');
+          const body = item.querySelector('.acc-body');
+          body.style.maxHeight = body.scrollHeight + 'px';
+        }
+      });
+    });
+
+    // Bento Filters
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const cards = document.querySelectorAll('.bento-card');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const cat = btn.dataset.cat;
+        cards.forEach(c => {
+          c.style.display = (cat === 'all' || c.dataset.cat === cat) ? 'flex' : 'none';
+        });
+      });
+    });
+
+    // Lightbox
+    const lb = document.getElementById('lb');
+    cards.forEach(c => {
+      c.addEventListener('click', () => {
+        document.getElementById('lbImg').src = c.dataset.img;
+        document.getElementById('lbLabel').textContent = c.dataset.label;
+        document.getElementById('lbTitle').textContent = c.dataset.title;
+        lb.classList.add('open');
+      });
+    });
+    document.getElementById('lbClose').addEventListener('click', () => lb.classList.remove('open'));
+    lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+
+    // Clients ribbons
+    const c1 = ['01','02','03','04','05','06','07','08','09'];
+    const c2 = ['10','11','12','13','14','15','16','17','03'];
+    function fillRib(el, arr) {
+      el.innerHTML = [...arr, ...arr].map(n =>
+        `<div class="client-pill"><img src="../assets/clients/client-${n}.jpg" alt="Client ${n}" loading="lazy"></div>`
+      ).join('');
+    }
+    fillRib(document.getElementById('rib1'), c1);
+    fillRib(document.getElementById('rib2'), c2);
+
+    // Form submit
+    document.getElementById('darkForm').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('darkMsg').style.display = 'block';
+    });
+
+    // Scroll reveal
+    const io = new IntersectionObserver(es => {
+      es.forEach(en => { if (en.isIntersecting) en.target.classList.add('in'); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  </script>
+</body>
+</html>
