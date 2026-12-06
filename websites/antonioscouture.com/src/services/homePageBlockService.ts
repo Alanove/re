@@ -1,4 +1,8 @@
 import { db } from '../config/database';
+import {
+  resolveVideoSiblingPosterUrl,
+  ensureVideoPosterWebp
+} from './imageThumbService';
 
 export type HomeBlockType = 'text' | 'products_list' | 'category_display';
 
@@ -454,17 +458,33 @@ export class HomePageBlockService {
           const isBleedPanel =
             cfg.displayMode === 'fullscreen' || cfg.displayMode === 'full';
           if (cfg.displayMode === 'video' || isBleedPanel) {
-            videoUrl = cfg.videoUrl?.trim() || '';
-            videoPosterUrl = cfg.videoPosterUrl?.trim() || '';
-            if (cfg.categoryId && (!videoUrl || !videoPosterUrl || isBleedPanel)) {
+            const explicitVideoUrl = cfg.videoUrl?.trim() || '';
+            const explicitPosterUrl = cfg.videoPosterUrl?.trim() || '';
+            videoUrl = explicitVideoUrl;
+            videoPosterUrl = explicitPosterUrl;
+            if (cfg.categoryId && (!videoUrl || (!videoPosterUrl && !explicitVideoUrl) || isBleedPanel)) {
               const media = await categoryService.resolveCategoryHeroMedia(cfg.categoryId);
               if (!videoUrl) videoUrl = media.video_url?.trim() || '';
-              if (!videoPosterUrl) videoPosterUrl = media.poster_image_url?.trim() || '';
               if (isBleedPanel) {
                 imageUrl = media.poster_image_url?.trim() || category?.image_url?.trim() || '';
               }
             } else if (isBleedPanel && category?.image_url) {
               imageUrl = String(category.image_url).trim();
+            }
+
+            // For video panels without an explicit custom poster, always prefer an actual frame
+            // extracted from the playing video (<video>.poster.webp) rather than an unrelated category photo.
+            if (videoUrl && !videoPosterUrl) {
+              const normalizedVideoUrl =
+                videoUrl.startsWith('http') || videoUrl.startsWith('/')
+                  ? videoUrl
+                  : '/images/home-content/' + videoUrl;
+              const siblingPoster = resolveVideoSiblingPosterUrl(normalizedVideoUrl);
+              if (siblingPoster) {
+                videoPosterUrl = siblingPoster;
+              } else {
+                ensureVideoPosterWebp(normalizedVideoUrl, () => this.invalidateCache());
+              }
             }
           }
 

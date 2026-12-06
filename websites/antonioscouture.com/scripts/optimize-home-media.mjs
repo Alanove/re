@@ -20,6 +20,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 const dryRun = process.argv.includes('--dry-run');
+const postersOnly = process.argv.includes('--posters-only');
 
 const TARGET_DIRS = [
   path.join(projectRoot, 'public', 'images', 'slide'),
@@ -128,17 +129,60 @@ function optimizeMp4(mp4Path) {
   }
 }
 
+async function extractVideoPoster(mp4Path) {
+  const posterPath = mp4Path.replace(/\.mp4$/i, '.poster.webp');
+  if (dryRun) {
+    console.log(`[dry-run] Video poster: ${path.basename(mp4Path)} -> ${path.basename(posterPath)}`);
+    return;
+  }
+  const tmpJpg = `${posterPath}.tmp.jpg`;
+  const tryExtract = (seekSec) => {
+    try {
+      execFileSync(
+        'ffmpeg',
+        ['-y', '-ss', seekSec, '-i', mp4Path, '-vframes', '1', '-q:v', '2', tmpJpg],
+        { stdio: 'pipe' }
+      );
+      return fs.existsSync(tmpJpg) && fs.statSync(tmpJpg).size > 0;
+    } catch {
+      return false;
+    }
+  };
+  try {
+    const ok = tryExtract('0.8') || tryExtract('0');
+    if (!ok) {
+      console.warn(`Could not extract poster frame for ${path.basename(mp4Path)}`);
+      return;
+    }
+    await sharp(tmpJpg)
+      .rotate()
+      .resize({ width: 1400, height: 1800, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 84, effort: 5 })
+      .toFile(posterPath);
+    const sz = fs.statSync(posterPath).size;
+    console.log(`Video poster: ${path.basename(mp4Path)} -> ${path.basename(posterPath)} (${fmtMB(sz)})`);
+  } finally {
+    if (fs.existsSync(tmpJpg)) {
+      try { fs.unlinkSync(tmpJpg); } catch {}
+    }
+  }
+}
+
 async function main() {
   for (const dir of TARGET_DIRS) {
     if (!fs.existsSync(dir)) continue;
+    const isHomeContent = dir.endsWith('home-content');
     const entries = fs.readdirSync(dir);
     for (const name of entries) {
       const fullPath = path.join(dir, name);
       if (!fs.statSync(fullPath).isFile()) continue;
       if (/\.png$/i.test(name)) {
-        await convertPngToWebp(fullPath);
+        if (!postersOnly) await convertPngToWebp(fullPath);
       } else if (/\.mp4$/i.test(name) && !name.endsWith('.opt.tmp.mp4')) {
-        optimizeMp4(fullPath);
+        if (!postersOnly) optimizeMp4(fullPath);
+        if (isHomeContent) {
+          await extractVideoPoster(fullPath);
+        }
       }
     }
   }

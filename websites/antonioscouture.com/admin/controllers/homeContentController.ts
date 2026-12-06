@@ -14,6 +14,7 @@ import HomePageBlockService, {
   TextBlockConfig
 } from '../../src/services/homePageBlockService';
 import { DATA_PATHS, getPublicUrl } from '../../src/constants';
+import { ensureVideoPosterWebp } from '../../src/services/imageThumbService';
 
 const storageService = StorageService.getInstance();
 const homePageContentService = HomePageContentService.getInstance();
@@ -269,6 +270,7 @@ window.HOME_PAGE_BUILDER = {
           if (videoFile) {
             deletePublicMediaUrl(videoUrl);
             videoUrl = getPublicUrl(videoFile.path);
+            ensureVideoPosterWebp(videoUrl, () => homePageBlockService.invalidateCache());
           } else if (str(body, 'remove_block_video') === '1') {
             deletePublicMediaUrl(videoUrl);
             videoUrl = '';

@@ -278,7 +278,8 @@
       if (!isVideoVisible(v)) return;
       prepareMutedAutoplay(v);
       var source = document.createElement('source');
-      source.src = src;
+      var hasPoster = !!(v.getAttribute('poster') || '').trim();
+      source.src = (!hasPoster && src.indexOf('#') === -1) ? (src + '#t=0.001') : src;
       source.type = guessMime(src);
       v.appendChild(source);
       v.preload = 'auto';

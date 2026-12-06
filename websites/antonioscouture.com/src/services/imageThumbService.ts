@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { execFile } from 'child_process';
 import type { Sharp } from 'sharp';
 import { DATA_PATHS } from '../constants/data-paths';
 
@@ -271,4 +272,93 @@ export function resolveListingThumbUrl(
   const absCandidate = publicUrlToAbsolutePath(candidate);
   if (absCandidate && cachedFileExists(absCandidate)) return candidate;
   return null;
+}
+
+const pendingVideoPosters = new Set<string>();
+
+/**
+ * Derive conventional sibling WebP poster URL for a local video URL
+ * (e.g. /images/home-content/foo.mp4 -> /images/home-content/foo.poster.webp).
+ */
+export function videoSiblingPosterUrl(videoPublicUrl: string | null | undefined): string | null {
+  if (!videoPublicUrl || typeof videoPublicUrl !== 'string') return null;
+  const trimmed = videoPublicUrl.trim().replace(/\\/g, '/');
+  if (!trimmed || /^https?:\/\//i.test(trimmed) || trimmed.startsWith('//')) return null;
+  const normalized = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
+  if (!/\.(mp4|m4v|webm|ogv|mov)$/i.test(normalized)) return null;
+  return normalized.replace(/\.(mp4|m4v|webm|ogv|mov)$/i, '.poster.webp');
+}
+
+/**
+ * Returns the sibling `.poster.webp` URL for a local video if it already exists on disk.
+ */
+export function resolveVideoSiblingPosterUrl(videoPublicUrl: string | null | undefined): string | null {
+  const posterUrl = videoSiblingPosterUrl(videoPublicUrl);
+  if (!posterUrl) return null;
+  const abs = publicUrlToAbsolutePath(posterUrl);
+  if (abs && cachedFileExists(abs)) return posterUrl;
+  return null;
+}
+
+/**
+ * Best-effort async extraction of a video frame into `<video>.poster.webp` using ffmpeg + sharp.
+ * Safe no-op if the poster already exists, extraction is in flight, or ffmpeg is unavailable.
+ */
+export function ensureVideoPosterWebp(
+  videoPublicUrl: string | null | undefined,
+  onCreated?: () => void
+): void {
+  const posterUrl = videoSiblingPosterUrl(videoPublicUrl);
+  if (!posterUrl || !videoPublicUrl) return;
+  const absVideo = publicUrlToAbsolutePath(videoPublicUrl);
+  const absPoster = publicUrlToAbsolutePath(posterUrl);
+  if (!absVideo || !absPoster) return;
+  if (cachedFileExists(absPoster) || !fs.existsSync(absVideo)) return;
+  if (pendingVideoPosters.has(absPoster)) return;
+
+  pendingVideoPosters.add(absPoster);
+  const tmpJpg = `${absPoster}.tmp.jpg`;
+
+  const extractAt = (seekSec: string, onFail?: () => void) => {
+    execFile(
+      'ffmpeg',
+      ['-y', '-ss', seekSec, '-i', absVideo, '-vframes', '1', '-q:v', '2', tmpJpg],
+      { timeout: 15_000 },
+      async (err) => {
+        if (err || !fs.existsSync(tmpJpg) || fs.statSync(tmpJpg).size === 0) {
+          if (fs.existsSync(tmpJpg)) {
+            try { fs.unlinkSync(tmpJpg); } catch {}
+          }
+          if (onFail) {
+            onFail();
+          } else {
+            pendingVideoPosters.delete(absPoster);
+          }
+          return;
+        }
+        try {
+          const sharp = await loadSharp();
+          await sharp(tmpJpg)
+            .rotate()
+            .resize({ width: 1400, height: 1800, fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 84, effort: 4 })
+            .toFile(absPoster);
+          invalidateThumbExistsCache(absPoster);
+          if (typeof onCreated === 'function') {
+            try { onCreated(); } catch {}
+          }
+        } catch (sharpErr) {
+          console.error('imageThumbService: video poster sharp failed for', absVideo, sharpErr);
+        } finally {
+          if (fs.existsSync(tmpJpg)) {
+            try { fs.unlinkSync(tmpJpg); } catch {}
+          }
+          pendingVideoPosters.delete(absPoster);
+        }
+      }
+    );
+  };
+
+  // Try 0.8s in (skips fade-in from black), fallback to first frame 0s for very short clips
+  extractAt('0.8', () => extractAt('0'));
 }

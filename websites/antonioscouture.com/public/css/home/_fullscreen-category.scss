@@ -22,19 +22,25 @@ body.home {
     scroll-margin-top: $home-pinned-header-clearance;
   }
 
-  // Option A: On desktop, tie split-row width directly to the clamped row height (`--split-h`)
-  // so both panels keep a strict portrait ratio (~0.66 each) at 1440x900, 1920x1080, 2560x1440, and 4K.
+  // Full-bleed edge-to-edge split panels on desktop: preserve 3:4 portrait aspect ratio
+  // so high-res / ultrawide screens stay 100% full width without squishing portrait media into squares.
   @media (min-width: 992px) {
     .home-fullscreen-row.home-fullscreen-row--split {
-      --split-h: clamp(540px, calc(100vh - #{$home-pinned-header-clearance}), 960px);
-      --split-h: clamp(540px, calc(100dvh - #{$home-pinned-header-clearance}), 960px);
-      height: var(--split-h);
-      min-height: 540px;
-      max-height: 960px;
       width: 100%;
-      max-width: min(100%, calc(var(--split-h) * 1.32));
-      margin: clamp(16px, 2.5vh, 32px) auto;
-      padding: 0 $home-bleed-gap;
+      max-width: none;
+      height: auto;
+      min-height: 0;
+      margin: $home-bleed-gap 0;
+      padding: 0;
+
+      .home-fullscreen-category {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 3 / 4;
+      }
     }
   }
 
@@ -94,7 +100,7 @@ body.home {
       height: 100%;
       object-fit: cover;
       // Top-weighted default protects heads/veils on portrait fashion photography
-      object-position: 50% 10%;
+      object-position: 50% 8%;
       display: block;
     }
 
@@ -124,7 +130,7 @@ body.home {
   .home-fullscreen-category--focal-upper .home-fullscreen-category-media {
     video,
     img {
-      object-position: 50% 10%;
+      object-position: 50% 8%;
     }
   }
 

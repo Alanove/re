@@ -22,7 +22,7 @@
     <a class="home-fullscreen-category-link" href="/shop/category/<%= category.slug %>" aria-label="<%= sectionTitle %>">
         <div class="home-fullscreen-category-media">
             <% if (videoSrc) { %>
-                <video muted loop playsinline preload="none" data-lazy-video-src="<%= videoSrc %>"<% if (posterSrc || imageSrc) { %> poster="<%= posterSrc || imageSrc %>"<% } %>></video>
+                <video muted loop playsinline preload="none" data-lazy-video-src="<%= videoSrc %>"<% if (posterSrc) { %> poster="<%= posterSrc %>"<% } %>></video>
             <% } else { %>
                 <img src="<%= imageSrc || posterSrc %>" alt="<%= sectionTitle %>" loading="lazy" decoding="async" />
             <% } %>
