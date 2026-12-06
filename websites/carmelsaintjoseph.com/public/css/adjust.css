@@ -267,10 +267,24 @@ html body header .aefe img {
   object-fit: cover;
 }
 
-.imgHeader {
-  min-height: 220px;
-  background-size: cover;
-  background-position: center;
+/* The legacy skin locks .imgHeader to 350px and background-size: cover, which slices portraits and charts. Show the whole photo at its own size, only shrinking it to fit the screen. */
+html body .contentHolder .header-img {
+  display: flex;
+  justify-content: center;
+  line-height: 0;
+  background: #fff;
+}
+
+html body .contentHolder .header-img .imgHeader {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+  background-color: #fff;
 }
 
 .mt-8px {
