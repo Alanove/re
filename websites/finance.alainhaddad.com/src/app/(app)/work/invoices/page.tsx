@@ -29,35 +29,30 @@ export default async function WorkInvoicesPage({
   const params = searchParams ? await searchParams : {};
   const today = todayIsoDate();
 
-  const [customers, invoices, businesses, billableCategories, moneyPlaces] =
-    await Promise.all([
-      prisma.customer.findMany({
-        where: { householdId: member.householdId },
-        include: { services: { orderBy: { renewalDate: "asc" } } },
-        orderBy: { name: "asc" },
-      }),
-      prisma.invoice.findMany({
-        where: {
-          householdId: member.householdId,
-          status: { in: ["UNPAID", "PARTIAL"] },
-        },
-        include: {
-          customer: true,
-          lines: { include: { category: true }, orderBy: { sortOrder: "asc" } },
-          payments: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
-        },
-        orderBy: [{ dueDate: "asc" }, { issueDate: "desc" }],
-      }),
-      prisma.business.findMany({
-        where: { householdId: member.householdId },
-        orderBy: { name: "asc" },
-      }),
-      prisma.billableCategory.findMany({
-        where: { householdId: member.householdId },
-        orderBy: { name: "asc" },
-      }),
-      listMoneyPlaceBalances(member.householdId),
-    ]);
+  const [customers, invoices, billableCategories, moneyPlaces] = await Promise.all([
+    prisma.customer.findMany({
+      where: { householdId: member.householdId },
+      include: { services: { orderBy: { renewalDate: "asc" } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.invoice.findMany({
+      where: {
+        householdId: member.householdId,
+        status: { in: ["UNPAID", "PARTIAL"] },
+      },
+      include: {
+        customer: true,
+        lines: { include: { category: true }, orderBy: { sortOrder: "asc" } },
+        payments: { orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
+      },
+      orderBy: [{ dueDate: "asc" }, { issueDate: "desc" }],
+    }),
+    prisma.billableCategory.findMany({
+      where: { householdId: member.householdId },
+      orderBy: { name: "asc" },
+    }),
+    listMoneyPlaceBalances(member.householdId),
+  ]);
 
   const defaultPlaceId =
     moneyPlaces.find((place) => place.memberId === member.id)?.id ?? moneyPlaces[0]?.id;
@@ -127,7 +122,6 @@ export default async function WorkInvoicesPage({
       customerId: invoice.customerId,
       customerName: invoice.customer.name,
       customerPhone: invoice.customer.phone,
-      businessId: invoice.businessId,
       totalMinor,
       remainderMinor,
       overdue: invoice.dueDate < today,
@@ -177,7 +171,6 @@ export default async function WorkInvoicesPage({
     <InvoicesBoard
       openInvoices={openInvoiceItems}
       customers={customers.map((c) => ({ id: c.id, name: c.name }))}
-      businesses={businesses.map((b) => ({ id: b.id, name: b.name }))}
       categories={billableCategories.map((c) => ({
         id: c.id,
         name: c.name,
@@ -192,7 +185,6 @@ export default async function WorkInvoicesPage({
       defaultPlaceId={defaultPlaceId}
       currency={currency}
       initialCustomerId={renewal?.customerId ?? params.invoiceCustomer}
-      initialBusinessId={renewal?.businessId ?? undefined}
       initialDueDate={renewal?.nextDate}
       initialNotes={renewal?.notes}
       initialRecurrence={renewal ? "YEARLY" : undefined}

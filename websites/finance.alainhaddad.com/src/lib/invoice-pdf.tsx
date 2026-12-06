@@ -241,7 +241,7 @@ function LinesTable({ invoice }: { invoice: InvoicePdfData }) {
     <View>
       <View style={styles.tableHeader}>
         <Text style={[styles.th, styles.colDesc]}>Description</Text>
-        <Text style={[styles.th, styles.colCat]}>Category</Text>
+        <Text style={[styles.th, styles.colCat]}>Type</Text>
         <Text style={[styles.th, styles.colQty]}>Qty</Text>
         <Text style={[styles.th, styles.colUnit]}>Unit</Text>
         <Text style={[styles.th, styles.colDisc]}>Discount</Text>

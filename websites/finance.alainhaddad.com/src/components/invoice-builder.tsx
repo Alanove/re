@@ -11,7 +11,6 @@ import { lineTotal } from "@/lib/invoice";
 import { todayIsoDate } from "@/lib/utils";
 
 type Category = { id: string; name: string; defaultPrice: number };
-type Business = { id: string; name: string };
 type Customer = { id: string; name: string };
 
 type BuilderLine = {
@@ -51,13 +50,11 @@ function parseMajor(value: string): number {
 
 export function InvoiceBuilder({
   customers,
-  businesses,
   categories,
   currency,
   mode = "create",
   invoiceId,
   initialCustomerId,
-  initialBusinessId,
   initialIssueDate,
   initialDueDate,
   initialNotes,
@@ -67,13 +64,11 @@ export function InvoiceBuilder({
   onSuccess,
 }: {
   customers: Customer[];
-  businesses: Business[];
   categories: Category[];
   currency: string;
   mode?: "create" | "edit";
   invoiceId?: string;
   initialCustomerId?: string;
-  initialBusinessId?: string;
   initialIssueDate?: string;
   initialDueDate?: string;
   initialNotes?: string;
@@ -97,7 +92,6 @@ export function InvoiceBuilder({
     Math.max(1, initialLines?.length ?? 1)
   );
   const [customerId, setCustomerId] = useState(initialCustomerId || "");
-  const [businessId, setBusinessId] = useState(initialBusinessId || "");
   const [issueDate, setIssueDate] = useState(initialIssueDate || todayIsoDate());
   const [dueDate, setDueDate] = useState(initialDueDate || todayIsoDate());
   const [notes, setNotes] = useState(initialNotes || "");
@@ -216,21 +210,6 @@ export function InvoiceBuilder({
           </option>
         ))}
       </select>
-      {businesses.length > 0 ? (
-        <select
-          name="businessId"
-          className="h-11 rounded-xl border border-line bg-card px-3"
-          value={businessId}
-          onChange={(event) => setBusinessId(event.target.value)}
-        >
-          <option value="">No business</option>
-          {businesses.map((business) => (
-            <option key={business.id} value={business.id}>
-              {business.name}
-            </option>
-          ))}
-        </select>
-      ) : null}
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label>Issue date</Label>
@@ -302,19 +281,22 @@ export function InvoiceBuilder({
               onChange={(event) => updateLine(line.key, { description: event.target.value })}
               required
             />
-            <select
-              name="lineCategoryId"
-              className="h-11 rounded-xl border border-line bg-card px-3"
-              value={line.categoryId}
-              onChange={(event) => updateLine(line.key, { categoryId: event.target.value })}
-            >
-              <option value="">No category</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name} · {formatMoney(category.defaultPrice, currency)}
-                </option>
-              ))}
-            </select>
+            <div>
+              <Label>Type</Label>
+              <select
+                name="lineCategoryId"
+                className="h-11 w-full rounded-xl border border-line bg-card px-3"
+                value={line.categoryId}
+                onChange={(event) => updateLine(line.key, { categoryId: event.target.value })}
+              >
+                <option value="">No type</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name} · {formatMoney(category.defaultPrice, currency)}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <Label>Qty</Label>

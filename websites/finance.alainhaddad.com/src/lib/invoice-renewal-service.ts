@@ -131,7 +131,6 @@ export async function listPendingRenewals(householdId: string): Promise<PendingR
 export type RenewalReissueSource = {
   id: string;
   customerId: string;
-  businessId: string | null;
   nextDate: string;
   notes: string;
   lines: {
@@ -153,7 +152,6 @@ export async function loadRenewalForReissue(
     include: {
       sourceInvoice: {
         select: {
-          businessId: true,
           notes: true,
           lines: { orderBy: { sortOrder: "asc" } },
         },
@@ -166,7 +164,6 @@ export async function loadRenewalForReissue(
   return {
     id: row.id,
     customerId: row.customerId,
-    businessId: row.sourceInvoice.businessId,
     nextDate: row.nextDate,
     notes: row.sourceInvoice.notes,
     lines: row.sourceInvoice.lines.map((line) => ({

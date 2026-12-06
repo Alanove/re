@@ -42,7 +42,6 @@ export type OpenInvoiceItem = {
   customerId: string;
   customerName: string;
   customerPhone: string;
-  businessId: string | null;
   totalMinor: number;
   remainderMinor: number;
   overdue: boolean;
@@ -71,13 +70,11 @@ type StatusTab = "all" | "overdue" | "partial";
 export function InvoicesBoard({
   openInvoices,
   customers,
-  businesses,
   categories,
   moneyPlaces,
   defaultPlaceId,
   currency,
   initialCustomerId,
-  initialBusinessId,
   initialDueDate,
   initialNotes,
   initialRecurrence,
@@ -87,13 +84,11 @@ export function InvoicesBoard({
 }: {
   openInvoices: OpenInvoiceItem[];
   customers: { id: string; name: string }[];
-  businesses: { id: string; name: string }[];
   categories: { id: string; name: string; defaultPrice: number }[];
   moneyPlaces: MoneyPlaceOption[];
   defaultPlaceId?: string;
   currency: string;
   initialCustomerId?: string;
-  initialBusinessId?: string;
   initialDueDate?: string;
   initialNotes?: string;
   initialRecurrence?: string;
@@ -449,11 +444,9 @@ export function InvoicesBoard({
           </DialogHeader>
           <InvoiceBuilder
             customers={customers}
-            businesses={businesses}
             categories={categories}
             currency={currency}
             initialCustomerId={initialCustomerId}
-            initialBusinessId={initialBusinessId}
             initialDueDate={initialDueDate}
             initialNotes={initialNotes}
             initialRecurrence={initialRecurrence}
@@ -483,11 +476,9 @@ export function InvoicesBoard({
               mode="edit"
               invoiceId={editing.id}
               customers={[{ id: editing.customerId, name: editing.customerName }]}
-              businesses={businesses}
               categories={categories}
               currency={currency}
               initialCustomerId={editing.customerId}
-              initialBusinessId={editing.businessId ?? ""}
               initialIssueDate={editing.issueDate}
               initialDueDate={editing.dueDate}
               initialNotes={editing.notes}
