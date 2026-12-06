@@ -1,0 +1,16 @@
+<div class="gs-cookie" id="gs-cookie" hidden>
+    <p>We use cookies to measure visits. Analytics stays off until you accept.</p>
+    <button type="button" class="btn btn-primary" id="gs-cookie-accept">Accept</button>
+</div>
+<script>
+(function () {
+    var bar = document.getElementById('gs-cookie');
+    if (!bar) return;
+    if (/(?:^|; )gs_cookie=accepted(?:;|$)/.test(document.cookie)) return;
+    bar.hidden = false;
+    document.getElementById('gs-cookie-accept').addEventListener('click', function () {
+        document.cookie = 'gs_cookie=accepted; path=/; max-age=' + (60 * 60 * 24 * 180) + '; samesite=lax';
+        window.location.reload();
+    });
+})();
+</script>

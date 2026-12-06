@@ -7,9 +7,30 @@
 import { Express, Request, Response, NextFunction } from 'express';
 import pagesService from './pagesService';
 import { SiteSettingsService } from '../../admin/services/siteSettingsService';
-import { categoryListingImageUrl, formatMoneyAmount, formatTrademarks } from '../utils/viewHelpers';
+import { categoryListingImageUrl, formatMoneyAmount, formatTrademarks, preferWebpPublicUrl } from '../utils/viewHelpers';
 import { envConfig } from '../config/env.config';
 import { getTurnstileSiteKey } from '../utils/turnstile';
+
+/** Bootstrap Icons are used on projects, news, and CMS pages. Shop routes do not. */
+function routeNeedsBootstrapIcons(requestPath: string): boolean {
+  const path = requestPath.split('?')[0] || '/';
+  if (path === '/') return false;
+  if (
+    path.startsWith('/projects') ||
+    path.startsWith('/novosti') ||
+    path.startsWith('/video') ||
+    path.startsWith('/objav')
+  ) {
+    return true;
+  }
+  const first = path.split('/').filter(Boolean)[0] || '';
+  const withoutIcons = new Set([
+    'shop', 'products', 'on-sale', 'cart', 'checkout', 'order-success', 'order-error',
+    'customer', 'wishlist', 'brands', 'events', 'about', 'services', 'contact-us',
+    'sponsorship', 'search', 'product-feed.xml'
+  ]);
+  return !withoutIcons.has(first);
+}
 
 export class MiddlewareService {
   private static instance: MiddlewareService;
@@ -46,10 +67,15 @@ export class MiddlewareService {
           pageUrl: `${pagesService.getSiteData().domain}${req.path}`
         });
 
-        (res.locals as any).isHomePage = req.path === '/';
+        const requestPath = req.path || '/';
+        const cookieHeader = req.headers.cookie || '';
+        (res.locals as any).isHomePage = requestPath === '/';
         (res.locals as any).assetVersion = envConfig.assetVersion;
         (res.locals as any).isProduction = envConfig.nodeEnv === 'production';
         (res.locals as any).turnstileSiteKey = getTurnstileSiteKey();
+        (res.locals as any).analyticsAllowed = /(?:^|;\s*)gs_cookie=accepted(?:;|$)/.test(cookieHeader);
+        (res.locals as any).needBootstrapIcons = routeNeedsBootstrapIcons(requestPath);
+        (res.locals as any).preferWebpPublicUrl = preferWebpPublicUrl;
 
         (res.locals as any).items = pagesService.getMenuItems();
         (res.locals as any).menus = {

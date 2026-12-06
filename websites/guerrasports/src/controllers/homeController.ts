@@ -13,6 +13,7 @@ import { db } from '../config/database';
 import { envConfig } from '../config/env.config';
 import { verifyTurnstileToken } from '../utils/turnstile';
 import { resolveListingThumbUrl } from '../services/imageThumbService';
+import { preferWebpPublicUrl } from '../utils/viewHelpers';
 const siteSettingsService = SiteSettingsService.getInstance();
 const securityService = SecurityService.getInstance();
 
@@ -27,6 +28,22 @@ export class HomeController {
     try {
       sliderService.reloadData(); // Reload data to get latest changes
       const slides = await sliderService.getActiveSlides();
+      const firstSlide = slides[0];
+      if (firstSlide) {
+        const slidePublicUrl = (file: string | null | undefined): string => {
+          if (!file) return '';
+          const value = String(file);
+          if (value.startsWith('http') || value.startsWith('/')) return value;
+          return '/images/slide/' + value;
+        };
+        const desktopRaw = firstSlide.mediaType === 'video'
+          ? (firstSlide.posterImage || firstSlide.image)
+          : firstSlide.image;
+        const desktopUrl = preferWebpPublicUrl(slidePublicUrl(desktopRaw));
+        const mobileUrl = preferWebpPublicUrl(slidePublicUrl(firstSlide.mobileImage));
+        if (desktopUrl) (res.locals as any).heroPreloadUrl = desktopUrl;
+        if (mobileUrl) (res.locals as any).heroPreloadMobileUrl = mobileUrl;
+      }
 
       // Get pages tagged with "hero"
       const heroPagesResult = await adminPagesService.getPagesWithPagination({

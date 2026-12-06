@@ -16,7 +16,6 @@
   function init() {
     initSmoothScrolling();
     initScrollAnimations();
-    initPageLoader();
     initMobileMenu();
     initBackToTop();
     initFancybox();
@@ -103,35 +102,6 @@
     animateElements.forEach(el => {
       observer.observe(el);
     });
-  }
-
-  /**
-   * Page Loader - Hide loader when page is ready
-   */
-  function initPageLoader() {
-    const loader = document.getElementById('pageLoader');
-    if (!loader) return;
-
-    // Hide loader when page is fully loaded
-    if (document.readyState === 'complete') {
-      hideLoader();
-    } else {
-      window.addEventListener('load', hideLoader);
-    }
-
-    function hideLoader() {
-      setTimeout(() => {
-        if (loader) {
-          loader.classList.add('loaded');
-          // Remove from DOM after animation
-          setTimeout(() => {
-            if (loader.parentNode) {
-              loader.parentNode.removeChild(loader);
-            }
-          }, 500);
-        }
-      }, 300);
-    }
   }
 
   /**

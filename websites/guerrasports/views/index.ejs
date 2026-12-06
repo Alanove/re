@@ -16,9 +16,13 @@
                             function slideFileSrc(file) {
                                 if (!file) return '';
                                 const value = String(file);
-                                if (value.startsWith('http') || value.startsWith('/')) return value;
-                                return '/images/slide/' + value;
+                                const path = (value.startsWith('http') || value.startsWith('/')) ? value : ('/images/slide/' + value);
+                                return (typeof preferWebpPublicUrl === 'function') ? preferWebpPublicUrl(path) : path;
                             }
+                            const slideEager = index === 0;
+                            const slideAttrs = slideEager
+                                ? 'fetchpriority="high" decoding="async"'
+                                : 'loading="lazy" decoding="async"';
                             const desktopPoster = slide.posterImage ? slideFileSrc(slide.posterImage) : slideFileSrc(slide.image);
                             const desktopVideo = (slide.mediaType === 'video' && slide.videoUrl) ? slideFileSrc(slide.videoUrl) : '';
                             const desktopImage = slideFileSrc(slide.image);
@@ -30,32 +34,32 @@
                             <div class="hero-media hero-media-mobile d-md-none">
                                 <% if (mobileVideo) { %>
                                     <video class="position-absolute w-100 h-100 hero-carousel-video" style="object-fit: cover;"
-                                        muted loop playsinline preload="metadata" poster="<%= mobileImage || desktopPoster %>"
-                                        <% if (index === 0) { %>fetchpriority="high"<% } %>>
+                                        muted loop playsinline preload="<%= slideEager ? 'metadata' : 'none' %>" poster="<%= mobileImage || desktopPoster %>"
+                                        <% if (slideEager) { %>fetchpriority="high"<% } %>>
                                         <source src="<%= mobileVideo %>" type="video/mp4" />
                                     </video>
                                 <% } else { %>
-                                    <img class="position-absolute w-100 h-100" src="<%= mobileImage %>" style="object-fit: cover;" alt="<%= slide.alt || slide.title %>">
+                                    <img class="position-absolute w-100 h-100" src="<%= mobileImage %>" width="1080" height="1049" style="object-fit: cover;" alt="<%= slide.alt || slide.title %>" <%- slideAttrs %>>
                                 <% } %>
                             </div>
                             <div class="hero-media hero-media-desktop d-none d-md-block">
                                 <% if (desktopVideo) { %>
                                     <video class="position-absolute w-100 h-100 hero-carousel-video" style="object-fit: cover;"
-                                        muted loop playsinline preload="metadata" poster="<%= desktopPoster %>">
+                                        muted loop playsinline preload="<%= slideEager ? 'metadata' : 'none' %>" poster="<%= desktopPoster %>">
                                         <source src="<%= desktopVideo %>" type="video/mp4" />
                                     </video>
                                 <% } else if (desktopImage) { %>
-                                    <img class="position-absolute w-100 h-100" src="<%= desktopImage %>" style="object-fit: cover;" alt="<%= slide.alt || slide.title %>">
+                                    <img class="position-absolute w-100 h-100" src="<%= desktopImage %>" width="1080" height="1049" style="object-fit: cover;" alt="<%= slide.alt || slide.title %>" <%- slideAttrs %>>
                                 <% } %>
                             </div>
                         <% } else if (desktopVideo) { %>
                             <video class="position-absolute w-100 h-100 hero-carousel-video" style="object-fit: cover;"
-                                muted loop playsinline preload="metadata" poster="<%= desktopPoster %>"
-                                <% if (index === 0) { %>fetchpriority="high"<% } %>>
+                                muted loop playsinline preload="<%= slideEager ? 'metadata' : 'none' %>" poster="<%= desktopPoster %>"
+                                <% if (slideEager) { %>fetchpriority="high"<% } %>>
                                 <source src="<%= desktopVideo %>" type="video/mp4" />
                             </video>
                         <% } else if (desktopImage) { %>
-                            <img class="position-absolute w-100 h-100" src="<%= desktopImage %>" style="object-fit: cover;" alt="<%= slide.alt || slide.title %>">
+                            <img class="position-absolute w-100 h-100" src="<%= desktopImage %>" width="1080" height="1049" style="object-fit: cover;" alt="<%= slide.alt || slide.title %>" <%- slideAttrs %>>
                         <% } %>
                                                 <div
                                                     class="carousel-caption d-flex flex-column align-items-center justify-content-center">
@@ -295,8 +299,13 @@
                                         const shopBannerText = (typeof homepageSettings !== 'undefined' && homepageSettings && homepageSettings.bannerText) ? homepageSettings.bannerText : 'SHOP GUERRA PRODUCTS';
                                         const shopBannerLink = (typeof homepageSettings !== 'undefined' && homepageSettings && homepageSettings.bannerLink) ? homepageSettings.bannerLink : '/products';
                                     %>
-                                    <div class="shop-banner position-relative"
-                                        style="height: 400px; background-image: url('<%= shopBannerImage %>');">
+                                    <%
+                                        const shopBannerSrc = (typeof preferWebpPublicUrl === 'function')
+                                            ? preferWebpPublicUrl(shopBannerImage)
+                                            : shopBannerImage;
+                                    %>
+                                    <div class="shop-banner position-relative">
+                                        <img class="shop-banner-img" src="<%= shopBannerSrc %>" alt="<%= shopBannerText %>" width="1600" height="400" loading="lazy" decoding="async">
                                         <div class="shop-banner-overlay position-absolute w-100 h-100 d-flex align-items-end justify-content-end"
                                             style="background: rgba(0, 0, 0, 0.4);">
                                             <a href="<%= shopBannerLink %>" class="btn btn-primary shop-banner-btn">

@@ -2,7 +2,8 @@
  * View helpers for EJS templates (e.g. formatting text for display).
  */
 
-import { resolveListingThumbUrl } from '../services/imageThumbService';
+import { publicUrlToAbsolutePath, resolveListingThumbUrl } from '../services/imageThumbService';
+import * as fs from 'fs';
 
 const REG_SUP = '<sup class="tm-sup">&reg;</sup>';
 
@@ -33,6 +34,22 @@ export function formatMoneyAmount(value: number | string | null | undefined): st
   const s = num.toFixed(2);
   if (s.endsWith('.00')) return s.slice(0, -3);
   return s;
+}
+
+/**
+ * Use a sibling .webp when one has been written next to a PNG or JPEG.
+ * Remote URLs and files that are already WebP are returned unchanged.
+ */
+export function preferWebpPublicUrl(publicUrl: string): string {
+  const raw = String(publicUrl || '').trim();
+  if (!raw || /^https?:\/\//i.test(raw) || raw.startsWith('//')) return raw;
+  if (/\.webp($|\?)/i.test(raw)) return raw;
+  const [pathPart, query] = raw.split('?');
+  if (!/\.(png|jpe?g)$/i.test(pathPart)) return raw;
+  const webpPath = pathPart.replace(/\.(png|jpe?g)$/i, '.webp');
+  const abs = publicUrlToAbsolutePath(webpPath);
+  if (!abs || !fs.existsSync(abs)) return raw;
+  return query ? `${webpPath}?${query}` : webpPath;
 }
 
 export function categoryListingImageUrl(category: {

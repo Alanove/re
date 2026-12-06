@@ -5,10 +5,10 @@
         <div class="col-lg-4">
             <a href="/" class="text-decoration-none logo">
                 <% if (typeof siteSettings !=='undefined' && siteSettings.logo) { %>
-                    <img src="<%= siteSettings.logo %>" class="img-fluid"
+                    <img src="<%= typeof preferWebpPublicUrl === 'function' ? preferWebpPublicUrl(siteSettings.logo) : siteSettings.logo %>" class="img-fluid" width="259" height="130"
                         alt="<%= typeof siteSettings !== 'undefined' && siteSettings.siteTitle ? siteSettings.siteTitle : 'Logo' %>">
                     <% } else if (typeof siteData !=='undefined' && siteData.logo) { %>
-                        <img src="<%= siteData.logo %>" class="img-fluid"
+                        <img src="<%= typeof preferWebpPublicUrl === 'function' ? preferWebpPublicUrl(siteData.logo) : siteData.logo %>" class="img-fluid" width="259" height="130"
                             alt="<%= typeof siteData !== 'undefined' && siteData.name ? siteData.name : 'Logo' %>">
                         <% } else { %>
                             <span class="h1 text-uppercase text-primary bg-dark px-2">
@@ -54,13 +54,13 @@
             <nav class="navbar navbar-expand-lg bg-white navbar-light py-3 py-lg-0 px-0">
                 <a href="/" class="text-decoration-none d-block d-lg-none mobile-logo">
                     <% if (typeof siteSettings !=='undefined' && siteSettings.logo) { %>
-                        <img src="<%= siteSettings.logo %>"
+                        <img src="<%= typeof preferWebpPublicUrl === 'function' ? preferWebpPublicUrl(siteSettings.logo) : siteSettings.logo %>"
                             alt="<%= typeof siteSettings !== 'undefined' && siteSettings.siteTitle ? siteSettings.siteTitle : 'Logo' %>"
-                            class="mobile-logo-img">
+                            class="mobile-logo-img" width="120" height="60">
                         <% } else if (typeof siteData !=='undefined' && siteData.logo) { %>
-                            <img src="<%= siteData.logo %>"
+                            <img src="<%= typeof preferWebpPublicUrl === 'function' ? preferWebpPublicUrl(siteData.logo) : siteData.logo %>"
                                 alt="<%= typeof siteData !== 'undefined' && siteData.name ? siteData.name : 'Logo' %>"
-                                class="mobile-logo-img">
+                                class="mobile-logo-img" width="120" height="60">
                             <% } else { %>
                                 <span class="h1 text-uppercase text-dark bg-light px-2">
                                     <%= typeof siteSettings !=='undefined' && siteSettings.siteTitle ?
