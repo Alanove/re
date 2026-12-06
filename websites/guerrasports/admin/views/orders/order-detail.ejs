@@ -181,26 +181,25 @@
 							<div class="card-body">
 								<div class="d-flex justify-content-between mb-2">
 									<span>Subtotal:</span>
-									<span>$<%= parseFloat(order.subtotal).toFixed(2) %></span>
+									<span>$<%= (typeof breakdown !== 'undefined' && breakdown ? breakdown.listSubtotal : parseFloat(order.subtotal)).toFixed(2) %></span>
 								</div>
-								<%
-									var adminSavings = 0;
-									(order.items || []).forEach(function(it) {
-										var cmp = parseFloat(it.compare_at_price);
-										var unit = parseFloat(it.unit_price);
-										if (cmp > unit) { adminSavings += (cmp - unit) * it.quantity; }
-									});
-								%>
-								<% if (adminSavings > 0) { %>
-									<div class="d-flex justify-content-between mb-2 text-success">
-										<span>Product discounts (included in subtotal):</span>
-										<span>$<%= adminSavings.toFixed(2) %></span>
-									</div>
-								<% } %>
-								<% if (order.discount_amount > 0) { %>
+								<% if (typeof breakdown !== 'undefined' && breakdown && breakdown.mode === 'single') { %>
 									<div class="d-flex justify-content-between mb-2 text-success">
 										<span>Discount:</span>
-										<span>-$<%= parseFloat(order.discount_amount).toFixed(2) %></span>
+										<span>-$<%= breakdown.totalDiscount.toFixed(2) %></span>
+									</div>
+								<% } else if (typeof breakdown !== 'undefined' && breakdown && breakdown.mode === 'both') { %>
+									<div class="d-flex justify-content-between mb-2 text-success">
+										<span>Store Discount:</span>
+										<span>-$<%= breakdown.storeDiscount.toFixed(2) %></span>
+									</div>
+									<div class="d-flex justify-content-between mb-2 text-success">
+										<span>Coupon Discount:</span>
+										<span>-$<%= breakdown.couponDiscount.toFixed(2) %></span>
+									</div>
+									<div class="d-flex justify-content-between mb-2 text-success fw-bold">
+										<span>Total Discount:</span>
+										<span>-$<%= breakdown.totalDiscount.toFixed(2) %></span>
 									</div>
 								<% } %>
 								<div class="d-flex justify-content-between mb-2">

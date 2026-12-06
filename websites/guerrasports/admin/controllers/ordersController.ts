@@ -6,6 +6,7 @@ import { OrderShipmentService } from '../services/orderShipmentService';
 import { i18nService } from '../services/i18nService';
 import { requireAdminAccess } from '../utils/roleMiddleware';
 import shippingService from '../../src/services/shippingService';
+import { buildOrderDiscountBreakdown } from '../../src/services/discountBreakdownService';
 
 const menuService = AdminMenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
@@ -87,6 +88,7 @@ export class OrdersController {
         siteTitle,
         t,
         order,
+        breakdown: buildOrderDiscountBreakdown(order),
         shipment,
         csrfToken,
         success,

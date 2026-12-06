@@ -218,33 +218,18 @@
                         <h6 class="font-weight-medium">
                             <%= typeof t !=='undefined' ? t('ecommerce.cart.subtotal') : 'Subtotal' %>
                         </h6>
-                        <h6 class="font-weight-medium" id="cart-subtotal">$<%= (totals && totals.subtotal != null) ?
-                                formatMoneyAmount(totals.subtotal) : formatMoneyAmount(0) %>
+                        <h6 class="font-weight-medium" id="cart-subtotal">$<%= (totals && totals.breakdown) ?
+                                formatMoneyAmount(totals.breakdown.listSubtotal) : ((totals && totals.subtotal != null) ?
+                                formatMoneyAmount(totals.subtotal) : formatMoneyAmount(0)) %>
                         </h6>
                     </div>
-                    <% if (totals && totals.savings > 0) { %>
-                        <div class="d-flex justify-content-between mb-3">
-                            <h6 class="font-weight-medium text-success">
-                                <%= typeof t !=='undefined' ? t('ecommerce.cart.youSaved') : 'You saved' %>
-                            </h6>
-                            <h6 class="font-weight-medium text-success" id="cart-savings">$<%= formatMoneyAmount(totals.savings) %>
-                            </h6>
-                        </div>
-                        <% } %>
+                    <% if (totals && totals.breakdown) { %>
+                        <%- include('partials/discount-rows', { breakdown: totals.breakdown, idPrefix: 'cart' }) %>
+                    <% } %>
                     <!-- <div class="d-flex justify-content-between mb-3">
                         <h6 class="font-weight-medium"><%= typeof t !== 'undefined' ? t('ecommerce.cart.shipping') : 'Shipping' %></h6>
                         <h6 class="font-weight-medium" id="cart-shipping">$<%= (totals && totals.shipping != null) ? formatMoneyAmount(totals.shipping) : formatMoneyAmount(0) %></h6>
                     </div> -->
-                    <% if (totals && totals.discount> 0) { %>
-                        <div class="d-flex justify-content-between mb-3">
-                            <h6 class="font-weight-medium text-success">
-                                <%= typeof t !=='undefined' ? t('ecommerce.cart.discount') : 'Discount' %>
-                            </h6>
-                            <h6 class="font-weight-medium text-success" id="cart-discount">-$<%=
-                                    formatMoneyAmount(totals.discount) %>
-                            </h6>
-                        </div>
-                        <% } %>
                 </div>
                 <div class="card-footer border-secondary bg-transparent">
                     <div class="d-flex justify-content-between mt-2">

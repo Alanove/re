@@ -140,12 +140,12 @@
                     <span>Subtotal:</span>
                     <span>${{subtotal}}</span>
                 </div>
-                <% if (hasSavings) { %>
-                <div class="total-row" style="color: {{primaryColor}};">
-                    <span>You saved:</span>
-                    <span>${{savings}}</span>
+                <% discountRows.forEach(function(row) { %>
+                <div class="total-row" style="color: {{primaryColor}};<%= row.strong ? ' font-weight: bold;' : '' %>">
+                    <span><%= row.label %>:</span>
+                    <span>-$<%= row.amount %></span>
                 </div>
-                <% } %>
+                <% }); %>
                 <div class="total-row">
                     <span>Tax:</span>
                     <span>${{tax}}</span>
@@ -154,12 +154,6 @@
                     <span>Shipping:</span>
                     <span>${{shipping}}</span>
                 </div>
-                <% if (hasDiscount) { %>
-                <div class="total-row" style="color: {{primaryColor}};">
-                    <span>Discount:</span>
-                    <span>-${{discount}}</span>
-                </div>
-                <% } %>
                 <div class="total-row final">
                     <span>Total:</span>
                     <span>${{total}}</span>

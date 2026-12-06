@@ -125,22 +125,10 @@
                             <div class="border-bottom pb-2">
                                 <div class="d-flex justify-content-between mb-3">
                                     <h6>Subtotal</h6>
-                                    <h6><%- include('../partials/price', { price: order.subtotal }) %></h6>
+                                    <h6><%- include('../partials/price', { price: (typeof breakdown !== 'undefined' && breakdown) ? breakdown.listSubtotal : order.subtotal }) %></h6>
                                 </div>
-                                <%
-                                    var orderSavings = 0;
-                                    (order.items || []).forEach(function(it) {
-                                        var cmp = parseFloat(it.compare_at_price);
-                                        var unit = parseFloat(it.unit_price);
-                                        if (cmp > unit) { orderSavings += (cmp - unit) * it.quantity; }
-                                    });
-                                    orderSavings = Math.round(orderSavings * 100) / 100;
-                                %>
-                                <% if (orderSavings > 0) { %>
-                                <div class="d-flex justify-content-between mb-3 text-success">
-                                    <h6 class="font-weight-medium"><%= typeof t !== 'undefined' ? t('ecommerce.cart.youSaved') : 'You saved' %></h6>
-                                    <h6 class="font-weight-medium"><%- include('../partials/price', { price: orderSavings }) %></h6>
-                                </div>
+                                <% if (typeof breakdown !== 'undefined' && breakdown) { %>
+                                    <%- include('../partials/discount-rows', { breakdown: breakdown, idPrefix: 'order' }) %>
                                 <% } %>
                                 <div class="d-flex justify-content-between">
                                     <h6 class="font-weight-medium">Shipping</h6>
@@ -150,12 +138,6 @@
                                 <div class="d-flex justify-content-between mt-2">
                                     <h6 class="font-weight-medium">Tax</h6>
                                     <h6 class="font-weight-medium"><%- include('../partials/price', { price: order.tax_amount }) %></h6>
-                                </div>
-                                <% } %>
-                                <% if (order.discount_amount > 0) { %>
-                                <div class="d-flex justify-content-between mt-2 text-success">
-                                    <h6 class="font-weight-medium">Discount</h6>
-                                    <h6 class="font-weight-medium">-<%- include('../partials/price', { price: order.discount_amount }) %></h6>
                                 </div>
                                 <% } %>
                             </div>

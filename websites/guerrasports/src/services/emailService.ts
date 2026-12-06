@@ -1,6 +1,7 @@
 import * as nodemailer from 'nodemailer';
 import * as path from 'path';
 import * as fs from 'fs';
+import { buildDiscountBreakdown, DiscountBreakdown } from './discountBreakdownService';
 
 export interface EmailOptions {
   to: string | string[];
@@ -285,6 +286,26 @@ export class EmailService {
   }
 
   /**
+   * Discount rows for the order emails: one "Discount" row for a single kind of
+   * discount, or Store / Coupon / Total discount rows when both apply.
+   */
+  private buildDiscountRows(
+    breakdown: DiscountBreakdown
+  ): Array<{ label: string; amount: string; strong: boolean }> {
+    if (breakdown.mode === 'single') {
+      return [{ label: 'Discount', amount: breakdown.totalDiscount.toFixed(2), strong: false }];
+    }
+    if (breakdown.mode === 'both') {
+      return [
+        { label: 'Store Discount', amount: breakdown.storeDiscount.toFixed(2), strong: false },
+        { label: 'Coupon Discount', amount: breakdown.couponDiscount.toFixed(2), strong: false },
+        { label: 'Total Discount', amount: breakdown.totalDiscount.toFixed(2), strong: true }
+      ];
+    }
+    return [];
+  }
+
+  /**
    * Send new order notification to admin
    */
   public async sendNewOrderNotification(
@@ -299,6 +320,7 @@ export class EmailService {
       adminOrderUrl?: string;
       subtotal?: number;
       shipping?: number;
+      discount?: number;
     }
   ): Promise<boolean> {
     try {
@@ -307,6 +329,14 @@ export class EmailService {
       const n = (v: unknown) => Number(v) || 0;
 
       const { items, savings } = this.buildEmailItems(orderData.items);
+      const sellingSubtotal = orderData.subtotal != null
+        ? n(orderData.subtotal)
+        : orderData.items.reduce((sum, item) => sum + n(item.price) * item.quantity, 0);
+      const breakdown = buildDiscountBreakdown({
+        sellingSubtotal,
+        storeDiscount: savings,
+        couponDiscount: orderData.discount
+      });
       const strike = 'color: #999; text-decoration: line-through; font-size: 0.9em;';
       const itemsTableHtml = items.length
         ? items.map(item => {
@@ -331,10 +361,9 @@ export class EmailService {
         items,
         itemsList,
         itemsTableHtml,
-        subtotal: orderData.subtotal != null ? n(orderData.subtotal).toFixed(2) : null,
+        subtotal: breakdown.listSubtotal.toFixed(2),
         shipping: orderData.shipping != null ? n(orderData.shipping).toFixed(2) : null,
-        savings: savings > 0 ? savings.toFixed(2) : null,
-        hasSavings: savings > 0,
+        discountRows: this.buildDiscountRows(breakdown),
         total: n(orderData.total).toFixed(2),
         shippingAddress: this.formatAddress(orderData.shippingAddress),
         adminOrderUrl: adminUrl
@@ -375,6 +404,11 @@ export class EmailService {
       // Coerce to number (DB may return DECIMAL as string)
       const n = (v: unknown) => Number(v) || 0;
       const { items, savings } = this.buildEmailItems(orderData.items);
+      const breakdown = buildDiscountBreakdown({
+        sellingSubtotal: orderData.subtotal,
+        storeDiscount: savings,
+        couponDiscount: orderData.discount
+      });
       const template = await this.loadTemplate('order-confirmation', {
         ...branding,
         orderNumber,
@@ -384,13 +418,10 @@ export class EmailService {
         itemsList: items.map(item =>
           `${item.name} x${item.quantity} - $${item.price}${item.compareAtPrice ? ` (was $${item.compareAtPrice})` : ''}`
         ).join('<br>'),
-        savings: savings > 0 ? savings.toFixed(2) : null,
-        hasSavings: savings > 0,
-        subtotal: n(orderData.subtotal).toFixed(2),
+        subtotal: breakdown.listSubtotal.toFixed(2),
         tax: n(orderData.tax).toFixed(2),
         shipping: n(orderData.shipping).toFixed(2),
-        discount: n(orderData.discount) > 0 ? n(orderData.discount).toFixed(2) : null,
-        hasDiscount: n(orderData.discount) > 0,
+        discountRows: this.buildDiscountRows(breakdown),
         total: n(orderData.total).toFixed(2),
         shippingAddress: this.formatAddress(orderData.shippingAddress)
       });

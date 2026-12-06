@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { usersService } from '../../admin/services/usersService';
 import orderService from '../services/orderService';
 import cartService from '../services/cartService';
+import { buildOrderDiscountBreakdown } from '../services/discountBreakdownService';
 import { db } from '../config/database';
 import { SiteSettingsService } from '../../admin/services/siteSettingsService';
 import { OrderShipmentService } from '../../admin/services/orderShipmentService';
@@ -152,6 +153,7 @@ export class CustomerController {
         t,
         activePage: 'orders',
         order: orderWithItems,
+        breakdown: orderWithItems ? buildOrderDiscountBreakdown(orderWithItems) : null,
         shippingMethodLabel
       });
     } catch (error) {

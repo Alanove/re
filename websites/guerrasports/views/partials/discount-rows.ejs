@@ -1,0 +1,34 @@
+<%
+    // Expects:
+    // breakdown: result of buildDiscountBreakdown (mode, storeDiscount, couponDiscount, totalDiscount)
+    // idPrefix?: string (element ids for the amounts, e.g. 'cart' -> cart-discount)
+    // Renders nothing when there is no discount, one "Discount" row for a single kind of
+    // discount, or Store / Coupon / Total discount rows when both apply.
+    const dr = typeof breakdown !== 'undefined' && breakdown ? breakdown : null;
+    const drFmt = typeof formatMoneyAmount === 'function'
+        ? formatMoneyAmount
+        : function (v) {
+            const x = parseFloat(String(v));
+            if (!Number.isFinite(x)) return '0';
+            const s = x.toFixed(2);
+            return s.endsWith('.00') ? s.slice(0, -3) : s;
+          };
+    const drLabel = function (key, fallback) {
+        return typeof t === 'function' ? t(key) : fallback;
+    };
+    const drId = typeof idPrefix !== 'undefined' && idPrefix ? idPrefix : '';
+    const drRows = [];
+    if (dr && dr.mode === 'single') {
+        drRows.push({ label: drLabel('ecommerce.cart.discount', 'Discount'), amount: dr.totalDiscount, id: 'discount', strong: false });
+    } else if (dr && dr.mode === 'both') {
+        drRows.push({ label: drLabel('ecommerce.cart.storeDiscount', 'Store Discount'), amount: dr.storeDiscount, id: 'store-discount', strong: false });
+        drRows.push({ label: drLabel('ecommerce.cart.couponDiscount', 'Coupon Discount'), amount: dr.couponDiscount, id: 'coupon-discount', strong: false });
+        drRows.push({ label: drLabel('ecommerce.cart.totalDiscount', 'Total Discount'), amount: dr.totalDiscount, id: 'total-discount', strong: true });
+    }
+%>
+<% drRows.forEach(function (row) { %>
+<div class="d-flex justify-content-between mb-3 discount-row">
+    <h6 class="<%= row.strong ? 'font-weight-bold' : 'font-weight-medium' %> text-success"><%= row.label %></h6>
+    <h6 class="<%= row.strong ? 'font-weight-bold' : 'font-weight-medium' %> text-success"<% if (drId) { %> id="<%= drId %>-<%= row.id %>"<% } %>>-$<%= drFmt(row.amount) %></h6>
+</div>
+<% }); %>

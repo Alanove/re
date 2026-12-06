@@ -4,6 +4,7 @@ import categoryService from '../services/categoryService';
 import cartService from '../services/cartService';
 import orderService from '../services/orderService';
 import discountService from '../services/discountService';
+import { buildDiscountBreakdown } from '../services/discountBreakdownService';
 import shippingService from '../services/shippingService';
 import paymentService from '../services/paymentService';
 import NetCommerceService from '../services/paymentGateways/netcommerceService';
@@ -577,7 +578,12 @@ export class ShopController {
         ...cartTotals,
         shipping: 0,
         discount: discountAmount,
-        total: Math.max(0, cartTotals.subtotal - discountAmount)
+        total: Math.max(0, cartTotals.subtotal - discountAmount),
+        breakdown: buildDiscountBreakdown({
+          sellingSubtotal: cartTotals.subtotal,
+          storeDiscount: cartTotals.savings,
+          couponDiscount: discountAmount
+        })
       };
 
       (res.locals as any).pageTitle = 'Cart';
@@ -867,11 +873,13 @@ export class ShopController {
         ...cartTotals,
         shipping: 0,
         discount: discountAmount,
-        total: Math.max(0, cartTotals.subtotal - discountAmount)
+        total: Math.max(0, cartTotals.subtotal - discountAmount),
+        breakdown: buildDiscountBreakdown({
+          sellingSubtotal: cartTotals.subtotal,
+          storeDiscount: cartTotals.savings,
+          couponDiscount: discountAmount
+        })
       };
-
-
-
 
       // Load countries from config file (path from project root for dev and production)
       let countries: any[] = [];
@@ -1430,6 +1438,7 @@ export class ShopController {
             total: num(order.total_amount),
             subtotal: num(order.subtotal),
             shipping: num(order.shipping_amount),
+            discount: num(order.discount_amount),
             shippingAddress: shippingAddress || {}
           }
         );
@@ -1836,6 +1845,7 @@ export class ShopController {
                 total: finalTotal,
                 subtotal: cartTotals.subtotal,
                 shipping: shippingAmount,
+                discount: discountAmount,
                 shippingAddress: shipping_address
               }
             );

@@ -134,12 +134,12 @@
                     <span>${{subtotal}}</span>
                 </div>
                 <% } %>
-                <% if (typeof hasSavings !== 'undefined' && hasSavings) { %>
-                <div class="total-row" style="color: {{primaryColor}};">
-                    <span>Product discounts (included in subtotal):</span>
-                    <span>${{savings}}</span>
+                <% (typeof discountRows !== 'undefined' ? discountRows : []).forEach(function(row) { %>
+                <div class="total-row" style="color: {{primaryColor}};<%= row.strong ? ' font-weight: bold;' : '' %>">
+                    <span><%= row.label %>:</span>
+                    <span>-$<%= row.amount %></span>
                 </div>
-                <% } %>
+                <% }); %>
                 <% if (typeof shipping !== 'undefined' && shipping !== null) { %>
                 <div class="total-row">
                     <span>Shipping:</span>

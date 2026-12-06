@@ -312,18 +312,12 @@
                             <h6>
                                 <%= typeof t !=='undefined' ? t('ecommerce.cart.subtotal') : 'Subtotal' %>
                             </h6>
-                            <h6>$<%= totals && totals.subtotal != null ? formatMoneyAmount(totals.subtotal) : formatMoneyAmount(0) %>
+                            <h6 id="checkout-subtotal">$<%= (totals && totals.breakdown) ? formatMoneyAmount(totals.breakdown.listSubtotal) : (totals && totals.subtotal != null ? formatMoneyAmount(totals.subtotal) : formatMoneyAmount(0)) %>
                             </h6>
                         </div>
-                        <% if (totals && totals.savings > 0) { %>
-                            <div class="d-flex justify-content-between mb-3">
-                                <h6 class="font-weight-medium text-success">
-                                    <%= typeof t !=='undefined' ? t('ecommerce.cart.youSaved') : 'You saved' %>
-                                </h6>
-                                <h6 class="font-weight-medium text-success">$<%= formatMoneyAmount(totals.savings) %>
-                                </h6>
-                            </div>
-                            <% } %>
+                        <% if (totals && totals.breakdown) { %>
+                            <%- include('partials/discount-rows', { breakdown: totals.breakdown, idPrefix: 'checkout' }) %>
+                        <% } %>
                         <!-- Shipping Options Container (populated by AJAX on load and address change) -->
                         <div id="shipping-methods-container">
                             <div id="shipping-loading" class="d-flex align-items-center justify-content-between py-2">
@@ -335,17 +329,6 @@
                             </div>
                             <div id="shipping-rates-wrapper" class="d-none"></div>
                         </div>
-
-                        <% if (totals && totals.discount> 0) { %>
-                            <div class="d-flex justify-content-between mb-3">
-                                <h6 class="font-weight-medium text-success">
-                                    <%= typeof t !=='undefined' ? t('ecommerce.cart.discount') : 'Discount' %>
-                                </h6>
-                                <h6 class="font-weight-medium text-success">-$<%= formatMoneyAmount(totals.discount)
-                                        %>
-                                </h6>
-                            </div>
-                            <% } %>
                     </div>
                     <div class="pt-2">
                         <div class="d-flex justify-content-between mt-2">
