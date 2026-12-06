@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import * as crypto from 'crypto';
 
 /**
  * Environment Configuration
@@ -8,26 +9,66 @@ import * as path from 'path';
  * In production, ensure all required variables are set via environment or .env file.
  */
 
-function getAssetVersion(): string {
-  const fromEnv = process.env.ASSET_VERSION?.trim();
-  if (fromEnv) return fromEnv;
+function computeFrontendAssetHash(): string {
   try {
-    const candidates = [
-      path.join(__dirname, '../../package.json'),
-      path.join(__dirname, '../../../package.json'),
+    const rootCandidates = [
+      path.resolve(__dirname, '../..'),
+      path.resolve(__dirname, '../../..'),
     ];
-    for (const pkgPath of candidates) {
-      if (fs.existsSync(pkgPath)) {
-        const raw = fs.readFileSync(pkgPath, 'utf8');
-        const pkg = JSON.parse(raw) as { version?: string };
-        if (pkg.version && String(pkg.version).trim()) return String(pkg.version).trim();
+    let publicDir = '';
+    for (const root of rootCandidates) {
+      const candidate = path.join(root, 'public');
+      if (fs.existsSync(path.join(candidate, 'css', 'styles.css'))) {
+        publicDir = candidate;
         break;
       }
     }
+    if (!publicDir) return '';
+    const hash = crypto.createHash('sha1');
+    const files = [
+      path.join(publicDir, 'css', 'styles.css'),
+      path.join(publicDir, 'js', 'app.min.js'),
+      path.join(publicDir, 'js', 'app.js'),
+    ];
+    let hashedAny = false;
+    for (const file of files) {
+      if (fs.existsSync(file)) {
+        hash.update(fs.readFileSync(file));
+        hashedAny = true;
+      }
+    }
+    return hashedAny ? hash.digest('hex').slice(0, 8) : '';
   } catch {
-    /* ignore */
+    return '';
   }
-  return '1';
+}
+
+function getAssetVersion(): string {
+  const fromEnv = process.env.ASSET_VERSION?.trim();
+  let base = fromEnv || '';
+  if (!base) {
+    try {
+      const candidates = [
+        path.join(__dirname, '../../package.json'),
+        path.join(__dirname, '../../../package.json'),
+      ];
+      for (const pkgPath of candidates) {
+        if (fs.existsSync(pkgPath)) {
+          const raw = fs.readFileSync(pkgPath, 'utf8');
+          const pkg = JSON.parse(raw) as { version?: string };
+          if (pkg.version && String(pkg.version).trim()) {
+            base = String(pkg.version).trim();
+          }
+          break;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!base) base = '1';
+  const contentHash = computeFrontendAssetHash();
+  return contentHash ? `${base}-${contentHash}` : base;
 }
 
 export interface EnvConfig {

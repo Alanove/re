@@ -22,17 +22,17 @@ body.home {
     scroll-margin-top: $home-pinned-header-clearance;
   }
 
-  // Option A: On desktop, proportion split portrait panels to viewport height below the pinned header
-  // so 9:16 & 5:7 fashion media stay crisp and uncropped across 1440p / 1080p / ultrawide screens.
+  // Option A: On desktop, tie split-row width directly to the clamped row height (`--split-h`)
+  // so both panels keep a strict portrait ratio (~0.66 each) at 1440x900, 1920x1080, 2560x1440, and 4K.
   @media (min-width: 992px) {
     .home-fullscreen-row.home-fullscreen-row--split {
-      height: calc(100vh - #{$home-pinned-header-clearance});
-      height: calc(100dvh - #{$home-pinned-header-clearance});
+      --split-h: clamp(540px, calc(100vh - #{$home-pinned-header-clearance}), 960px);
+      --split-h: clamp(540px, calc(100dvh - #{$home-pinned-header-clearance}), 960px);
+      height: var(--split-h);
       min-height: 540px;
-      max-height: 980px;
-      // Two ~5:7 portrait panels side-by-side (~0.71 ratio each => ~1.42 combined width/height)
-      max-width: min(100%, calc((100vh - #{$home-pinned-header-clearance}) * 1.42));
-      max-width: min(100%, calc((100dvh - #{$home-pinned-header-clearance}) * 1.42));
+      max-height: 960px;
+      width: 100%;
+      max-width: min(100%, calc(var(--split-h) * 1.32));
       margin: clamp(16px, 2.5vh, 32px) auto;
       padding: 0 $home-bleed-gap;
     }
@@ -94,7 +94,7 @@ body.home {
       height: 100%;
       object-fit: cover;
       // Top-weighted default protects heads/veils on portrait fashion photography
-      object-position: 50% 15%;
+      object-position: 50% 10%;
       display: block;
     }
 
@@ -124,7 +124,7 @@ body.home {
   .home-fullscreen-category--focal-upper .home-fullscreen-category-media {
     video,
     img {
-      object-position: 50% 15%;
+      object-position: 50% 10%;
     }
   }
 
