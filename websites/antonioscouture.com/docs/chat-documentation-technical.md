@@ -12,7 +12,7 @@ This document describes all artifacts added or modified to implement **visitor l
 | **Express** | REST: admin JSON APIs; sessions + CSRF on HTTP; **CSRF skipped** for `/socket.io`; same session shared with Socket.IO. |
 | **Socket.IO** | Attached to the same `http.Server` / `https.Server` as Express; `io.engine.use(sessionMiddleware)` + `wrapSessionMiddleware` on `io.use`. |
 | **Rooms** | Visitors: `conv:{publicKey}`; all staff: `staff`. Events below. |
-| **Storefront** | “Need Help?” widget; intro panel (contact + Turnstile) → **compact** panel after first message; `public/js/socket.io.js`. |
+| **Storefront** | “Need Help?” widget; intro panel (contact + captcha) → **compact** panel after first message; `public/js/socket.io.js`. |
 | **Admin** | Full-height UI, bubble thread, aligned composer; staff socket + REST refresh; **unread badges** on list + sidebar menu. |
 | **Email** | On the **first visitor message** in a conversation, SMTP notification to the shop’s main inbox. |
 

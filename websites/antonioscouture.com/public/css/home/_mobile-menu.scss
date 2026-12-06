@@ -14,12 +14,14 @@
     display: flex;
     flex-direction: column;
     transform: translateX(-100%);
-    transition: transform 0.3s ease;
+    visibility: hidden;
+    transition: transform 0.3s ease, visibility 0.3s ease;
     overflow: hidden;
     box-shadow: 8px 0 32px rgba($black, 0.06);
 
     &.is-open {
         transform: translateX(0);
+        visibility: visible;
     }
 
     .lux-mobile-header {
@@ -87,6 +89,43 @@
         &:hover,
         &:focus {
             color: $lux-header-link-hover;
+        }
+    }
+
+    .lux-mobile-level1 button.lux-mobile-l1-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+
+        .lux-mobile-l1-icon {
+            position: relative;
+            flex: 0 0 14px;
+            width: 14px;
+            height: 14px;
+
+            &::before,
+            &::after {
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 0;
+                right: 0;
+                height: 1px;
+                background: currentColor;
+                opacity: 0.55;
+                transition: transform 0.25s ease, opacity 0.25s ease;
+            }
+
+            &::after {
+                transform: rotate(90deg);
+            }
+        }
+
+        &[aria-expanded='true'] .lux-mobile-l1-icon::after {
+            transform: rotate(0deg);
+            opacity: 0;
         }
     }
 

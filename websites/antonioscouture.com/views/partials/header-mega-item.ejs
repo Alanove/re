@@ -145,7 +145,7 @@
                             <% stripCards.forEach(function(card) { %>
                                 <a href="<%= card.url %>" class="lux-megamenu-strip-card" role="listitem" aria-label="<%= card.title %>">
                                     <% if (card.img) { %>
-                                        <img src="<%= card.img %>" alt="<%= card.title %>" loading="lazy" />
+                                        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="<%= card.img %>" alt="<%= card.title %>" loading="lazy" decoding="async" />
                                     <% } else { %>
                                         <span class="lux-megamenu-visual-placeholder" aria-hidden="true"></span>
                                     <% } %>
@@ -207,7 +207,7 @@
                     <div class="lux-megamenu-visual" aria-hidden="false">
                         <% panelVisuals.forEach(function(visual) { %>
                             <a href="<%= visual.href %>" class="lux-megamenu-visual-card" aria-label="<%= visual.title %>">
-                                <img src="<%= visual.url %>" alt="<%= visual.title %>" loading="lazy" />
+                                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="<%= visual.url %>" alt="<%= visual.title %>" loading="lazy" decoding="async" />
                                 <span class="lux-megamenu-visual-label"><%= visual.title %></span>
                             </a>
                         <% }); %>

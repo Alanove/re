@@ -99,19 +99,23 @@ export class CategoryService {
       const categoryMap = new Map<number, CategoryWithChildren>();
       const rootCategories: CategoryWithChildren[] = [];
 
+      // Single grouped query for product counts instead of N+1 queries per category
+      const [countRows] = await db.query<Array<{ category_id: number; count: number }>>(
+        'SELECT category_id, COUNT(*) as count FROM products WHERE is_active = TRUE AND status = ? AND category_id IS NOT NULL GROUP BY category_id',
+        ['published']
+      );
+      const productCountByCatId = new Map<number, number>();
+      for (const row of countRows as unknown as Array<{ category_id: number; count: number }>) {
+        productCountByCatId.set(Number(row.category_id), Number(row.count) || 0);
+      }
+
       // First pass: create map and add product counts
       for (const category of allCategories) {
         const categoryWithChildren: CategoryWithChildren = {
           ...category,
-          children: []
+          children: [],
+          product_count: productCountByCatId.get(Number(category.id)) || 0
         };
-
-        // Get product count
-      const [countRows] = await db.query<Array<{ count: number }>>(
-        'SELECT COUNT(*) as count FROM products WHERE category_id = ? AND is_active = TRUE AND status = ?',
-        [category.id, 'published']
-      );
-      categoryWithChildren.product_count = (countRows[0] as unknown as { count: number } | undefined)?.count || 0;
 
         categoryMap.set(category.id, categoryWithChildren);
       }

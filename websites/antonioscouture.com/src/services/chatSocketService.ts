@@ -4,7 +4,7 @@ import { Server, Socket } from 'socket.io';
 import { RequestHandler } from 'express';
 import { ChatService, CHAT_MAX_BODY, ChatMessageRow, isValidPublicChatKey } from './chatService';
 import emailService from './emailService';
-import { isTurnstileEnabled, verifyTurnstileToken } from '../utils/turnstile';
+import { captchaService } from './captchaService';
 const STAFF_ROLES = new Set(['Super Admin', 'Admin']);
 
 function assertOriginAllowed(socket: Socket): boolean {
@@ -143,7 +143,7 @@ export function attachChatSocket(
 
     socket.on(
       'chat:message',
-      async (payload: { body?: string; turnstileToken?: string }) => {
+      async (payload: { body?: string; captcha?: string }) => {
       const text = typeof payload?.body === 'string' ? payload.body.trim() : '';
       if (!text || text.length > CHAT_MAX_BODY) {
         socket.emit('chat:error', { code: 'invalid_body' });
@@ -154,20 +154,16 @@ export function attachChatSocket(
         let conv = await chatService.findByPublicKey(publicKey);
         const messageCountBefore = conv ? await chatService.countMessages(conv.id) : 0;
 
-        if (messageCountBefore === 0 && (await isTurnstileEnabled())) {
-          const turnstileToken =
-            typeof payload?.turnstileToken === 'string' ? payload.turnstileToken.trim() : '';
-          if (!turnstileToken) {
-            socket.emit('chat:error', { code: 'turnstile_required' });
-            return;
-          }
+        if (messageCountBefore === 0) {
+          const captchaToken =
+            typeof payload?.captcha === 'string' ? payload.captcha.trim() : '';
           const forwarded = socket.handshake.headers['x-forwarded-for'];
           const remoteip =
             (typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : undefined) ||
-            socket.handshake.address;
-          const turnstileOk = await verifyTurnstileToken(turnstileToken, remoteip);
-          if (!turnstileOk) {
-            socket.emit('chat:error', { code: 'turnstile_failed' });
+            socket.handshake.address ||
+            '';
+          if (!captchaService.isValid(captchaToken, 'chat', typeof remoteip === 'string' ? remoteip : '')) {
+            socket.emit('chat:error', { code: 'captcha_failed' });
             return;
           }
         }

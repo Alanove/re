@@ -502,18 +502,24 @@ h6 {
 
 .need-help-chat {
     position: fixed;
-    right: 30px;
-    bottom: 30px;
-    z-index: 1100;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1050;
     font-size: 0.95rem;
 }
 
 .need-help-chat__toggle {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 999px;
     padding: 0.55rem 1rem;
-    -webkit-animation: action 1s infinite alternate;
-    animation: action 1s infinite alternate;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
 }
 
 .need-help-chat__panel {
@@ -522,7 +528,7 @@ h6 {
     bottom: 100%;
     margin-bottom: 10px;
     width: min(100vw - 40px, 320px);
-    /* Intro: contact + Turnstile; compact class after first message (see app.js) */
+    /* Intro: contact + captcha; compact class after first message (see app.js) */
     height: min(85vh, 600px);
     min-height: min(85vh, 600px);
     max-height: min(90vh, 630px);
@@ -531,7 +537,7 @@ h6 {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    z-index: 1101;
+    z-index: 1051;
 }
 
 /* Conversation mode: much shorter panel, messages area fills middle */
@@ -557,7 +563,7 @@ h6 {
     display: none !important;
 }
 
-.need-help-chat__turnstile {
+.need-help-chat__captcha {
     overflow: hidden;
 }
 
@@ -618,11 +624,16 @@ h6 {
     }
 
     .need-help-chat__panel {
-        width: min(calc(100vw - 24px), 300px);
-        height: min(82vh, 510px);
-        min-height: min(82vh, 510px);
-        max-height: 87vh;
-        margin-bottom: 8px;
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 64px;
+        width: auto;
+        max-width: none;
+        height: min(76vh, 510px);
+        min-height: min(72vh, 460px);
+        max-height: 82vh;
+        margin-bottom: 0;
     }
 
     .need-help-chat.need-help-chat--compact .need-help-chat__panel {

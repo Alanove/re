@@ -90,10 +90,12 @@
         ? String(siteSettings.promoText).trim()
         : '';
 
-    // Mega-menu editorial image: re-use the random featured product image already loaded in middleware.
+    // Mega-menu editorial image: re-use the random featured product thumbnail already loaded in middleware.
     const megaMenuImage = (typeof randomFeaturedProduct !== 'undefined' && randomFeaturedProduct
         && randomFeaturedProduct.images && randomFeaturedProduct.images.length > 0)
-        ? (randomFeaturedProduct.images[0].image_url || randomFeaturedProduct.images[0].thumb_url)
+        ? (typeof productListingImageUrl === 'function'
+            ? productListingImageUrl(randomFeaturedProduct.images[0], '/images/site-image-1769270743381-174751291.png')
+            : (randomFeaturedProduct.images[0].thumb_url || randomFeaturedProduct.images[0].image_url))
         : '/images/site-image-1769270743381-174751291.png';
 
     const luxHeaderCartCount = (function () {
@@ -199,7 +201,8 @@
                         id="luxMobileTrigger-<%= i %>"
                         aria-expanded="false"
                         aria-controls="luxMobileL2-<%= i %>">
-                        <%= item.title %>
+                        <span><%= item.title %></span>
+                        <span class="lux-mobile-l1-icon" aria-hidden="true"></span>
                     </button>
                     <div class="lux-mobile-accordion-panel" id="luxMobileL2-<%= i %>" role="region" aria-labelledby="luxMobileTrigger-<%= i %>">
                         <div class="lux-mobile-accordion-inner">
@@ -276,7 +279,7 @@
                                 <% stripCardsM.forEach(function(card) { %>
                                     <a href="<%= card.url %>" class="lux-mobile-card" role="listitem" aria-label="<%= card.title %>">
                                         <% if (card.img) { %>
-                                            <img src="<%= card.img %>" alt="<%= card.title %>" loading="lazy" />
+                                            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="<%= card.img %>" alt="<%= card.title %>" loading="lazy" decoding="async" />
                                         <% } %>
                                         <span class="lux-mobile-card-label"><%= card.title %></span>
                                     </a>
@@ -349,7 +352,7 @@
         <div class="lux-search-meta-row">
             <span class="lux-search-meta-label">Suggested terms:</span>
             <a href="/shop?search=Dresses">Dresses</a>
-            <a href="/shop?search=Handbags">Handbags</a>
+            <a href="/shop?search=Bridal">Bridal</a>
             <a href="/shop?search=Gowns">Gowns</a>
         </div>
         <div class="lux-search-meta-row">
@@ -420,6 +423,17 @@
         });
     }
 
+    function hydrateLazyImgs(container) {
+        if (!container) return;
+        container.querySelectorAll('img[data-src]').forEach(function(img) {
+            var s = img.getAttribute('data-src');
+            if (s) {
+                img.setAttribute('src', s);
+                img.removeAttribute('data-src');
+            }
+        });
+    }
+
     function openDrawer() {
         if (!drawer) return;
         resetMobileAccordion();
@@ -472,6 +486,7 @@
                 if (panel && !wasOpen) {
                     btn.setAttribute('aria-expanded', 'true');
                     panel.classList.add('is-open');
+                    hydrateLazyImgs(panel);
                 }
             });
         });
@@ -533,6 +548,7 @@
                     closeAllPanels();
                     panel.classList.add('is-open');
                     trigger.classList.add('is-active');
+                    hydrateLazyImgs(panel);
                     if (isMegaPanel) setOpen(true);
                 }, 60);
             });
@@ -558,6 +574,7 @@
                     closeAllPanels();
                     panel.classList.add('is-open');
                     trigger.classList.add('is-active');
+                    hydrateLazyImgs(panel);
                     if (isMegaPanel) setOpen(true);
                 }
             });

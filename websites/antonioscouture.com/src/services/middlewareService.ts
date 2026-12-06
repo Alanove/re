@@ -8,7 +8,7 @@ import { Express, Request, Response, NextFunction } from 'express';
 import pagesService from './pagesService';
 import { SiteSettingsService } from '../../admin/services/siteSettingsService';
 import { sortCollectionsBySeason, isFashionLineSlug, groupCollectionsByYear, parseSeasonYear } from '../utils/fashionLineHelpers';
-import { categoryListingImageUrl, formatMoneyAmount, formatTrademarks, formatLookLabel } from '../utils/viewHelpers';
+import { categoryListingImageUrl, productListingImageUrl, preferSiblingWebpUrl, formatMoneyAmount, formatTrademarks, formatLookLabel } from '../utils/viewHelpers';
 import { envConfig } from '../config/env.config';
 import {
   STOREFRONT_HEADER_MENU_LEFT,
@@ -50,6 +50,8 @@ export class MiddlewareService {
   public async invalidateCategoryCaches(): Promise<void> {
     this.categoryCache = { data: null, expires: 0 };
     this.categoryTreeCache = { data: null, expires: 0 };
+    const HomePageBlockService = (await import('./homePageBlockService')).default;
+    HomePageBlockService.getInstance().invalidateCache();
     await pagesService.reloadCache();
   }
 
@@ -60,6 +62,13 @@ export class MiddlewareService {
   public configureGeneralMiddleware(app: Express): void {
     app.use(async (req: Request, res: Response, next: NextFunction) => {
       try {
+        // Skip storefront template/DB middleware for JSON API & Socket.IO endpoints
+        if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) {
+          return next();
+        }
+
+        const isAdminPath = req.path.startsWith('/admin');
+
         // Ensure menu cache is loaded
         await pagesService.initialize();
         
@@ -99,6 +108,16 @@ export class MiddlewareService {
           console.error('Error loading site settings:', error);
           (res.locals as any).siteSettings = {};
           (res.locals as any).siteImage = '/MultiShop/img/product-1.jpg';
+        }
+
+        if (isAdminPath) {
+          (res.locals as any).formatTrademarks = formatTrademarks;
+          (res.locals as any).formatMoneyAmount = formatMoneyAmount;
+          (res.locals as any).formatLookLabel = formatLookLabel;
+          (res.locals as any).categoryListingImageUrl = categoryListingImageUrl;
+          (res.locals as any).productListingImageUrl = productListingImageUrl;
+          (res.locals as any).preferSiblingWebpUrl = preferSiblingWebpUrl;
+          return next();
         }
 
         // E-commerce settings: always load fresh (no short cache) so admin changes to
@@ -194,6 +213,8 @@ export class MiddlewareService {
         (res.locals as any).groupCollectionsByYear = groupCollectionsByYear;
         (res.locals as any).parseSeasonYear = parseSeasonYear;
         (res.locals as any).categoryListingImageUrl = categoryListingImageUrl;
+        (res.locals as any).productListingImageUrl = productListingImageUrl;
+        (res.locals as any).preferSiblingWebpUrl = preferSiblingWebpUrl;
 
         // Pass user data from session to templates (for public site)
         if (req.session && (req.session as any).user) {

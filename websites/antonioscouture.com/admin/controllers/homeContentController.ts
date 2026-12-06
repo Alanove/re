@@ -108,12 +108,14 @@ export class HomeContentController {
     const categories = flattenCategories(allCategories);
 
     const blocksWithLabels = blocks.map((block) => {
+      const productsCfg =
+        block.type === 'products_list' ? (block.config as ProductsListBlockConfig) : null;
       const catId =
         block.type === 'category_display'
           ? (block.config as CategoryDisplayBlockConfig).categoryId
-          : block.type === 'products_list' &&
-              (block.config as ProductsListBlockConfig).source === 'category'
-            ? (block.config as ProductsListBlockConfig).categoryId
+          : productsCfg &&
+              (productsCfg.itemType === 'categories' || productsCfg.source === 'category')
+            ? productsCfg.categoryId
             : null;
       const catName = catId
         ? categories.find((c) => c.id === catId)?.name
@@ -228,18 +230,24 @@ window.HOME_PAGE_BUILDER = {
           const source = str(body, 'source') as ProductsListBlockConfig['source'];
           const categoryIdRaw = str(body, 'category_id');
           const layoutRaw = str(body, 'layout');
+          const itemType = str(body, 'item_type') === 'categories' ? 'categories' : 'products';
+          const parsedCategoryId = parseInt(categoryIdRaw, 10);
           config = {
             title: str(body, 'title'),
             discoverLink: str(body, 'discover_link'),
-            source: ['featured', 'new_arrivals', 'category'].includes(source)
-              ? source
-              : 'new_arrivals',
-            categoryId: categoryIdRaw ? parseInt(categoryIdRaw, 10) : null,
+            source:
+              itemType === 'categories'
+                ? 'category'
+                : ['featured', 'new_arrivals', 'category'].includes(source)
+                  ? source
+                  : 'new_arrivals',
+            categoryId: Number.isFinite(parsedCategoryId) ? parsedCategoryId : null,
             limit: Math.min(
               Math.max(parseInt(str(body, 'limit') || (layoutRaw === 'couture_rail' ? '12' : '4'), 10) || 4, 1),
               layoutRaw === 'couture_rail' ? 24 : 12
             ),
-            layout: layoutRaw === 'couture_rail' ? 'couture_rail' : 'default'
+            layout: layoutRaw === 'couture_rail' ? 'couture_rail' : 'default',
+            itemType
           };
         } else {
           const categoryIdRaw = str(body, 'category_id');
@@ -276,6 +284,11 @@ window.HOME_PAGE_BUILDER = {
           }
 
           const sectionTitle = str(body, 'title').trim();
+          const focalRaw = str(body, 'focal_point').trim();
+          const focalPoint =
+            focalRaw === 'top' || focalRaw === 'upper' || focalRaw === 'center' || focalRaw === 'bottom'
+              ? focalRaw
+              : undefined;
           const categoryConfig: CategoryDisplayBlockConfig = {
             categoryId: categoryIdRaw ? parseInt(categoryIdRaw, 10) : null,
             displayMode: resolvedMode,
@@ -284,6 +297,7 @@ window.HOME_PAGE_BUILDER = {
           if (sectionTitle) categoryConfig.title = sectionTitle;
           if (videoUrl) categoryConfig.videoUrl = videoUrl;
           if (videoPosterUrl) categoryConfig.videoPosterUrl = videoPosterUrl;
+          if (focalPoint) categoryConfig.focalPoint = focalPoint;
           config = categoryConfig;
         }
 

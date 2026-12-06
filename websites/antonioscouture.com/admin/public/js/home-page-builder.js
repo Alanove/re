@@ -109,10 +109,35 @@
     );
   }
 
+  function syncProductsFormFields() {
+    var itemEl = document.querySelector('input[name="blockItemType"]:checked');
+    var itemType = itemEl ? itemEl.value : 'products';
+    var sourceEl = document.querySelector('input[name="blockSource"]:checked');
+    var source = sourceEl ? sourceEl.value : 'new_arrivals';
+    var layoutEl = document.querySelector('input[name="blockLayout"]:checked');
+    var layout = layoutEl ? layoutEl.value : 'default';
+    var showCategories = itemType === 'categories';
+
+    var sourceWrap = document.getElementById('blockSourceWrap');
+    var categoryWrap = document.getElementById('blockCategoryWrap');
+    var limitWrap = document.getElementById('blockLimitWrap');
+    var categoriesHint = document.getElementById('blockCategoriesHint');
+    var limitHint = document.getElementById('blockLimitHint');
+    var categoryLabel = document.getElementById('blockCategoryLabel');
+
+    if (sourceWrap) sourceWrap.style.display = showCategories ? 'none' : '';
+    if (categoryWrap) categoryWrap.style.display = showCategories || source === 'category' ? '' : 'none';
+    if (limitWrap) limitWrap.style.display = showCategories ? 'none' : '';
+    if (categoriesHint) categoriesHint.style.display = showCategories ? '' : 'none';
+    if (limitHint) limitHint.style.display = !showCategories && layout === 'couture_rail' ? '' : 'none';
+    if (categoryLabel) categoryLabel.textContent = showCategories ? 'Parent category' : 'Category';
+  }
+
   function buildProductsForm(block) {
     var c = block.config || {};
     var source = c.source || 'new_arrivals';
     var layout = c.layout || 'default';
+    var itemType = c.itemType === 'categories' ? 'categories' : 'products';
     return (
       '<form id="blockEditForm">' +
       '<div class="mb-3">' +
@@ -143,6 +168,23 @@
       '" placeholder="/shop/category/haute-couture" />' +
       '</div>' +
       '<div class="mb-3">' +
+      '<label class="form-label">Show</label>' +
+      '<div class="form-check">' +
+      '<input class="form-check-input" type="radio" name="blockItemType" id="itemProducts" value="products"' +
+      (itemType !== 'categories' ? ' checked' : '') +
+      ' />' +
+      '<label class="form-check-label" for="itemProducts">Products</label>' +
+      '</div>' +
+      '<div class="form-check">' +
+      '<input class="form-check-input" type="radio" name="blockItemType" id="itemCategories" value="categories"' +
+      (itemType === 'categories' ? ' checked' : '') +
+      ' />' +
+      '<label class="form-check-label" for="itemCategories">Child categories</label>' +
+      '</div>' +
+      '</div>' +
+      '<div class="mb-3" id="blockSourceWrap"' +
+      (itemType === 'categories' ? ' style="display:none"' : '') +
+      '>' +
       '<label class="form-label">Product source</label>' +
       '<div class="form-check">' +
       '<input class="form-check-input" type="radio" name="blockSource" id="srcNew" value="new_arrivals"' +
@@ -164,14 +206,21 @@
       '</div>' +
       '</div>' +
       '<div class="mb-3" id="blockCategoryWrap"' +
-      (source === 'category' ? '' : ' style="display:none"') +
+      (itemType === 'categories' || source === 'category' ? '' : ' style="display:none"') +
       '>' +
-      '<label class="form-label">Category</label>' +
+      '<label class="form-label" id="blockCategoryLabel">' +
+      (itemType === 'categories' ? 'Parent category' : 'Category') +
+      '</label>' +
       '<select class="form-select" id="blockCategoryId">' +
       categoryOptions(c.categoryId) +
       '</select>' +
+      '<div class="form-text" id="blockCategoriesHint"' +
+      (itemType === 'categories' ? '' : ' style="display:none"') +
+      '>Every direct child of this category is shown. A click opens that category page.</div>' +
       '</div>' +
-      '<div class="mb-3">' +
+      '<div class="mb-3" id="blockLimitWrap"' +
+      (itemType === 'categories' ? ' style="display:none"' : '') +
+      '>' +
       '<label class="form-label">Products to show</label>' +
       '<input type="number" class="form-control" id="blockLimit" min="1" max="' +
       (layout === 'couture_rail' ? '24' : '12') +
@@ -179,7 +228,7 @@
       (c.limit || (layout === 'couture_rail' ? 12 : 4)) +
       '" />' +
       '<div class="form-text" id="blockLimitHint"' +
-      (layout === 'couture_rail' ? '' : ' style="display:none"') +
+      (layout === 'couture_rail' && itemType !== 'categories' ? '' : ' style="display:none"') +
       '>Couture carousel shows 4 images per page; use 8–24 products for multiple pages.</div>' +
       '</div>' +
       '<div class="form-check">' +
@@ -202,6 +251,7 @@
   function buildCategoryForm(block) {
     var c = block.config || {};
     var mode = c.displayMode || 'shop_the_look';
+    var focal = c.focalPoint || 'upper';
     var videoSrc = mediaPreviewUrl(c.videoUrl);
     var posterSrc = mediaPreviewUrl(c.videoPosterUrl);
     var videoPreview = videoSrc
@@ -276,6 +326,17 @@
         ? '<div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="removeBlockVideoPoster" /><label class="form-check-label" for="removeBlockVideoPoster">Remove homepage poster</label></div>'
         : '') +
       '</div>' +
+      '<div class="mb-3" id="blockFocalPointWrap"' +
+      (mode === 'fullscreen' || mode === 'full' ? '' : ' style="display:none"') +
+      '>' +
+      '<label class="form-label">Image / video framing (focal point)</label>' +
+      '<select class="form-select" id="blockFocalPoint">' +
+      '<option value="upper"' + (focal === 'upper' ? ' selected' : '') + '>Upper (recommended for portraits / models)</option>' +
+      '<option value="top"' + (focal === 'top' ? ' selected' : '') + '>Top (anchor head / veil at very top)</option>' +
+      '<option value="center"' + (focal === 'center' ? ' selected' : '') + '>Center</option>' +
+      '<option value="bottom"' + (focal === 'bottom' ? ' selected' : '') + '>Bottom (anchor gown hem)</option>' +
+      '</select>' +
+      '</div>' +
       '<div class="mb-3" id="blockIntroWrap"' +
       (mode === 'video' ? '' : ' style="display:none"') +
       '>' +
@@ -307,17 +368,8 @@
       activeModalEditor = initModalRichText('blockHtmlField', (block.config && block.config.html) || '');
     } else if (block.type === 'products_list') {
       modalBody.innerHTML = buildProductsForm(block);
-      modalBody.querySelectorAll('input[name="blockSource"]').forEach(function (radio) {
-        radio.addEventListener('change', function () {
-          var wrap = document.getElementById('blockCategoryWrap');
-          if (wrap) wrap.style.display = radio.value === 'category' ? '' : 'none';
-        });
-      });
-      modalBody.querySelectorAll('input[name="blockLayout"]').forEach(function (radio) {
-        radio.addEventListener('change', function () {
-          var hint = document.getElementById('blockLimitHint');
-          if (hint) hint.style.display = radio.value === 'couture_rail' ? '' : 'none';
-        });
+      modalBody.querySelectorAll('input[name="blockSource"], input[name="blockLayout"], input[name="blockItemType"]').forEach(function (radio) {
+        radio.addEventListener('change', syncProductsFormFields);
       });
     } else if (block.type === 'category_display') {
       modalBody.innerHTML = buildCategoryForm(block);
@@ -325,12 +377,14 @@
         radio.addEventListener('change', function () {
           var wrap = document.getElementById('blockVideoFields');
           var introWrap = document.getElementById('blockIntroWrap');
+          var focalWrap = document.getElementById('blockFocalPointWrap');
           var needsMedia =
             radio.value === 'video' ||
             radio.value === 'fullscreen' ||
             radio.value === 'full';
           if (wrap) wrap.style.display = needsMedia ? '' : 'none';
           if (introWrap) introWrap.style.display = radio.value === 'video' ? '' : 'none';
+          if (focalWrap) focalWrap.style.display = (radio.value === 'fullscreen' || radio.value === 'full') ? '' : 'none';
           if (radio.value === 'video' && !activeModalEditor) {
             activeModalEditor = initModalRichText(
               'blockIntroHtml',
@@ -374,8 +428,10 @@
     } else if (block.type === 'products_list') {
       var sourceEl = document.querySelector('input[name="blockSource"]:checked');
       var layoutEl = document.querySelector('input[name="blockLayout"]:checked');
+      var itemEl = document.querySelector('input[name="blockItemType"]:checked');
       formData.append('title', document.getElementById('blockTitle').value);
       formData.append('discover_link', document.getElementById('blockDiscoverLink').value);
+      formData.append('item_type', itemEl ? itemEl.value : 'products');
       formData.append('source', sourceEl ? sourceEl.value : 'new_arrivals');
       formData.append('category_id', document.getElementById('blockCategoryId').value);
       formData.append('limit', document.getElementById('blockLimit').value);
@@ -409,6 +465,10 @@
         var removeVideoEl = document.getElementById('removeBlockVideo');
         if (removeVideoEl && removeVideoEl.checked) {
           formData.append('remove_block_video', '1');
+        }
+        var focalEl = document.getElementById('blockFocalPoint');
+        if (focalEl && (modeVal === 'fullscreen' || modeVal === 'full')) {
+          formData.append('focal_point', focalEl.value);
         }
         var removePosterEl = document.getElementById('removeBlockVideoPoster');
         if (removePosterEl && removePosterEl.checked) {

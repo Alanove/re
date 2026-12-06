@@ -10,8 +10,9 @@ import pagesService from '../services/pagesService';
 import encryptionService from '../services/encryptionService';
 import { db } from '../config/database';
 import { envConfig } from '../config/env.config';
-import { verifyTurnstileToken } from '../utils/turnstile';
+import { CAPTCHA_FAILED_MESSAGE, captchaService } from '../services/captchaService';
 import { ogImageUrlFromProductList } from '../utils/productOgImage';
+import { preferSiblingWebpUrl } from '../utils/viewHelpers';
 
 const siteSettingsService = SiteSettingsService.getInstance();
 const securityService = SecurityService.getInstance();
@@ -30,27 +31,31 @@ export class HomeController {
    */
   public static async index(req: Request, res: Response): Promise<void> {
     try {
-      sliderService.reloadData();
-      const slides = await sliderService.getActiveSlides();
+      const [slides, homeBlocks, homePageContent] = await Promise.all([
+        sliderService.getActiveSlides(),
+        homePageBlockService.getResolvedActiveBlocks((res.locals as any).categoryTree),
+        homePageContentService.getHomePageContent()
+      ]);
 
-      const productService = (await import('../services/productService')).default;
+      // Reuse featured product cached in middleware instead of re-querying DB
+      const cachedFeatured = (res.locals as any).randomFeaturedProduct;
+      if (cachedFeatured) {
+        const homeOg = ogImageUrlFromProductList([cachedFeatured]);
+        if (homeOg) (res.locals as any).pageImage = homeOg;
+      }
 
-      const blocks = await homePageBlockService.getBlocks();
-      const homeBlocks = await homePageBlockService.resolveBlocksForRender(blocks);
-      const homePageContent = await homePageContentService.getHomePageContent();
-
-      const featuredResult = await productService.getProducts({
-        is_active: true,
-        status: 'published',
-        is_featured: true,
-        page: 1,
-        limit: 8,
-        sort_by: 'created_at',
-        sort_order: 'DESC'
-      });
-
-      const homeOg = ogImageUrlFromProductList(featuredResult.products || []);
-      if (homeOg) (res.locals as any).pageImage = homeOg;
+      // Preload LCP hero poster/image in <head> for faster First/Largest Contentful Paint
+      if (slides && slides.length > 0) {
+        const firstSlide = slides[0];
+        const rawHeroImg = firstSlide.posterImage || firstSlide.image || '';
+        if (rawHeroImg) {
+          const heroUrl =
+            rawHeroImg.startsWith('http') || rawHeroImg.startsWith('/')
+              ? rawHeroImg
+              : '/images/slide/' + rawHeroImg;
+          (res.locals as any).preloadLcpImage = preferSiblingWebpUrl(heroUrl);
+        }
+      }
 
       res.render('index', {
         slides,
@@ -114,12 +119,9 @@ export class HomeController {
       const { name, email, subject, message } = req.body;
       const errors: string[] = [];
 
-      const turnstileValid = await verifyTurnstileToken(
-        req.body['cf-turnstile-response'],
-        typeof req.ip === 'string' ? req.ip : undefined
-      );
-      if (!turnstileValid) {
-        (req.session as any).contactError = 'Security verification failed. Please try again.';
+      const captchaToken = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+      if (!captchaService.isValid(captchaToken, 'contact', typeof req.ip === 'string' ? req.ip : '')) {
+        (req.session as any).contactError = CAPTCHA_FAILED_MESSAGE;
         (req.session as any).contactForm = req.body;
         return res.redirect('/contact-us');
       }
@@ -356,6 +358,12 @@ export class HomeController {
     };
 
     try {
+      const captchaToken = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+      if (!captchaService.isValid(captchaToken, 'newsletter', typeof req.ip === 'string' ? req.ip : '')) {
+        sendJson(false, CAPTCHA_FAILED_MESSAGE);
+        return;
+      }
+
       const email = (req.body?.email || '').trim().toLowerCase();
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!email || !emailRegex.test(email)) {

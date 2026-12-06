@@ -19,55 +19,6 @@
 		<form method="POST" action="/admin/integration-settings/update" autocomplete="off">
 			<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
 
-			<!-- Cloudflare Turnstile -->
-			<div class="panel panel-inverse mb-3">
-				<div class="panel-heading">
-					<h4 class="panel-title">
-						<%= _t('integrationSettings.turnstileTitle', 'Cloudflare Turnstile (captcha)') %>
-						<% if (turnstile.active) { %>
-							<span class="badge bg-success ms-2"><%= _t('integrationSettings.statusActive', 'Active') %></span>
-						<% } else { %>
-							<span class="badge bg-secondary ms-2"><%= _t('integrationSettings.statusInactive', 'Disabled') %></span>
-						<% } %>
-					</h4>
-				</div>
-				<div class="panel-body">
-					<p class="text-muted fs-13px mb-3"><%= _t('integrationSettings.turnstileHelp', 'Protects the contact form, customer login and registration, product reviews, live chat and admin login. When disabled or when either key is empty, Turnstile is turned off and all forms work without it.') %></p>
-					<% if (turnstile.source === 'env') { %>
-						<div class="alert alert-info py-2 fs-13px"><i class="fa fa-info-circle"></i> <%= _t('integrationSettings.sourceEnv', 'Currently using values from the server environment (.env). Saving this page will store the settings in the database and override them.') %></div>
-					<% } %>
-
-					<div class="row mb-15px">
-						<label class="form-label col-form-label col-md-3"><%= _t('integrationSettings.enableTurnstile', 'Enable Turnstile') %></label>
-						<div class="col-md-9 pt-2">
-							<div class="form-check form-switch">
-								<input class="form-check-input" type="checkbox" id="turnstile_enabled" name="turnstile_enabled" value="1" <%= turnstile.enabled ? 'checked' : '' %>>
-								<label class="form-check-label" for="turnstile_enabled"></label>
-							</div>
-						</div>
-					</div>
-					<div class="row mb-15px">
-						<label class="form-label col-form-label col-md-3" for="turnstile_site_key"><%= _t('integrationSettings.siteKey', 'Site key') %></label>
-						<div class="col-md-9">
-							<input type="text" class="form-control" id="turnstile_site_key" name="turnstile_site_key" value="<%= turnstile.siteKey %>" placeholder="0x4AAAAAAA...">
-						</div>
-					</div>
-					<div class="row mb-15px">
-						<label class="form-label col-form-label col-md-3" for="turnstile_secret_key"><%= _t('integrationSettings.secretKey', 'Secret key') %></label>
-						<div class="col-md-9">
-							<input type="password" class="form-control" id="turnstile_secret_key" name="turnstile_secret_key" value="" autocomplete="new-password"
-								placeholder="<%= turnstile.hasSecret ? _t('integrationSettings.secretSaved', 'Saved - leave blank to keep the current value') : '' %>">
-							<% if (turnstile.hasSecret) { %>
-								<div class="form-check mt-2">
-									<input class="form-check-input" type="checkbox" id="turnstile_clear_secret" name="turnstile_clear_secret" value="1">
-									<label class="form-check-label" for="turnstile_clear_secret"><%= _t('integrationSettings.clearSecret', 'Remove saved secret key') %></label>
-								</div>
-							<% } %>
-						</div>
-					</div>
-				</div>
-			</div>
-
 			<!-- SMTP -->
 			<div class="panel panel-inverse mb-3">
 				<div class="panel-heading">

@@ -171,6 +171,7 @@ export async function generateThumbForPublicUrl(imagePublicUrl: string): Promise
     const meta = await rotated.metadata();
     const mode = resolveThumbCropMode(meta.width ?? 0, meta.height ?? 0);
     await writeListingThumb(sharp, rotated, thumbAbs, mode);
+    invalidateThumbExistsCache(thumbAbs);
   } catch (e) {
     console.error('imageThumbService: sharp failed for', absSource, e);
     return null;
@@ -191,10 +192,54 @@ export function deleteThumbFileByThumbUrl(thumbPublicUrl: string | null | undefi
   if (abs && fs.existsSync(abs)) {
     try {
       fs.unlinkSync(abs);
+      invalidateThumbExistsCache(abs);
     } catch {
       /* ignore */
     }
   }
+}
+
+const EXISTS_CACHE_TTL_MS = 60_000;
+const fileExistsCache = new Map<string, { exists: boolean; expires: number }>();
+
+function cachedFileExists(absPath: string): boolean {
+  const now = Date.now();
+  const cached = fileExistsCache.get(absPath);
+  if (cached && now < cached.expires) {
+    return cached.exists;
+  }
+  const exists = fs.existsSync(absPath);
+  fileExistsCache.set(absPath, { exists, expires: now + EXISTS_CACHE_TTL_MS });
+  return exists;
+}
+
+export function invalidateThumbExistsCache(absPath?: string): void {
+  if (absPath) {
+    fileExistsCache.delete(absPath);
+  } else {
+    fileExistsCache.clear();
+  }
+}
+
+/**
+ * Given a local PNG/JPG image URL (e.g. a hero poster PNG), return its sibling
+ * `.webp` URL if a compressed WebP exists on disk; otherwise return the original URL.
+ */
+export function preferSiblingWebpUrl(publicUrl: string | null | undefined): string {
+  if (!publicUrl || typeof publicUrl !== 'string') return '';
+  const trimmed = publicUrl.trim();
+  if (!trimmed || /^https?:\/\//i.test(trimmed) || trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  if (!/\.(png|jpe?g)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  const webpUrl = trimmed.replace(/\.(png|jpe?g)$/i, '.webp');
+  const absWebp = publicUrlToAbsolutePath(webpUrl);
+  if (absWebp && cachedFileExists(absWebp)) {
+    return webpUrl;
+  }
+  return trimmed;
 }
 
 /**
@@ -216,7 +261,7 @@ export function resolveListingThumbUrl(
     const u = norm(dbThumbUrl);
     if (u) {
       const abs = publicUrlToAbsolutePath(u);
-      if (abs && fs.existsSync(abs)) return u;
+      if (abs && cachedFileExists(abs)) return u;
     }
   }
 
@@ -224,6 +269,6 @@ export function resolveListingThumbUrl(
   if (!src) return null;
   const candidate = thumbPublicUrlFromSourcePublicUrl(src);
   const absCandidate = publicUrlToAbsolutePath(candidate);
-  if (absCandidate && fs.existsSync(absCandidate)) return candidate;
+  if (absCandidate && cachedFileExists(absCandidate)) return candidate;
   return null;
 }

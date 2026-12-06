@@ -1,6 +1,7 @@
 // Full-bleed panels: split pairs side-by-side on desktop; solo/full always one viewport.
 // 8px gutters between panels and adjacent homepage sections.
 $home-bleed-gap: 8px;
+$home-pinned-header-clearance: 84px;
 
 body.home {
   .home-fullscreen-row {
@@ -18,6 +19,23 @@ body.home {
     background: $white;
     gap: $home-bleed-gap;
     box-sizing: border-box;
+    scroll-margin-top: $home-pinned-header-clearance;
+  }
+
+  // Option A: On desktop, proportion split portrait panels to viewport height below the pinned header
+  // so 9:16 & 5:7 fashion media stay crisp and uncropped across 1440p / 1080p / ultrawide screens.
+  @media (min-width: 992px) {
+    .home-fullscreen-row.home-fullscreen-row--split {
+      height: calc(100vh - #{$home-pinned-header-clearance});
+      height: calc(100dvh - #{$home-pinned-header-clearance});
+      min-height: 540px;
+      max-height: 980px;
+      // Two ~5:7 portrait panels side-by-side (~0.71 ratio each => ~1.42 combined width/height)
+      max-width: min(100%, calc((100vh - #{$home-pinned-header-clearance}) * 1.42));
+      max-width: min(100%, calc((100dvh - #{$home-pinned-header-clearance}) * 1.42));
+      margin: clamp(16px, 2.5vh, 32px) auto;
+      padding: 0 $home-bleed-gap;
+    }
   }
 
   .home-fullscreen-row--split {
@@ -75,7 +93,8 @@ body.home {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center center;
+      // Top-weighted default protects heads/veils on portrait fashion photography
+      object-position: 50% 15%;
       display: block;
     }
 
@@ -91,6 +110,35 @@ body.home {
       );
       pointer-events: none;
       z-index: 1;
+    }
+  }
+
+  // Admin-configurable focal point overrides per block
+  .home-fullscreen-category--focal-top .home-fullscreen-category-media {
+    video,
+    img {
+      object-position: 50% 0%;
+    }
+  }
+
+  .home-fullscreen-category--focal-upper .home-fullscreen-category-media {
+    video,
+    img {
+      object-position: 50% 15%;
+    }
+  }
+
+  .home-fullscreen-category--focal-center .home-fullscreen-category-media {
+    video,
+    img {
+      object-position: 50% 50%;
+    }
+  }
+
+  .home-fullscreen-category--focal-bottom .home-fullscreen-category-media {
+    video,
+    img {
+      object-position: 50% 85%;
     }
   }
 

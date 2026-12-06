@@ -1,13 +1,45 @@
-<% if (block && block.products && block.products.length > 0) { %>
 <%
-    var productLimit = block.config.limit || 12;
-    var railProducts = block.products.slice(0, productLimit);
+    var showingCategories = block && block.config && block.config.itemType === 'categories';
     var fallbackImg = (typeof siteImage !== 'undefined' ? siteImage : '/images/no-image.jpg');
-    var sectionTitle = block.config && block.config.title ? String(block.config.title).trim() : '';
-    var discoverLink = block.config && block.config.discoverLink ? String(block.config.discoverLink).trim() : '';
-    var showArrows = railProducts.length > 1;
+    var sectionTitle = block && block.config && block.config.title ? String(block.config.title).trim() : '';
+    var discoverLink = block && block.config && block.config.discoverLink ? String(block.config.discoverLink).trim() : '';
+    var railItems = [];
+    if (showingCategories) {
+        (block.categories || []).forEach(function(category) {
+            var img = fallbackImg;
+            if (typeof categoryListingImageUrl === 'function') {
+                img = categoryListingImageUrl(category);
+            } else if (category.thumb_url || category.image_url) {
+                img = category.thumb_url || category.image_url;
+            }
+            railItems.push({
+                href: '/shop/category/' + category.slug,
+                img: img,
+                alt: category.name,
+                label: category.name
+            });
+        });
+    } else if (block && block.products && block.products.length > 0) {
+        var productLimit = block.config.limit || 12;
+        block.products.slice(0, productLimit).forEach(function(product) {
+            var img = fallbackImg;
+            if (product.images && product.images.length > 0) {
+                img = (typeof productListingImageUrl === 'function')
+                    ? productListingImageUrl(product.images[0], fallbackImg)
+                    : (product.images[0].thumb_url || product.images[0].image_url || fallbackImg);
+            }
+            railItems.push({
+                href: '/shop/product/' + product.slug,
+                img: img,
+                alt: product.name,
+                label: ''
+            });
+        });
+    }
+    var showArrows = railItems.length > 1;
 %>
-<section class="home-couture-rail<%= sectionTitle ? ' home-couture-rail--has-title' : '' %>" aria-label="<%= sectionTitle || 'Couture' %>">
+<% if (railItems.length > 0) { %>
+<section class="home-couture-rail<%= sectionTitle ? ' home-couture-rail--has-title' : '' %>" aria-label="<%= sectionTitle || (showingCategories ? 'Categories' : 'Couture') %>">
     <% if (sectionTitle) { %>
         <div class="home-couture-rail-intro">
             <div class="home-couture-rail-intro-body">
@@ -22,15 +54,12 @@
     <% } %>
     <div class="home-couture-rail-viewport" data-couture-rail data-couture-continuous="1" data-couture-visible="4">
         <div class="home-couture-rail-track">
-            <% railProducts.forEach(function(product) { %>
-                <%
-                    var img = fallbackImg;
-                    if (product.images && product.images.length > 0) {
-                        img = product.images[0].image_url || product.images[0].thumb_url || fallbackImg;
-                    }
-                %>
-                <a class="home-couture-rail-slide" href="/shop/product/<%= product.slug %>" data-couture-slide>
-                    <img src="<%= img %>" alt="<%= product.name %>" loading="lazy" draggable="false" />
+            <% railItems.forEach(function(item) { %>
+                <a class="home-couture-rail-slide" href="<%= item.href %>" data-couture-slide<% if (item.label) { %> aria-label="<%= item.alt %>"<% } %>>
+                    <img src="<%= item.img %>" alt="<%= item.label ? '' : item.alt %>" loading="lazy" decoding="async" draggable="false" />
+                    <% if (item.label) { %>
+                        <span class="home-couture-rail-caption"><%= item.label %></span>
+                    <% } %>
                 </a>
             <% }); %>
         </div>

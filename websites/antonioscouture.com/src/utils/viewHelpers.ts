@@ -2,9 +2,10 @@
  * View helpers for EJS templates (e.g. formatting text for display).
  */
 
-import { resolveListingThumbUrl } from '../services/imageThumbService';
+import { resolveListingThumbUrl, preferSiblingWebpUrl } from '../services/imageThumbService';
 
 export { formatLookLabel } from './fashionLineHelpers';
+export { preferSiblingWebpUrl };
 
 const REG_SUP = '<sup class="tm-sup">&reg;</sup>';
 
@@ -44,5 +45,20 @@ export function categoryListingImageUrl(category: {
   const src = category?.image_url?.trim();
   if (!src) return '/images/no-image.jpg';
   const resolved = resolveListingThumbUrl(src, category?.thumb_url);
-  return resolved || src;
+  return resolved || preferSiblingWebpUrl(src);
+}
+
+/**
+ * Storefront product listings/rails/cards: prefer lightweight WebP thumb over raw 4K image_url.
+ */
+export function productListingImageUrl(
+  image: { image_url?: string | null; thumb_url?: string | null } | null | undefined,
+  fallback = '/images/no-image.jpg'
+): string {
+  if (!image) return fallback;
+  const src = image.image_url?.trim() || '';
+  const thumb = image.thumb_url?.trim() || '';
+  if (!src && !thumb) return fallback;
+  const resolved = resolveListingThumbUrl(src, thumb);
+  return resolved || thumb || preferSiblingWebpUrl(src) || fallback;
 }

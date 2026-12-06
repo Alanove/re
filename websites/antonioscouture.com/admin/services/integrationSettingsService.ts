@@ -1,22 +1,14 @@
 import { db } from '../../src/config/database';
-import { envConfig } from '../../src/config/env.config';
 import encryptionService from '../../src/services/encryptionService';
 
 /** site_settings keys with this prefix hold secrets and are excluded from SiteSettingsService. */
 export const INTEGRATION_SETTING_PREFIX = 'integration.';
 
-const TURNSTILE_KEY = `${INTEGRATION_SETTING_PREFIX}turnstile`;
 const SMTP_KEY = `${INTEGRATION_SETTING_PREFIX}smtp`;
 
 interface EncryptedValue {
   content: string;
   iv: string;
-}
-
-interface StoredTurnstile {
-  enabled: boolean;
-  siteKey: string;
-  secret: EncryptedValue | null;
 }
 
 export type SmtpSecureMode = 'auto' | 'ssl' | 'starttls';
@@ -34,13 +26,6 @@ interface StoredSmtp {
 
 export type SettingSource = 'admin' | 'env';
 
-export interface TurnstileConfig {
-  enabled: boolean;
-  siteKey: string;
-  secretKey: string;
-  source: SettingSource;
-}
-
 export interface SmtpConfig {
   host: string;
   port: number;
@@ -56,14 +41,6 @@ export interface SmtpConfig {
   source: SettingSource;
 }
 
-export interface TurnstileAdminView {
-  enabled: boolean;
-  siteKey: string;
-  hasSecret: boolean;
-  active: boolean;
-  source: SettingSource;
-}
-
 export interface SmtpAdminView {
   host: string;
   port: number;
@@ -75,14 +52,6 @@ export interface SmtpAdminView {
   rejectUnauthorized: boolean;
   configured: boolean;
   source: SettingSource;
-}
-
-export interface TurnstileInput {
-  enabled: boolean;
-  siteKey: string;
-  /** Empty keeps the stored secret. */
-  secretKey?: string;
-  clearSecret?: boolean;
 }
 
 export interface SmtpInput {
@@ -129,7 +98,7 @@ function parseEnvFrom(raw: string): { fromEmail: string; fromName: string } {
 
 export class IntegrationSettingsService {
   private static instance: IntegrationSettingsService;
-  private cache: { turnstile: StoredTurnstile | null; smtp: StoredSmtp | null } | null = null;
+  private cache: { smtp: StoredSmtp | null } | null = null;
   private cacheTime = 0;
   private readonly cacheDuration = 5000;
 
@@ -147,18 +116,17 @@ export class IntegrationSettingsService {
     this.cacheTime = 0;
   }
 
-  private async loadStored(): Promise<{ turnstile: StoredTurnstile | null; smtp: StoredSmtp | null }> {
+  private async loadStored(): Promise<{ smtp: StoredSmtp | null }> {
     if (this.cache && Date.now() - this.cacheTime < this.cacheDuration) {
       return this.cache;
     }
-    const result: { turnstile: StoredTurnstile | null; smtp: StoredSmtp | null } = {
-      turnstile: null,
+    const result: { smtp: StoredSmtp | null } = {
       smtp: null,
     };
     try {
       const [rows] = await db.query(
-        'SELECT setting_key, setting_value FROM site_settings WHERE setting_key IN (?, ?)',
-        [TURNSTILE_KEY, SMTP_KEY]
+        'SELECT setting_key, setting_value FROM site_settings WHERE setting_key = ?',
+        [SMTP_KEY]
       );
       for (const row of rows as any[]) {
         let parsed: any = row.setting_value;
@@ -171,7 +139,6 @@ export class IntegrationSettingsService {
           }
         }
         if (!parsed || typeof parsed !== 'object') continue;
-        if (row.setting_key === TURNSTILE_KEY) result.turnstile = parsed as StoredTurnstile;
         if (row.setting_key === SMTP_KEY) result.smtp = parsed as StoredSmtp;
       }
       this.cache = result;
@@ -195,31 +162,6 @@ export class IntegrationSettingsService {
       );
     }
     this.invalidate();
-  }
-
-  /**
-   * Admin-saved values win; environment variables are only used until the admin saves the section.
-   */
-  public async getTurnstileConfig(): Promise<TurnstileConfig> {
-    const { turnstile } = await this.loadStored();
-    if (turnstile) {
-      return {
-        enabled: !!turnstile.enabled,
-        siteKey: (turnstile.siteKey || '').trim(),
-        secretKey: decryptSecret(turnstile.secret).trim(),
-        source: 'admin',
-      };
-    }
-    const siteKey = (envConfig.turnstileSiteKey || '').trim();
-    const secretKey = (envConfig.turnstileSecretKey || '').trim();
-    return { enabled: !!(siteKey && secretKey), siteKey, secretKey, source: 'env' };
-  }
-
-  /** Returns keys only when Turnstile is enabled and both keys are present. */
-  public async getActiveTurnstile(): Promise<{ siteKey: string; secretKey: string } | null> {
-    const cfg = await this.getTurnstileConfig();
-    if (!cfg.enabled || !cfg.siteKey || !cfg.secretKey) return null;
-    return { siteKey: cfg.siteKey, secretKey: cfg.secretKey };
   }
 
   public async getSmtpConfig(): Promise<SmtpConfig> {
@@ -263,17 +205,6 @@ export class IntegrationSettingsService {
     };
   }
 
-  public async getTurnstileAdminView(): Promise<TurnstileAdminView> {
-    const cfg = await this.getTurnstileConfig();
-    return {
-      enabled: cfg.enabled,
-      siteKey: cfg.siteKey,
-      hasSecret: !!cfg.secretKey,
-      active: !!(cfg.enabled && cfg.siteKey && cfg.secretKey),
-      source: cfg.source,
-    };
-  }
-
   public async getSmtpAdminView(): Promise<SmtpAdminView> {
     const cfg = await this.getSmtpConfig();
     return {
@@ -288,20 +219,6 @@ export class IntegrationSettingsService {
       configured: !!cfg.host,
       source: cfg.source,
     };
-  }
-
-  public async saveTurnstile(input: TurnstileInput): Promise<void> {
-    const current = await this.getTurnstileConfig();
-    let secret = current.secretKey;
-    if (input.clearSecret) secret = '';
-    if (input.secretKey && input.secretKey.trim()) secret = input.secretKey.trim();
-
-    const stored: StoredTurnstile = {
-      enabled: !!input.enabled,
-      siteKey: (input.siteKey || '').trim(),
-      secret: secret ? encryptSecret(secret) : null,
-    };
-    await this.saveStored(TURNSTILE_KEY, stored);
   }
 
   public async saveSmtp(input: SmtpInput): Promise<void> {

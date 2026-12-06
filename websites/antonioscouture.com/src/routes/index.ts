@@ -23,7 +23,8 @@ import { usersService } from '../../admin/services/usersService';
 import { i18nService, SupportedLanguage } from '../../admin/services/i18nService';
 import { themeService } from '../../admin/services/themeService';
 import { envConfig } from '../config/env.config';
-import { getTurnstileSiteKey } from '../utils/turnstile';
+import { CaptchaController } from '../controllers/captchaController';
+import { captchaChallengeRateLimit } from '../middleware/captchaRateLimit';
 import { DATA_PATHS } from '../constants/data-paths';
 import adminRoutes from '../../admin/routes/index';
 
@@ -90,9 +91,6 @@ export function configureRoutes(app: Express): void {
         (res.locals as any).newsletterError = null;
       }
 
-      if ((res.locals as any).turnstileSiteKey === undefined) {
-        (res.locals as any).turnstileSiteKey = await getTurnstileSiteKey();
-      }
 
       next();
     } catch (error) {
@@ -100,6 +98,8 @@ export function configureRoutes(app: Express): void {
       next();
     }
   });
+
+  app.get('/captcha/challenge', captchaChallengeRateLimit, CaptchaController.challenge);
 
   // Home route
   app.get('/', HomeController.index);
@@ -340,7 +340,6 @@ export function configureRoutes(app: Express): void {
   });
 
   app.get('/contact-us', async (req: Request, res: Response) => {
-    const contactTurnstileSiteKey = await getTurnstileSiteKey();
     try {
       const siteSettings = await siteSettingsService.getAllSettings();
       (res.locals as any).bodyClass = (res.locals as any).bodyClass + ' dark-theme';
@@ -399,7 +398,6 @@ export function configureRoutes(app: Express): void {
         successMessage: successMessage,
         errorMessage: errorMessage,
         formData: formData,
-        turnstileSiteKey: contactTurnstileSiteKey,
         layout: 'layout' // keep it here too just in case
       });
     } catch (error) {
@@ -409,7 +407,6 @@ export function configureRoutes(app: Express): void {
       res.render('contact', {
         siteData: pagesService.getSiteData(),
         siteSettings: {},
-        turnstileSiteKey: contactTurnstileSiteKey
       });
     }
   });

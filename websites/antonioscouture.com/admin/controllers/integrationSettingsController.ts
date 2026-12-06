@@ -25,18 +25,14 @@ function parseSecureMode(value: unknown): SmtpSecureMode {
 export class IntegrationSettingsController {
   public static async index(req: Request, res: Response): Promise<void> {
     try {
-      const [turnstile, smtp] = await Promise.all([
-        integrationSettingsService.getTurnstileAdminView(),
-        integrationSettingsService.getSmtpAdminView(),
-      ]);
+      const smtp = await integrationSettingsService.getSmtpAdminView();
       res.render('integration-settings/integration-settings', {
         title: 'Security & Email',
         pageTitle: 'Security & Email',
-        pageSubtitle: 'Cloudflare Turnstile and outgoing email (SMTP) settings',
+        pageSubtitle: 'Outgoing email (SMTP) settings',
         user: (req as any).user,
         url: req.originalUrl,
         csrfToken: (res.locals as any).csrfToken || '',
-        turnstile,
         smtp,
         adminEmail: (req.session as any)?.user?.email || '',
         success: typeof req.query.success === 'string' ? req.query.success : undefined,
@@ -65,13 +61,6 @@ export class IntegrationSettingsController {
           return redirectWith(res, 'error', 'SMTP port must be between 1 and 65535.');
         }
 
-        await integrationSettingsService.saveTurnstile({
-          enabled: checked(body.turnstile_enabled),
-          siteKey: str(body.turnstile_site_key),
-          secretKey: str(body.turnstile_secret_key),
-          clearSecret: checked(body.turnstile_clear_secret),
-        });
-
         await integrationSettingsService.saveSmtp({
           host: str(body.smtp_host),
           port: Number.isNaN(portRaw) ? 587 : portRaw,
@@ -84,14 +73,6 @@ export class IntegrationSettingsController {
           rejectUnauthorized: checked(body.smtp_reject_unauthorized),
         });
 
-        const turnstile = await integrationSettingsService.getTurnstileAdminView();
-        if (turnstile.enabled && !turnstile.active) {
-          return redirectWith(
-            res,
-            'error',
-            'Settings saved, but Turnstile stays disabled until both the site key and secret key are set.'
-          );
-        }
         redirectWith(res, 'success', 'Settings saved.');
       } catch (error) {
         console.error('IntegrationSettingsController.update:', error);

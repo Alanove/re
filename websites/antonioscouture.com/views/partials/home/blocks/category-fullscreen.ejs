@@ -5,22 +5,26 @@
         if (s.indexOf('http') === 0 || s.indexOf('https') === 0 || s.indexOf('/') === 0) return s;
         return '/images/home-content/' + s;
     }
+    function optImg(u) {
+        if (!u) return '';
+        return (typeof preferSiblingWebpUrl === 'function') ? preferSiblingWebpUrl(u) : u;
+    }
 %>
 <% var videoSrc = block ? homeContentMediaUrl(block.videoUrl) : ''; %>
-<% var posterSrc = block ? homeContentMediaUrl(block.videoPosterUrl) : ''; %>
-<% var imageSrc = block ? homeContentMediaUrl(block.imageUrl) : ''; %>
+<% var posterSrc = optImg(block ? homeContentMediaUrl(block.videoPosterUrl) : ''); %>
+<% var imageSrc = optImg(block ? homeContentMediaUrl(block.imageUrl) : ''); %>
 <% var category = block && block.category ? block.category : null; %>
 <% var sectionTitle = (block && block.config && block.config.title && String(block.config.title).trim()) ? String(block.config.title).trim() : (category ? category.name : ''); %>
+<% var focalRaw = block && block.config && block.config.focalPoint ? String(block.config.focalPoint).trim() : 'upper'; %>
+<% var focalClass = (focalRaw === 'top' || focalRaw === 'upper' || focalRaw === 'center' || focalRaw === 'bottom') ? ('home-fullscreen-category--focal-' + focalRaw) : 'home-fullscreen-category--focal-upper'; %>
 <% if (category && (videoSrc || imageSrc || posterSrc)) { %>
-<section class="home-fullscreen-category">
+<section class="home-fullscreen-category <%= focalClass %>">
     <a class="home-fullscreen-category-link" href="/shop/category/<%= category.slug %>" aria-label="<%= sectionTitle %>">
         <div class="home-fullscreen-category-media">
             <% if (videoSrc) { %>
-                <video muted loop playsinline autoplay preload="metadata"<% if (posterSrc || imageSrc) { %> poster="<%= posterSrc || imageSrc %>"<% } %>>
-                    <source src="<%= videoSrc %>" type="video/mp4" />
-                </video>
+                <video muted loop playsinline preload="none" data-lazy-video-src="<%= videoSrc %>"<% if (posterSrc || imageSrc) { %> poster="<%= posterSrc || imageSrc %>"<% } %>></video>
             <% } else { %>
-                <img src="<%= imageSrc || posterSrc %>" alt="<%= sectionTitle %>" loading="lazy" />
+                <img src="<%= imageSrc || posterSrc %>" alt="<%= sectionTitle %>" loading="lazy" decoding="async" />
             <% } %>
         </div>
         <div class="home-fullscreen-category-caption">

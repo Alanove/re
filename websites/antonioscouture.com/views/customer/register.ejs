@@ -34,7 +34,7 @@
                         </li>
                     </ul>
 
-                    <form id="registerForm">
+                    <form id="registerForm" data-captcha="customer-register" data-captcha-mode="manual">
                                 <div id="registerError" class="alert alert-danger d-none" role="alert"></div>
                                 <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                                 <% if (typeof orderNumber !== 'undefined' && orderNumber) { %><input type="hidden" name="orderNumber" value="<%= orderNumber %>"><% } %>
@@ -58,14 +58,9 @@
                                     <label>Phone</label>
                                     <input class="form-control" type="text" name="phone" required>
                                 </div>
-                                <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-                                <div class="form-group turnstile-wrapper" style="min-height: 65px;">
-                                    <div class="cf-turnstile" data-sitekey="<%= turnstileSiteKey %>" data-callback="onRegisterTurnstileSuccess" data-error-callback="onRegisterTurnstileError" data-expired-callback="onRegisterTurnstileExpired"></div>
-                                    <div id="register-turnstile-error" class="alert alert-danger small mt-2 py-2" style="display: none;">
-                                        <%= typeof t !== 'undefined' ? t('ecommerce.pleaseCompleteVerification') : 'Please complete the security verification.' %>
-                                    </div>
+                                <div class="form-group">
+                                    <%- include('../partials/captcha', { captchaId: 'customer-register' }) %>
                                 </div>
-                                <% } %>
                                 <div class="form-group">
                                     <button type="submit" class="btn btn-primary w-100">
                                         <%= typeof t !=='undefined' ? t('ecommerce.customer.register') : 'Register' %>
@@ -78,53 +73,30 @@
     </div>
     <!-- Login/Register End -->
 
-    <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    <% } %>
     <script>
-        window.registerTurnstileToken = '';
-        window.onRegisterTurnstileSuccess = function(token) {
-            window.registerTurnstileToken = token;
-            var r = document.getElementById('register-turnstile-error');
-            if (r) r.style.display = 'none';
-        };
-        window.onRegisterTurnstileError = function() {
-            window.registerTurnstileToken = '';
-            var r = document.getElementById('register-turnstile-error');
-            if (r) r.style.display = 'block';
-        };
-        window.onRegisterTurnstileExpired = function() {
-            window.registerTurnstileToken = '';
-            var r = document.getElementById('register-turnstile-error');
-            if (r) r.style.display = 'block';
-        };
         document.getElementById('registerForm').addEventListener('submit', function (e) {
             e.preventDefault();
-            const formData = new FormData(e.target);
+            const form = e.target;
+            const formData = new FormData(form);
 
-            <% if (typeof turnstileSiteKey !== 'undefined' && turnstileSiteKey) { %>
-            if (!window.registerTurnstileToken) {
-                var errEl = document.getElementById('register-turnstile-error');
-                if (errEl) { errEl.style.display = 'block'; errEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-                return;
-            }
-            <% } %>
-            fetch('/api/customer/register', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'CSRF-Token': formData.get('_csrf')
-                },
-                body: JSON.stringify({
-                    _csrf: formData.get('_csrf'),
-                    email: formData.get('email'),
-                    password: formData.get('password'),
-                    confirmPassword: formData.get('confirmPassword'),
-                    name: formData.get('name'),
-                    phone: formData.get('phone'),
-                    cf_turnstile_response: window.registerTurnstileToken || '',
-                    orderNumber: formData.get('orderNumber') || undefined
-                })
+            window.SiteCaptcha.getToken(form).then(function (captcha) {
+                return fetch('/api/customer/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'CSRF-Token': formData.get('_csrf')
+                    },
+                    body: JSON.stringify({
+                        _csrf: formData.get('_csrf'),
+                        email: formData.get('email'),
+                        password: formData.get('password'),
+                        confirmPassword: formData.get('confirmPassword'),
+                        name: formData.get('name'),
+                        phone: formData.get('phone'),
+                        captcha: captcha,
+                        orderNumber: formData.get('orderNumber') || undefined
+                    })
+                });
             })
                 .then(response => response.json())
                 .then(data => {
@@ -157,4 +129,3 @@
                 });
         });
     </script>
-

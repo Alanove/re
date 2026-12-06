@@ -11,7 +11,8 @@
     }
 %>
 <% var videoSrc = block ? homeContentMediaUrl(block.videoUrl) : ''; %>
-<% var posterSrc = block ? homeContentMediaUrl(block.videoPosterUrl) : ''; %>
+<% var rawPosterSrc = block ? homeContentMediaUrl(block.videoPosterUrl) : ''; %>
+<% var posterSrc = (typeof preferSiblingWebpUrl === 'function' && rawPosterSrc) ? preferSiblingWebpUrl(rawPosterSrc) : rawPosterSrc; %>
 <% var introHtml = block && block.config ? block.config.introHtml : ''; %>
 <% var category = block && block.category ? block.category : null; %>
 <% var sectionTitle = (block && block.config && block.config.title && String(block.config.title).trim()) ? String(block.config.title).trim() : (category ? category.name : ''); %>
@@ -20,9 +21,7 @@
     <div class="home-bridal-feature-grid">
         <% if (videoSrc) { %>
         <div class="home-bridal-feature-video">
-            <video muted loop playsinline autoplay preload="metadata"<% if (posterSrc) { %> poster="<%= posterSrc %>"<% } %>>
-                <source src="<%= videoSrc %>" type="video/mp4" />
-            </video>
+            <video muted loop playsinline preload="none" data-lazy-video-src="<%= videoSrc %>"<% if (posterSrc) { %> poster="<%= posterSrc %>"<% } %>></video>
         </div>
         <% } %>
         <div class="home-bridal-feature-intro">

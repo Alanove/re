@@ -185,7 +185,8 @@ To deploy on Ubuntu:
 
 Every admin login and public POST form is protected, either by the shared self-hosted captcha in `packages/captcha` (no third-party keys, no limits; install guide in `packages/captcha/INSTALL.md`) or by a third-party service the site already had configured. New sites use the shared captcha: add `captcha:build`, run `node scripts/captcha/add-secret.mjs websites/<domain>`, and give each form its own scope.
 
-- Kept on third-party services: antonioscouture.com (Cloudflare Turnstile, keys in Admin > Integration settings), guerrasports (Turnstile, `.env.production`), santamariabouar.com (Google reCAPTCHA, `.env*`).
+- Kept on third-party services: guerrasports (Turnstile, `.env.production`), santamariabouar.com (Google reCAPTCHA, `.env*`).
+- antonioscouture.com: `admin-login`, `customer-login`, `customer-register`, `customer-forgot-password`, `contact`, `newsletter`, `product-review`, `chat`.
 - re-petroleum.com, belfaystudios.com, bypec-lb.com: `admin-login`, `contact`.
 - feed-lb.org: `admin-login`, `contact`, `donate` (pledge form). The footer donate box is a GET link and needs none.
 - thronetrading.com: `admin-login`, `contact`, `enquiry` (product page form).
@@ -358,7 +359,7 @@ Four small static backups under `websites/<domain>/` with a gitignored zip and `
 ## Port ledger
 
 - [docs/ports.json](ports.json) records assigned ports from Carmel upward and the next free port. Step is always `2`. After assigning a port, set `next` to that port plus `step`.
-- Carmel: local `3094`, deploy `3096`. Vektor & PI: `3098` (local and deploy). Next: `3100`.
+- Carmel: local `3094`, deploy `3096`. Vektor & PI: `3098` (local and deploy). finance.alainhaddad.com: `3100`. R&E India: `3102` (local and deploy). Next: `3104`.
 
 ## Known Vektor & PI specifics
 
@@ -366,3 +367,14 @@ Four small static backups under `websites/<domain>/` with a gitignored zip and `
 - Public design keeps the legacy Vektor skin (`public/skins/site.min.css`, Bootstrap 4.4, Font Awesome Pro 5.8.2, Gotham, cubeportfolio on Our Presence). Home is the CMS page `home` (not Carmel’s section builder). Menu: Our Model, Our Services, Our Presence, About Us, Reach Us. Five navigation dots mirror the menu; on home every dot is black.
 - Our Presence loads Gallery / Testimonials / Clients popups from the page images of hidden pages `galleries`, `testimonials`, and `clients`. Reach Us embeds Google Maps (`settings.googleMapsApiKey`, marker `33.856589,35.535963`); no public contact form. Captcha scopes: `admin-login`.
 - One Beirut office. Logo from `images/vektor-and-pi.png`. Tokens: black `#231f20` (sample `#201820`). Public type is Gotham.
+
+## Known R&E India specifics
+
+- Site folder `websites/reindiaglobal.com/`, local and deploy port `3102`, server folder `/www/wwwroot/reindiaglobal.com`, aaPanel project `reindiaglobal`. The CMS engine was copied from `websites/thronetrading.com`; the public theme is new and follows the Stitch export in `docs/design` (tokens from `docs/design/modern_industrial_nexus/DESIGN.md`). Nothing of the Throne theme is reused.
+- Content comes from `docs/R&E Website 14.11.pdf`, not a legacy site. `npm run import:pdf` reads it with pdfjs and writes `data/*.json`: About Us, 18 industry pages under `/industries`, 6 solution categories and 21 solution types (products) with HTML descriptions, plus the home model, menus and settings. Re-run with `-- --force` to overwrite. Site copy the PDF does not hold (home headings, CTA text, icons, menus) lives in `content/seed.json`. Photos in `content/source-images/` take priority over PDF photos; `hero.jpg` is a generated image (no photo for it in the PDF).
+- Category photos are the six PDF photos converted to WebP (4:3 card preset). Solution types use their category photo until a product image is added in Admin.
+- The PDF has no contact details, brands, SKUs or statistics, so none are shown: offices are empty, `settings.contactEmail` is optional, brands are not exposed (no public brand pages, no Brands item in Admin). Add offices and contact details in Admin when the client supplies them.
+- One header and one menu. Menu `main`: Home, About, Industries, Products, Contact, with a "Get a Quote" button. Menu `footer`: About Us, Industries, Products, Get a Quote, Contact Us. No account, cart, top bar, mega menu or mobile tab bar; one drawer below 1024px.
+- Screens: home from `re_india_industrial_solutions_home`, `/products` from `equipment_categories`, a category page from `industrial_valves_catalog`, `/get-a-quote` from `get_a_quote`. `re_india_home` and `valves_catalog` are unused alternates. The Stitch hero search box and SKU facts were not built because there is no search or SKU data.
+- Quote flow: `POST /quote` (captcha scope `quote`, optional `category` slug, stored as topic "Quote request: <category>"). Contact flow: `POST /contact` (scope `contact`). Admin login uses scope `admin-login`.
+- Tokens (no logo file yet, so the Stitch palette is the source): navy `#0a1d37`, near-black `#00030a`, safety orange `#fe5e1e`, button orange `#ab3600` (white text 6.4:1; white on `#fe5e1e` is only 3.1:1, so that orange carries dark text). Fonts: Hanken Grotesk, Inter, JetBrains Mono (self-hosted in `public/fonts/` by `npm run fonts:build`); icons are Material Symbols.

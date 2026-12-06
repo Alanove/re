@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "editor:build": "node ../../packages/rich-text-editor/esbuild.config.mjs --out admin/public/editor",
+    "captcha:build": "node ../../packages/captcha/esbuild.config.mjs --public public/captcha --server src/vendor/captcha",
     "media:check": "ts-node scripts/check-media.ts",
     "media:check:prod": "node dist/scripts/check-media.js",
     "build": "tsc && npm run js:minify",

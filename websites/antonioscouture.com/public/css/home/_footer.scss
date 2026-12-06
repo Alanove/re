@@ -2,6 +2,12 @@
 .site-footer {
     background-color: $black !important;
     color: rgba($white, 0.78);
+    // Keep bottom copyright & credits clear of the floating "Need Help?" pill
+    padding-bottom: 4.5rem;
+
+    @media (max-width: 575.98px) {
+        padding-bottom: 5.25rem;
+    }
 
     // Boostrap utility overrides inside footer (was gray-blue bg-dark + dark icons).
     &.bg-dark {

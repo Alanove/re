@@ -48,8 +48,8 @@ export interface EnvConfig {
   /** Path to PEM certificate file (required when useHttps is true). */
   httpsCertPath?: string;
   cookieDomain?: string;
-  turnstileSiteKey?: string;
-  turnstileSecretKey?: string;
+  captchaSecret: string;
+  captchaDifficulty: number;
   /**
    * When true (NODE_ENV development or testing), startup ensures DEV_ADMIN_* exists in DB for Dev Login.
    * Set DISABLE_DEV_ADMIN_BOOTSTRAP=true to skip.
@@ -143,9 +143,22 @@ const devAdminName =
     ? process.env.DEV_ADMIN_NAME?.trim() || devAdminNameDefault
     : '';
 
-// Turnstile configuration - read from environment variables
-const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || undefined;
-const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY || undefined;
+function getCaptchaSecret(): string {
+  const secret = process.env.CAPTCHA_SECRET || '';
+  if (secret.length < 32) {
+    throw new Error('CAPTCHA_SECRET must be at least 32 characters. Run: node scripts/captcha/add-secret.mjs websites/antonioscouture.com');
+  }
+  return secret;
+}
+
+function getCaptchaDifficulty(): number {
+  const raw = process.env.CAPTCHA_DIFFICULTY;
+  const value = raw ? parseInt(raw, 10) : 100_000;
+  if (!Number.isFinite(value) || value < 1_000 || value > 10_000_000) {
+    return 100_000;
+  }
+  return value;
+}
 
 // Build config object from environment variables
 export const envConfig: EnvConfig = {
@@ -158,8 +171,8 @@ export const envConfig: EnvConfig = {
   ...(httpsKeyPath && httpsKeyPath.trim() !== '' && { httpsKeyPath }),
   ...(httpsCertPath && httpsCertPath.trim() !== '' && { httpsCertPath }),
   ...(cookieDomain && cookieDomain.trim() !== '' && { cookieDomain }),
-  ...(turnstileSiteKey && { turnstileSiteKey }),
-  ...(turnstileSecretKey && { turnstileSecretKey }),
+  captchaSecret: getCaptchaSecret(),
+  captchaDifficulty: getCaptchaDifficulty(),
   devAdminBootstrapEnabled,
   devAdminEmail,
   devAdminPassword,

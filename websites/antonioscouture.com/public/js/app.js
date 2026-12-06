@@ -16,10 +16,10 @@
   function init() {
     initSmoothScrolling();
     initScrollAnimations();
-    initPageLoader();
     initMobileMenu();
     initBackToTop();
     initNeedHelpChat();
+    initLazyViewportVideos();
     initFancybox();
     initCustomHeaderMenu(); // Added for custom header logic
   }
@@ -226,9 +226,109 @@
     }
   }
 
+  /**
+   * Viewport-aware lazy loader & auto-pause for background/feature videos
+   * (split-section videos, category heroes, PDP videos).
+   * Prevents hidden breakpoint videos and offscreen loops from burning CPU/GPU.
+   */
+  function initLazyViewportVideos() {
+    var videos = Array.prototype.slice.call(
+      document.querySelectorAll('video[data-lazy-video-src], video[data-viewport-video]')
+    );
+    if (!videos.length) return;
+
+    function isVideoVisible(v) {
+      if (!v || !v.isConnected) return false;
+      var st = window.getComputedStyle(v);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      var rect = v.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    }
+
+    function guessMime(src) {
+      if (!src) return 'video/mp4';
+      var p = String(src).split('?')[0].toLowerCase();
+      if (p.endsWith('.webm')) return 'video/webm';
+      if (p.endsWith('.ogg') || p.endsWith('.ogv')) return 'video/ogg';
+      return 'video/mp4';
+    }
+
+    function hydrateVideo(v) {
+      if (!v || v.dataset.lazyLoaded === '1') return;
+      var src = v.getAttribute('data-lazy-video-src');
+      if (!src) {
+        v.dataset.lazyLoaded = '1';
+        return;
+      }
+      if (!isVideoVisible(v)) return;
+      var source = document.createElement('source');
+      source.src = src;
+      source.type = guessMime(src);
+      v.appendChild(source);
+      v.preload = 'metadata';
+      v.dataset.lazyLoaded = '1';
+      v.load();
+    }
+
+    function safePlay(v) {
+      if (!v || document.hidden || !isVideoVisible(v)) return;
+      var p = v.play();
+      if (p && typeof p.catch === 'function') p.catch(function() {});
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      videos.forEach(function(v) {
+        hydrateVideo(v);
+        safePlay(v);
+      });
+      return;
+    }
+
+    var loadObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          var v = entry.target;
+          hydrateVideo(v);
+          if (v.dataset.lazyLoaded === '1') {
+            loadObserver.unobserve(v);
+          }
+        }
+      });
+    }, { rootMargin: '250px 0px' });
+
+    var playObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        var v = entry.target;
+        if (entry.isIntersecting && isVideoVisible(v)) {
+          hydrateVideo(v);
+          v.dataset.inViewport = '1';
+          safePlay(v);
+        } else {
+          v.dataset.inViewport = '0';
+          if (!v.paused) v.pause();
+        }
+      });
+    }, { threshold: 0.08 });
+
+    videos.forEach(function(v) {
+      loadObserver.observe(v);
+      playObserver.observe(v);
+    });
+
+    document.addEventListener('visibilitychange', function() {
+      videos.forEach(function(v) {
+        if (document.hidden) {
+          if (!v.paused) v.pause();
+        } else if (v.dataset.inViewport === '1') {
+          safePlay(v);
+        }
+      });
+    });
+  }
+
   function initNeedHelpChat() {
     var root = document.getElementById('needHelpChatRoot');
-    if (!root || typeof window.io !== 'function') return;
+    if (!root) return;
 
     var toggle = document.getElementById('needHelpChatToggle');
     var panel = document.getElementById('needHelpChatPanel');
@@ -258,12 +358,10 @@
     var CONTACT_INTRO_LS = 'chat_contact_intro_done_v1';
     var contactSection = document.getElementById('needHelpChatContactSection');
     var contactFields = document.getElementById('needHelpChatContactFields');
-    var turnstileRequired = root.getAttribute('data-turnstile-required') === '1';
-    var turnstileResponseInput = document.getElementById('needHelpChatTurnstileResponse');
-    var turnstileErrorEl = document.getElementById('needHelpChatTurnstileError');
-    var MSG_TURNSTILE = root.getAttribute('data-chat-turnstile-required') || 'Please complete the security verification.';
+    var captchaForm = document.getElementById('needHelpChatCaptchaForm');
+    var captchaErrorEl = document.getElementById('needHelpChatCaptchaError');
+    var MSG_CAPTCHA = root.getAttribute('data-chat-captcha-required') || 'Please complete the security verification.';
     var MSG_ERROR_SEND = root.getAttribute('data-chat-error-send') || 'Could not send. Please try again.';
-    var chatTurnstileToken = '';
 
     function contactIntroMarkedDone() {
       try {
@@ -312,51 +410,26 @@
       if (statusEl) statusEl.textContent = msg || '\u00a0';
     }
 
-    function showTurnstileError() {
-      if (turnstileErrorEl) turnstileErrorEl.classList.remove('d-none');
+    function showCaptchaError() {
+      if (captchaErrorEl) captchaErrorEl.classList.remove('d-none');
     }
 
-    function hideTurnstileError() {
-      if (turnstileErrorEl) turnstileErrorEl.classList.add('d-none');
+    function hideCaptchaError() {
+      if (captchaErrorEl) captchaErrorEl.classList.add('d-none');
     }
 
-    function getTurnstileToken() {
-      if (turnstileResponseInput && turnstileResponseInput.value) {
-        return turnstileResponseInput.value;
-      }
-      return chatTurnstileToken || '';
-    }
-
-    function needsTurnstileForSend() {
-      if (!turnstileRequired) return false;
+    function needsCaptchaForSend() {
       if (!messagesEl) return true;
       return messagesEl.children.length === 0;
     }
 
-    function resetChatTurnstile() {
-      chatTurnstileToken = '';
-      if (turnstileResponseInput) turnstileResponseInput.value = '';
-      if (typeof window.turnstile !== 'undefined' && window.turnstile.reset) {
+    function resetChatCaptcha() {
+      if (captchaForm && window.SiteCaptcha && typeof window.SiteCaptcha.reset === 'function') {
         try {
-          window.turnstile.reset('#needHelpChatTurnstileWidget');
+          window.SiteCaptcha.reset(captchaForm);
         } catch (e) {}
       }
     }
-
-    window.onChatTurnstileSuccess = function(token) {
-      chatTurnstileToken = token || '';
-      if (turnstileResponseInput) turnstileResponseInput.value = chatTurnstileToken;
-      hideTurnstileError();
-      setStatus('');
-    };
-    window.onChatTurnstileError = function() {
-      resetChatTurnstile();
-      showTurnstileError();
-    };
-    window.onChatTurnstileExpired = function() {
-      resetChatTurnstile();
-      showTurnstileError();
-    };
 
     function appendLine(payload, scrollBottom) {
       if (!messagesEl) return;
@@ -376,8 +449,44 @@
       }
     }
 
-    function ensureSocket() {
+    var socketLoading = false;
+    var socketReadyCallbacks = [];
+
+    function loadSocketIoScript(cb) {
+      if (typeof window.io === 'function') {
+        cb();
+        return;
+      }
+      socketReadyCallbacks.push(cb);
+      if (socketLoading) return;
+      socketLoading = true;
+      var script = document.createElement('script');
+      script.src = (document.body && document.body.getAttribute('data-socket-src')) || '/js/socket.io.js';
+      script.async = true;
+      script.onload = function() {
+        socketLoading = false;
+        var cbs = socketReadyCallbacks.slice();
+        socketReadyCallbacks = [];
+        cbs.forEach(function(fn) { try { fn(); } catch (e) {} });
+      };
+      script.onerror = function() {
+        socketLoading = false;
+        socketReadyCallbacks = [];
+        setStatus(MSG_ERROR_SEND);
+      };
+      document.head.appendChild(script);
+    }
+
+    function ensureSocket(onReady) {
       if (socket) {
+        if (typeof onReady === 'function') onReady();
+        return;
+      }
+      if (typeof window.io !== 'function') {
+        setStatus('Connecting…');
+        loadSocketIoScript(function() {
+          ensureSocket(onReady);
+        });
         return;
       }
       socket = window.io({
@@ -418,10 +527,10 @@
       });
       socket.on('chat:error', function(err) {
         var code = err && err.code;
-        if (code === 'turnstile_required' || code === 'turnstile_failed') {
-          setStatus(MSG_TURNSTILE);
-          resetChatTurnstile();
-          showTurnstileError();
+        if (code === 'captcha_failed' || code === 'turnstile_required' || code === 'turnstile_failed') {
+          setStatus(MSG_CAPTCHA);
+          resetChatCaptcha();
+          showCaptchaError();
           if (contactSection) contactSection.classList.remove('d-none');
           root.classList.remove('need-help-chat--compact');
           return;
@@ -438,6 +547,7 @@
       } else {
         socket.once('connect', pushContactToServer);
       }
+      if (typeof onReady === 'function') onReady();
     }
 
     function pushContactToServer() {
@@ -475,39 +585,49 @@
       el.addEventListener('blur', pushContactToServer);
     });
 
-    function buildChatMessagePayload(text) {
-      var payload = { body: text };
-      if (needsTurnstileForSend()) {
-        var tok = getTurnstileToken();
-        if (!tok) {
-          setStatus(MSG_TURNSTILE);
-          showTurnstileError();
-          return null;
+    function emitChatMessage(payload) {
+      ensureSocket(function() {
+        if (!socket) return;
+        if (!socket.connected) {
+          setStatus('Connecting…');
+          socket.once('connect', function() {
+            pushContactToServer();
+            socket.emit('chat:message', payload);
+            if (input) input.value = '';
+          });
+          return;
         }
-        payload.turnstileToken = tok;
-      }
-      return payload;
+        pushContactToServer();
+        socket.emit('chat:message', payload);
+        if (input) input.value = '';
+      });
     }
 
     function send() {
       if (!input) return;
       var text = input.value.trim();
       if (!text) return;
-      var payload = buildChatMessagePayload(text);
-      if (!payload) return;
-      ensureSocket();
-      if (!socket.connected) {
-        setStatus('Connecting…');
-        socket.once('connect', function() {
-          pushContactToServer();
-          socket.emit('chat:message', payload);
-          if (input) input.value = '';
-        });
+      var payload = { body: text };
+      if (!needsCaptchaForSend()) {
+        emitChatMessage(payload);
         return;
       }
-      pushContactToServer();
-      socket.emit('chat:message', payload);
-      if (input) input.value = '';
+      if (!captchaForm || !window.SiteCaptcha || typeof window.SiteCaptcha.getToken !== 'function') {
+        setStatus(MSG_CAPTCHA);
+        showCaptchaError();
+        return;
+      }
+      setStatus('');
+      hideCaptchaError();
+      window.SiteCaptcha.getToken(captchaForm)
+        .then(function(captcha) {
+          payload.captcha = captcha;
+          emitChatMessage(payload);
+        })
+        .catch(function() {
+          setStatus(MSG_CAPTCHA);
+          showCaptchaError();
+        });
     }
     if (sendBtn) sendBtn.addEventListener('click', send);
     if (input) {
@@ -698,11 +818,12 @@
         if (!$carousel.length) return;
 
         var carousel = $carousel[0];
-        var HERO_VIDEO_DELAY_MS = 200;
+        var HERO_VIDEO_DELAY_MS = 120;
         var videosReady = false;
+        var heroInViewport = true;
 
         function loadHeroVideo(videoEl) {
-            if (!videoEl) return;
+            if (!videoEl || !heroInViewport || document.hidden) return;
             if (videoEl.dataset.loaded === "1") {
                 var p1 = videoEl.play();
                 if (p1 && typeof p1.catch === "function") p1.catch(function () {});
@@ -721,6 +842,7 @@
             source.src = src;
             source.type = guessVideoMimeFromSrc(src);
             videoEl.appendChild(source);
+            videoEl.preload = "metadata";
             videoEl.dataset.loaded = "1";
             videoEl.load();
             var p2 = videoEl.play();
@@ -729,7 +851,7 @@
 
         function pauseAllHeroVideos() {
             carousel.querySelectorAll(".hero-carousel-video").forEach(function (v) {
-                v.pause();
+                if (!v.paused) v.pause();
             });
         }
 
@@ -748,13 +870,14 @@
 
         function syncActiveSlideVideo() {
             pauseAllHeroVideos();
-            if (!videosReady) return;
+            if (!videosReady || !heroInViewport || document.hidden) return;
             var activeItem = carousel.querySelector(".carousel-item.active");
             var active = pickVisibleHeroVideo(activeItem);
             if (active) loadHeroVideo(active);
         }
 
         function scheduleFirstSlideVideo() {
+            if (!heroInViewport || document.hidden) return;
             var activeItem = carousel.querySelector(".carousel-item.active");
             var first = pickVisibleHeroVideo(activeItem);
             if (!first) return;
@@ -762,6 +885,25 @@
                 loadHeroVideo(first);
             }, 0);
         }
+
+        if (typeof IntersectionObserver !== "undefined") {
+            var heroObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    heroInViewport = entry.isIntersecting;
+                    if (heroInViewport) {
+                        syncActiveSlideVideo();
+                    } else {
+                        pauseAllHeroVideos();
+                    }
+                });
+            }, { threshold: 0.05 });
+            heroObserver.observe(carousel);
+        }
+
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) pauseAllHeroVideos();
+            else syncActiveSlideVideo();
+        });
 
         $carousel.on("slid.bs.carousel", function () {
             syncActiveSlideVideo();
@@ -884,52 +1026,6 @@
                 }
             });
         }
-        // Type of user check or other init can go here
-
-        const loginForm = document.getElementById('headerLoginForm');
-        if (loginForm) {
-            loginForm.addEventListener('submit', function (e) {
-                e.preventDefault();
-                const formData = new FormData(e.target);
-                const errorDiv = document.getElementById('headerLoginError');
-                const submitBtn = e.target.querySelector('button[type="submit"]');
-
-                // Reset error
-                errorDiv.classList.add('d-none');
-                errorDiv.textContent = '';
-                submitBtn.disabled = true;
-
-                fetch('/api/customer/login', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'CSRF-Token': formData.get('_csrf')
-                    },
-                    body: JSON.stringify({
-                        email: formData.get('email'),
-                        password: formData.get('password'),
-                        _csrf: formData.get('_csrf'),
-                        skip_turnstile: true
-                    })
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            window.location.href = '/customer/account';
-                        } else {
-                            // Redirect to login page on invalid credentials (header form has no turnstile)
-                            window.location.href = '/customer/login?error=' + encodeURIComponent(data.error || 'Invalid credentials');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        errorDiv.textContent = 'An error occurred. Please try again.';
-                        errorDiv.classList.remove('d-none');
-                        submitBtn.disabled = false;
-                    });
-            });
-        }
-
         // Logout Handler
         const logoutBtn = document.getElementById('headerLogoutBtn');
         if (logoutBtn) {
@@ -1295,11 +1391,14 @@
             if (originals.length < 2) return;
 
             var total = originals.length;
+            // Only clone the minimal edge buffer needed for seamless wrap (instead of 4x full track)
+            var bufferCount = Math.min(total, 4);
             var animating = false;
-            var index = 0;
+            var index = bufferCount;
             var doneTimer = null;
             var drag = null;
             var suppressClick = false;
+            var cachedStep = 0;
 
             function makeClone(slide) {
                 var clone = slide.cloneNode(true);
@@ -1310,12 +1409,19 @@
             }
 
             track.innerHTML = '';
-            originals.forEach(function (slide) { track.appendChild(makeClone(slide)); });
+            // Prepend last `bufferCount` clones
+            for (var p = total - bufferCount; p < total; p++) {
+                track.appendChild(makeClone(originals[p]));
+            }
+            // Append real slides
             originals.forEach(function (slide) { track.appendChild(slide); });
-            originals.forEach(function (slide) { track.appendChild(makeClone(slide)); });
-            originals.forEach(function (slide) { track.appendChild(makeClone(slide)); });
+            // Append first `bufferCount + 1` clones (covers 4 visible + 1 step ahead)
+            var tailCount = Math.min(total, bufferCount + 1);
+            for (var t = 0; t < tailCount; t++) {
+                track.appendChild(makeClone(originals[t]));
+            }
 
-            function slideStep() {
+            function measureSlideStep() {
                 var first = track.querySelector('.home-couture-rail-slide');
                 if (!first) return viewport.clientWidth / 4;
                 var w = first.getBoundingClientRect().width;
@@ -1323,36 +1429,42 @@
                 return w + gap;
             }
 
-            function setOffset(i, animate, extraPx) {
+            function slideStep() {
+                if (!cachedStep) cachedStep = measureSlideStep();
+                return cachedStep;
+            }
+
+            function setOffset(i, animate, extraPx, forceReflow) {
                 var w = slideStep();
                 var x = (-i * w) + (extraPx || 0);
                 track.style.transition = animate
                     ? 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)'
                     : 'none';
                 track.style.transform = 'translate3d(' + x + 'px, 0, 0)';
-                if (!animate) {
+                if (forceReflow) {
                     void track.offsetWidth;
                 }
             }
 
-            index = total;
-            setOffset(index, false);
+            index = bufferCount;
+            setOffset(index, false, 0, false);
 
             function normalize() {
-                if (index >= total * 2) {
+                if (index >= bufferCount + total) {
                     index -= total;
-                    setOffset(index, false);
-                } else if (index < total) {
+                    setOffset(index, false, 0, true);
+                } else if (index < bufferCount) {
                     index += total;
-                    setOffset(index, false);
+                    setOffset(index, false, 0, true);
                 }
             }
 
             function step(dir) {
                 if (animating) return;
                 animating = true;
+                track.style.willChange = 'transform';
                 index += dir;
-                setOffset(index, true);
+                setOffset(index, true, 0, false);
 
                 function finish() {
                     if (!animating) return;
@@ -1363,6 +1475,7 @@
                     }
                     track.removeEventListener('transitionend', onEnd);
                     normalize();
+                    track.style.willChange = 'auto';
                 }
 
                 function onEnd(e) {
@@ -1479,7 +1592,8 @@
             window.addEventListener('resize', function () {
                 clearTimeout(resizeTimer);
                 resizeTimer = setTimeout(function () {
-                    setOffset(index, false);
+                    cachedStep = measureSlideStep();
+                    setOffset(index, false, 0, false);
                 }, 120);
             });
         });

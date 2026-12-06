@@ -19,13 +19,17 @@
         var fallbackImg = (typeof siteImage !== 'undefined' ? siteImage : '/images/no-image.jpg');
         var productHero = function(p) {
             if (p && p.images && p.images.length > 0) {
-                return p.images[0].image_url || p.images[0].thumb_url || fallbackImg;
+                return (typeof productListingImageUrl === 'function')
+                    ? productListingImageUrl(p.images[0], fallbackImg)
+                    : (p.images[0].thumb_url || p.images[0].image_url || fallbackImg);
             }
             return fallbackImg;
         };
         var productThumb = function(p) {
             if (p && p.images && p.images.length > 0) {
-                return p.images[0].image_url || p.images[0].thumb_url || fallbackImg;
+                return (typeof productListingImageUrl === 'function')
+                    ? productListingImageUrl(p.images[0], fallbackImg)
+                    : (p.images[0].thumb_url || p.images[0].image_url || fallbackImg);
             }
             return fallbackImg;
         };
@@ -75,14 +79,14 @@
                                     data-href="/shop/product/<%= product.slug %>"
                                     data-alt="<%= product.name %>"
                                     aria-label="Select <%= product.name %>">
-                                    <img src="<%= productThumb(product) %>" alt="<%= product.name %>" loading="lazy" />
+                                    <img src="<%= productThumb(product) %>" alt="<%= product.name %>" loading="lazy" decoding="async" />
                             </button>
                         <% }); %>
                     </div>
                 </div>
             </div>
             <a class="home-shop-look-image" href="/shop/product/<%= firstProduct.slug %>" data-shop-look-image aria-label="<%= firstProduct.name %>">
-                <img src="<%= productHero(firstProduct) %>" alt="<%= firstProduct.name %>" loading="lazy" />
+                <img src="<%= productHero(firstProduct) %>" alt="<%= firstProduct.name %>" loading="lazy" decoding="async" />
             </a>
         </div>
     </section>

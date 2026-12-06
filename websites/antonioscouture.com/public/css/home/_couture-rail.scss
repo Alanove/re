@@ -82,7 +82,6 @@ body.home {
     width: 100%;
     height: 100%;
     gap: $home-bleed-gap;
-    will-change: transform;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -110,6 +109,25 @@ body.home {
       transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .home-couture-rail-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2;
+      padding: 56px 16px 22px;
+      background: linear-gradient(to top, rgba($black, 0.62), rgba($black, 0));
+      color: $white;
+      font-family: $font-family-sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      line-height: 1.35;
+      text-align: center;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
     @media (hover: hover) {
       &:hover img,
       &:focus-visible img {
@@ -132,7 +150,6 @@ body.home {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    backdrop-filter: blur(4px);
     transition: background 0.2s ease, border-color 0.2s ease;
 
     &:hover,
@@ -154,15 +171,16 @@ body.home {
   @media (max-width: 991.98px) {
     .home-couture-rail-viewport,
     .home-couture-rail--has-title .home-couture-rail-viewport {
-      height: 85vh;
-      height: 85dvh;
+      height: auto;
     }
 
-    // Two visible: one gutter between them
+    // Two visible with natural 2:3 portrait aspect ratio (avoids skinny 1:4 strips)
     .home-couture-rail-slide {
       flex: 0 0 calc((100% - #{$home-bleed-gap}) / 2);
       width: calc((100% - #{$home-bleed-gap}) / 2);
       max-width: calc((100% - #{$home-bleed-gap}) / 2);
+      height: auto;
+      aspect-ratio: 2 / 3;
     }
 
     .home-couture-rail-arrow {

@@ -3,18 +3,17 @@ import { AdminMenuService } from '../services/adminMenuService';
 import { usersService } from '../services/usersService';
 import { SiteSettingsService } from '../services/siteSettingsService';
 import { envConfig } from '../../src/config/env.config';
-import { getTurnstileSiteKey, isTurnstileEnabled, verifyTurnstileToken } from '../../src/utils/turnstile';
+import { CAPTCHA_FAILED_MESSAGE, captchaService } from '../../src/services/captchaService';
 
 const menuService = AdminMenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
 
 /** Fields shared by all admin login renders; includes Dev Login autofills in non-production. */
-async function loginPageLocals(extra: Record<string, unknown>): Promise<Record<string, unknown>> {
+function loginPageLocals(extra: Record<string, unknown>): Record<string, unknown> {
   const isDevelopment = envConfig.nodeEnv !== 'production';
   const showDevQuickLogin = envConfig.devLikeRuntime;
   return {
     title: 'Admin Login',
-    turnstileSiteKey: isDevelopment ? undefined : await getTurnstileSiteKey(),
     isDevelopment,
     showDevQuickLogin,
     layout: false,
@@ -61,7 +60,7 @@ export class AdminController {
         'X-Frame-Options': 'DENY'
       });
       
-      res.render('auth/login', await loginPageLocals({
+      res.render('auth/login', loginPageLocals({
         siteTitle: siteTitle,
         error: error || undefined,
         csrfToken: csrfToken, // Explicitly pass CSRF token
@@ -86,12 +85,10 @@ export class AdminController {
         'Expires': '0'
       });
       
-      const { email, password, 'cf-turnstile-response': turnstileToken } = req.body;
-      
-      console.log(`[LOGIN POST] Email: ${email ? email.substring(0, 5) + '...' : 'missing'}, Password: ${password ? 'provided' : 'missing'}, Turnstile: ${turnstileToken ? `provided (length: ${turnstileToken.length})` : 'missing'}`);
-      if (turnstileToken && turnstileToken.length < 10) {
-        console.warn(`[LOGIN POST] ⚠️ WARNING: Turnstile token is suspiciously short (${turnstileToken.length} chars). Expected 100+ characters. Token value: ${turnstileToken}`);
-      }
+      const { email, password } = req.body;
+      const captchaToken = typeof req.body?.captcha === 'string' ? req.body.captcha : '';
+
+      console.log(`[LOGIN POST] Email: ${email ? email.substring(0, 5) + '...' : 'missing'}, Password: ${password ? 'provided' : 'missing'}`);
       
       // Validation
       if (!email || !password) {
@@ -99,48 +96,21 @@ export class AdminController {
         // Get site settings
         const siteTitle = await siteSettingsService.getSiteTitle();
         
-        return res.render('auth/login', await loginPageLocals({
+        return res.render('auth/login', loginPageLocals({
           siteTitle,
           error: 'Email and password are required.',
         }));
       }
 
-      // Verify Turnstile token if configured and in production
-      // Skip Turnstile validation in development mode
-      if (envConfig.nodeEnv === 'production' && (await isTurnstileEnabled())) {
-        console.log(`[LOGIN POST] Production mode: Verifying Turnstile token...`);
-        // Check if token is valid length (Turnstile tokens are typically 100+ characters)
-        if (!turnstileToken || turnstileToken.length < 10) {
-          console.warn(`[LOGIN POST] ⚠️ Turnstile token is missing or too short (${turnstileToken?.length || 0} chars). This usually means the Turnstile widget didn't load properly.`);
-          console.warn(`[LOGIN POST] ⚠️ Possible causes: CSP blocking scripts, network issues, or Turnstile widget not initialized.`);
-          console.warn(`[LOGIN POST] ⚠️ For now, skipping Turnstile validation to allow login. Please fix the Turnstile widget issue.`);
-          // For now, allow login to proceed if Turnstile widget isn't working
-          // TODO: Fix Turnstile widget loading issue
-        } else {
-          console.log(`[LOGIN POST] Verifying Turnstile token...`);
-          const remoteip = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-          const isTurnstileValid = await verifyTurnstileToken(turnstileToken, remoteip as string);
-          
-          console.log(`[LOGIN POST] Turnstile validation result: ${isTurnstileValid ? 'PASSED' : 'FAILED'}`);
-          
-          if (!isTurnstileValid) {
-            console.log(`[LOGIN POST] Turnstile validation failed, returning error`);
-            // Get site settings
-            const siteTitle = await siteSettingsService.getSiteTitle();
-            
-            return res.render('auth/login', await loginPageLocals({
-              siteTitle,
-              error: 'Security verification failed. Please try again.',
-            }));
-          }
-        }
-      } else {
-        // Development mode: Skip Turnstile verification
-        if (envConfig.nodeEnv !== 'production') {
-          console.log(`[LOGIN POST] Development mode: Skipping Turnstile verification`);
-        }
+      if (!captchaService.isValid(captchaToken, 'admin-login', typeof req.ip === 'string' ? req.ip : '')) {
+        const siteTitle = await siteSettingsService.getSiteTitle();
+        return res.render('auth/login', loginPageLocals({
+          siteTitle,
+          error: CAPTCHA_FAILED_MESSAGE,
+          csrfToken: (res.locals as any).csrfToken || '',
+        }));
       }
-      
+
       // Authenticate user
       console.log(`[LOGIN POST] Authenticating user...`);
       const user = await usersService.authenticateUser(email, password);
@@ -159,8 +129,8 @@ export class AdminController {
         req.session.save((err) => {
           if (err) {
             console.error('[LOGIN POST] ❌ Session save failed:', err);
-            siteSettingsService.getSiteTitle().then(async (siteTitle) => {
-              res.render('auth/login', await loginPageLocals({
+            siteSettingsService.getSiteTitle().then((siteTitle) => {
+              res.render('auth/login', loginPageLocals({
                 siteTitle,
                 error: 'Session error. Please try again.',
               }));
@@ -175,7 +145,7 @@ export class AdminController {
         // Get site settings
         const siteTitle = await siteSettingsService.getSiteTitle();
         
-        res.render('auth/login', await loginPageLocals({
+        res.render('auth/login', loginPageLocals({
           siteTitle,
           error: 'Invalid email or password.',
         }));
@@ -185,7 +155,7 @@ export class AdminController {
       // Get site settings
       const siteTitle = await siteSettingsService.getSiteTitle();
       
-      res.render('auth/login', await loginPageLocals({
+      res.render('auth/login', loginPageLocals({
         siteTitle,
         error: 'An error occurred during login.',
       }));

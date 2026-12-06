@@ -53,7 +53,7 @@
     .lux-nav-mobile-only {
         display: flex !important;
         flex: 0 0 auto;
-        gap: 12px;
+        gap: 2px;
 
         @media (min-width: $lux-header-desktop-min) {
             display: none !important;
@@ -367,7 +367,6 @@
             object-position: center top;
             display: block;
             transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-            will-change: transform;
         }
 
         &::after {
@@ -660,8 +659,8 @@
 
     .lux-cart-badge {
         position: absolute;
-        top: -0.35rem;
-        right: -0.55rem;
+        top: 6px;
+        right: 4px;
         min-width: 1rem;
         height: 1rem;
         padding: 0 0.28rem;
@@ -817,9 +816,9 @@ body.lux-hero-overlay .luxury-header.lux-header--pinned {
             // max-width on `auto` grid tracks when a wide wordmark img has intrinsic min-width).
             grid-template-columns: auto minmax(0, 1fr) auto;
             align-items: center;
-            padding: 10px $lux-bar-padding-x-mobile;
+            padding: 6px calc(#{$lux-bar-padding-x-mobile} - 10px);
             min-width: 0;
-            gap: 0.5rem;
+            gap: 0.25rem;
         }
 
         .lux-utilities .lux-util-label {
@@ -871,6 +870,11 @@ body.lux-hero-overlay .luxury-header.lux-header--pinned {
         }
 
         .lux-nav-mobile-only .lux-toolbar-mobile {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
             color: $black;
             font-size: 1rem;
             opacity: 1;

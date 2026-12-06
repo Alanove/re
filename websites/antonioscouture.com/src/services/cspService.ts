@@ -131,11 +131,11 @@ export function getCspConfig(isProduction: boolean) {
 
   return {
     directives: {
-      // Script sources: Allow self, CDNs, Cloudflare Turnstile, NetCommerce, and inline scripts
+      // Script sources: Allow self, CDNs, NetCommerce, and inline scripts
       scriptSrc,
       // Style sources: Allow self, CDNs, Google Fonts, and inline styles
       styleSrc: parseCspDirective(process.env.CSP_STYLE_SRC, defaultStyleSrc),
-      // Frame sources: Allow self, Google Maps, YouTube, Cloudflare Turnstile, and NetCommerce
+      // Frame sources: Allow self, Google Maps, YouTube, and NetCommerce
       frameSrc,
       // Object sources: Block all object/embed tags for security
       objectSrc: parseCspDirective(process.env.CSP_OBJECT_SRC, defaultObjectSrc),
@@ -145,7 +145,9 @@ export function getCspConfig(isProduction: boolean) {
       imgSrc: parseCspDirective(process.env.CSP_IMG_SRC, defaultImgSrc),
       // Font sources: Allow self, CDN fonts, and Google Fonts
       fontSrc: parseCspDirective(process.env.CSP_FONT_SRC, defaultFontSrc),
-      // Connect sources: Allow API calls to self, CDNs, Cloudflare Turnstile, and Google Analytics
+      // Captcha web worker (same-origin /captcha/captcha-worker.js)
+      workerSrc: ["'self'"],
+      // Connect sources: Allow API calls to self, CDNs, and Google Analytics
       connectSrc: (() => {
         const connectSrc = parseCspDirective(process.env.CSP_CONNECT_SRC, defaultConnectSrc);
         // GA4 gtag sends POST to /g/collect; allow main and regional endpoints

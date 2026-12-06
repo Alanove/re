@@ -1,15 +1,16 @@
 <%
   var heroVideo = typeof categoryVideoUrl !== 'undefined' ? categoryVideoUrl : '';
-  var heroPoster = typeof categoryVideoPosterUrl !== 'undefined' ? categoryVideoPosterUrl : '';
+  var rawHeroPoster = typeof categoryVideoPosterUrl !== 'undefined' ? categoryVideoPosterUrl : '';
+  var heroPoster = (typeof preferSiblingWebpUrl === 'function' && rawHeroPoster) ? preferSiblingWebpUrl(rawHeroPoster) : rawHeroPoster;
 %>
 
 <% if (heroVideo) { %>
 <section class="shop-category-hero" aria-label="Category hero">
     <div class="shop-category-hero__media">
         <% if (heroPoster) { %>
-            <img class="shop-category-hero__poster" src="<%= heroPoster %>" alt="" aria-hidden="true" />
+            <img class="shop-category-hero__poster" src="<%= heroPoster %>" alt="" aria-hidden="true" fetchpriority="high" decoding="async" />
         <% } %>
-        <video class="shop-category-hero__video" muted loop playsinline autoplay preload="auto">
+        <video class="shop-category-hero__video" muted loop playsinline autoplay preload="metadata" data-viewport-video="1">
             <source src="<%= heroVideo %>" type="video/mp4" />
         </video>
     </div>

@@ -23,27 +23,23 @@
             <% if (typeof slides !== 'undefined' && slides && slides.length > 0) { %>
                 <% slides.forEach((slide, index) => { %>
                     <div class="carousel-item <%= index === 0 ? 'active' : '' %>" data-slide-duration-sec="<%= (slide.durationSeconds && slide.durationSeconds > 0) ? Math.min(600, slide.durationSeconds) : 5 %>">
-                        <% const posterSrc = slide.posterImage
+                        <% const rawPosterSrc = slide.posterImage
                             ? (slide.posterImage.startsWith('http') || slide.posterImage.startsWith('/') ? slide.posterImage : '/images/slide/' + slide.posterImage)
-                            : (slide.image ? (slide.image.startsWith('http') || slide.image.startsWith('/') ? slide.image : '/images/slide/' + slide.image) : ''); %>
+                            : (slide.image ? (slide.image.startsWith('http') || slide.image.startsWith('/') ? slide.image : '/images/slide/' + slide.image) : '');
+                           const posterSrc = (typeof preferSiblingWebpUrl === 'function' && rawPosterSrc) ? preferSiblingWebpUrl(rawPosterSrc) : rawPosterSrc; %>
                         <% if (slide.mediaType === 'video' && slide.videoUrl) { %>
                             <% const videoSrc = slide.videoUrl.startsWith('http') || slide.videoUrl.startsWith('/') ? slide.videoUrl : '/images/slide/' + slide.videoUrl; %>
                             <% if (slide.videoUrlMobile) { %>
                                 <% const videoSrcMobile = slide.videoUrlMobile.startsWith('http') || slide.videoUrlMobile.startsWith('/') ? slide.videoUrlMobile : '/images/slide/' + slide.videoUrlMobile; %>
-                                <video class="hero-carousel-video hero-carousel-video--mobile" muted loop playsinline preload="metadata" poster="<%= posterSrc %>" <% if (index === 0) { %>fetchpriority="high"<% } %>>
-                                    <source src="<%= videoSrcMobile %>" type="video/mp4" />
-                                </video>
-                                <video class="hero-carousel-video hero-carousel-video--desktop" muted loop playsinline preload="metadata" poster="<%= posterSrc %>" <% if (index === 0) { %>fetchpriority="high"<% } %>>
-                                    <source src="<%= videoSrc %>" type="video/mp4" />
-                                </video>
+                                <video class="hero-carousel-video hero-carousel-video--mobile" muted loop playsinline preload="none" poster="<%= posterSrc %>" data-video-src="<%= videoSrcMobile %>"<% if (index === 0) { %> fetchpriority="high"<% } %>></video>
+                                <video class="hero-carousel-video hero-carousel-video--desktop" muted loop playsinline preload="none" poster="<%= posterSrc %>" data-video-src="<%= videoSrc %>"<% if (index === 0) { %> fetchpriority="high"<% } %>></video>
                             <% } else { %>
-                                <video class="hero-carousel-video" muted loop playsinline preload="metadata" poster="<%= posterSrc %>" <% if (index === 0) { %>fetchpriority="high"<% } %>>
-                                    <source src="<%= videoSrc %>" type="video/mp4" />
-                                </video>
+                                <video class="hero-carousel-video" muted loop playsinline preload="none" poster="<%= posterSrc %>" data-video-src="<%= videoSrc %>"<% if (index === 0) { %> fetchpriority="high"<% } %>></video>
                             <% } %>
                         <% } else { %>
-                            <% const imgSrc = slide.image && (slide.image.startsWith('http') || slide.image.startsWith('/')) ? slide.image : '/images/slide/' + (slide.image || ''); %>
-                            <img src="<%= imgSrc %>" alt="<%= slide.alt || slide.title || '' %>" />
+                            <% const rawImgSrc = slide.image && (slide.image.startsWith('http') || slide.image.startsWith('/')) ? slide.image : '/images/slide/' + (slide.image || '');
+                               const imgSrc = (typeof preferSiblingWebpUrl === 'function' && rawImgSrc) ? preferSiblingWebpUrl(rawImgSrc) : rawImgSrc; %>
+                            <img src="<%= imgSrc %>" alt="<%= slide.alt || slide.title || '' %>"<% if (index === 0) { %> fetchpriority="high"<% } else { %> loading="lazy"<% } %> decoding="async" />
                         <% } %>
                         <div class="carousel-caption">
                             <% if (slide.subtitle) { %>
@@ -75,12 +71,7 @@
 <!-- Homepage blocks (Admin → Homepage builder) -->
 <%
     var homeBlocksList = (typeof homeBlocks !== 'undefined' && homeBlocks) ? homeBlocks : [];
-    var showHomeConfirmationModal = false;
     var shopLookIndex = 0;
-    homeBlocksList.forEach(function(b) {
-        if (b.type === 'products_list' && b.products && b.products.length) showHomeConfirmationModal = true;
-        if (b.type === 'category_display' && b.config && b.config.displayMode === 'shop_the_look' && b.products && b.products.length) showHomeConfirmationModal = true;
-    });
 
     function isSplitScreenCategoryBlock(b) {
         return b && b.type === 'category_display' && b.config && b.config.displayMode === 'fullscreen';
@@ -158,11 +149,3 @@
         <% } %>
     </div>
 </section>
-
-<%# Confirmation modal for Add to Cart on home page product sections %>
-<%
-    if (showHomeConfirmationModal) {
-%>
-    <%- include('partials/confirmation-modal') %>
-    <%- include('partials/variant-selection-modal') %>
-<% } %>

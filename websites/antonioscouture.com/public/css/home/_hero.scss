@@ -51,11 +51,14 @@ body.home {
                 content: '';
                 position: absolute;
                 inset: 0;
+                // Subtle top scrim improves white nav readability over bright fabrics; bottom scrim anchors caption
                 background: linear-gradient(
                     180deg,
-                    rgba(0, 0, 0, 0.05) 0%,
-                    rgba(0, 0, 0, 0.0) 30%,
-                    rgba(0, 0, 0, 0.45) 100%
+                    rgba(0, 0, 0, 0.44) 0%,
+                    rgba(0, 0, 0, 0.16) 14%,
+                    rgba(0, 0, 0, 0.0) 32%,
+                    rgba(0, 0, 0, 0.0) 62%,
+                    rgba(0, 0, 0, 0.48) 100%
                 );
                 pointer-events: none;
             }
@@ -113,7 +116,8 @@ body.home {
     .luxury-hero + .luxury-hero-tagline,
     .home-shop-banner .luxury-hero-tagline {
         text-align: center;
-        padding: 56px 24px 24px;
+        padding: 72px 24px 28px;
+        scroll-margin-top: 84px;
         font-family: $font-family-sans-serif;
         text-transform: uppercase;
 

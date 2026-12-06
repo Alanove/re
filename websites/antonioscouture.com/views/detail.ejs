@@ -44,24 +44,25 @@
                 <div class="pdp-gallery-stack d-none d-lg-flex">
                     <% if (pdpVideoUrl) { %>
                         <div class="pdp-gallery-item pdp-gallery-item--video">
-                            <video class="pdp-gallery-video" muted loop playsinline autoplay preload="metadata" controls>
-                                <source src="<%= pdpVideoUrl %>" type="video/mp4" />
-                            </video>
+                            <video class="pdp-gallery-video" muted loop playsinline preload="none" data-lazy-video-src="<%= pdpVideoUrl %>" controls></video>
                         </div>
                     <% } %>
                     <% if (product.images && product.images.length > 0) { %>
                         <% product.images.forEach(function(image, index) { %>
                             <% const imgCaption = String(image.alt_text || product.name || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); %>
                             <% const galleryIndex = (pdpVideoUrl ? 1 : 0) + index; %>
+                            <% const pdpDisplayImg = (typeof productListingImageUrl === 'function') ? productListingImageUrl(image, image.image_url) : (image.thumb_url || image.image_url); %>
                             <a href="<%= image.image_url %>"
                                class="pdp-gallery-item product-carousel-lightbox"
                                data-fancybox="product-detail-gallery"
                                data-gallery-index="<%= galleryIndex %>"
                                data-caption="<%= imgCaption %>"
                                aria-label="View larger image <%= index + 1 %>">
-                                <img src="<%= image.image_url %>"
+                                <img src="<%= pdpDisplayImg %>"
                                      alt="<%= image.alt_text || product.name %>"
-                                     loading="<%= (!pdpVideoUrl && index === 0) ? 'eager' : 'lazy' %>">
+                                     loading="<%= (!pdpVideoUrl && index === 0) ? 'eager' : 'lazy' %>"
+                                     <% if (!pdpVideoUrl && index === 0) { %>fetchpriority="high"<% } %>
+                                     decoding="async">
                             </a>
                         <% }); %>
                     <% } %>
@@ -76,9 +77,7 @@
                         <% if (pdpVideoUrl) { %>
                             <div class="carousel-item active" data-gallery-index="0">
                                 <div class="pdp-gallery-item pdp-gallery-item--video">
-                                    <video class="pdp-mobile-carousel-img pdp-gallery-video" muted loop playsinline autoplay preload="metadata" controls>
-                                        <source src="<%= pdpVideoUrl %>" type="video/mp4" />
-                                    </video>
+                                    <video class="pdp-mobile-carousel-img pdp-gallery-video" muted loop playsinline preload="none" data-lazy-video-src="<%= pdpVideoUrl %>" controls></video>
                                 </div>
                             </div>
                         <% } %>
@@ -86,6 +85,7 @@
                             <% product.images.forEach(function(image, index) { %>
                                 <% const imgCaption = String(image.alt_text || product.name || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); %>
                                 <% const galleryIndex = (pdpVideoUrl ? 1 : 0) + index; %>
+                                <% const pdpDisplayImg = (typeof productListingImageUrl === 'function') ? productListingImageUrl(image, image.image_url) : (image.thumb_url || image.image_url); %>
                                 <div class="carousel-item<%= (!pdpVideoUrl && index === 0) ? ' active' : '' %>" data-gallery-index="<%= galleryIndex %>">
                                     <a href="<%= image.image_url %>"
                                        class="pdp-gallery-item product-carousel-lightbox"
@@ -93,10 +93,11 @@
                                        data-gallery-index="<%= galleryIndex %>"
                                        data-caption="<%= imgCaption %>"
                                        aria-label="View larger image <%= index + 1 %>">
-                                        <img src="<%= image.image_url %>"
+                                        <img src="<%= pdpDisplayImg %>"
                                              class="pdp-mobile-carousel-img"
                                              alt="<%= image.alt_text || product.name %>"
-                                             loading="<%= (!pdpVideoUrl && index === 0) ? 'eager' : 'lazy' %>"
+                                             loading="lazy"
+                                             decoding="async"
                                              draggable="false">
                                     </a>
                                 </div>
@@ -122,6 +123,12 @@
             <div class="pdp-info-sticky">
                 <% if (pdpOnSale) { %>
                     <div class="pdp-sale-badge">Sale</div>
+                <% } %>
+
+                <% if (product.category && product.category.name) { %>
+                    <div class="pdp-collection-eyebrow">
+                        <a href="/shop/category/<%= product.category.slug %>"><%= product.category.name %></a>
+                    </div>
                 <% } %>
 
                 <div class="pdp-title-row">

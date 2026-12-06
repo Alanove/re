@@ -1,0 +1,21 @@
+<%
+	const captchaId = locals.captchaId || 'captcha';
+	const captchaError = locals.captchaError || '';
+	const captchaOnDark = locals.captchaOnDark ? ' site-captcha--on-dark' : '';
+	const _ct = function (key, fallback) {
+		if (typeof t !== 'function') return fallback;
+		const s = t(key);
+		return (s && s !== key) ? s : fallback;
+	};
+%>
+<div class="form-captcha">
+	<input type="hidden" name="captcha" value="" />
+	<div class="site-captcha<%= captchaOnDark %>" data-captcha-status
+		data-text-idle="<%= _ct('captcha.idle', 'Spam protection is ready.') %>"
+		data-text-solving="<%= _ct('captcha.solving', 'Checking that you are human...') %>"
+		data-text-ready="<%= _ct('captcha.ready', 'Verified. You can send the form.') %>"
+		data-text-error="<%= _ct('captcha.error', 'The spam check could not finish.') %>"
+		data-text-retry="<%= _ct('captcha.retry', 'Try again') %>"></div>
+	<noscript><p class="site-captcha-noscript"><%= _ct('captcha.noscript', 'Please turn on JavaScript to send this form. It runs a quick spam check.') %></p></noscript>
+	<p class="form-error" id="<%= captchaId %>-error" data-error-for="captcha"><%= captchaError %></p>
+</div>
