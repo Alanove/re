@@ -74,6 +74,12 @@
   border-bottom: 1px solid t.$color-outline-variant;
   box-shadow: t.$shadow-sm;
 
+  // Clip the closed mobile drawer so its off-screen shift does not widen the page.
+  // The open drawer hangs below the bar, so clipping is lifted then.
+  @include m.down(lg) {
+    overflow: clip;
+  }
+
   &__inner {
     @include m.container;
     height: t.$header-height;
@@ -81,6 +87,12 @@
     align-items: center;
     justify-content: space-between;
     gap: t.$space-lg;
+  }
+}
+
+body.nav-open .site-header {
+  @include m.down(lg) {
+    overflow: visible;
   }
 }
 
