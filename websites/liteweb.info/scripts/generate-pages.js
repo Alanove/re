@@ -8,7 +8,7 @@ const path = require("path");
 const { page, SHOW_PORTFOLIO } = require("./layout");
 const { CATEGORIES, sites, sitesByCategory } = require("./portfolio-data");
 const { loadEnv } = require("./load-env");
-const { SITE_URL, PUBLIC_EMAIL, PHONE, absUrl, seoHead, serviceNode, faqNode, socialUrls } = require("./seo");
+const { SITE_URL, PUBLIC_EMAIL, PHONE, absUrl, seoHead, serviceNode, faqNode, blogPostingNode, socialUrls } = require("./seo");
 const { LOCALES, SHOW_ARABIC, assertSameKeys } = require("./i18n");
 
 loadEnv();
@@ -657,6 +657,7 @@ ${ctaBanner({ title: pf.ctaTitle, text: pf.ctaText, cta: t.common.startProject }
       ${priceCard({ compact: true, tier: pr.listingsTier, name: t.nav.marketplace, price: t.common.customQuote, note: pr.listingsNote, features: [pr.listingsFeature], cta: pr.requestQuote, moreHref: "product-listings-platform.html" })}
       ${priceCard({ compact: true, tier: pr.erpTier, name: t.nav.erp, price: t.common.customQuote, note: pr.discoveryNote, features: [pr.erpFeature], cta: pr.requestQuote, moreHref: "product-erp.html" })}
       ${priceCard({ compact: true, tier: pr.accountingTier, name: t.nav.accounting, price: t.common.customQuote, note: pr.discoveryNote, features: [pr.accountingFeature], cta: pr.requestQuote, moreHref: "product-accounting.html" })}
+      ${priceCard({ compact: true, tier: pr.financeTier, name: t.nav.familyFinance, price: t.common.customQuote, note: pr.discoveryNote, features: [pr.financeFeature], cta: pr.requestQuote, moreHref: "product-family-finance.html" })}
       ${priceCard({ compact: true, tier: pr.compoundTier, name: t.nav.compound, price: t.common.customQuote, note: pr.discoveryNote, features: [pr.compoundFeature], cta: pr.requestQuote, moreHref: "product-compound-manager.html" })}
       ${priceCard({ compact: true, tier: pr.hospitalTier, name: t.nav.hospital, price: t.common.customQuote, note: pr.discoveryNote, features: [pr.hospitalFeature], cta: pr.requestQuote, moreHref: "product-hospital-management.html" })}
       ${priceCard({ compact: true, tier: pr.mobileTier, name: t.nav.mobileApps, price: t.common.customQuote, note: pr.discoveryNote, features: [pr.mobileFeature], cta: pr.requestQuote, moreHref: "product-mobile-apps.html" })}
@@ -1055,6 +1056,59 @@ ${productDetailCta({ title: erp.ctaTitle, text: erp.ctaText, cta: erp.cta })}`;
 </section>
 
 ${productDetailCta({ title: ac.ctaTitle, text: ac.ctaText, cta: ac.cta })}`;
+
+  const ff = t.productFamilyFinance;
+  const financeShotFiles = [
+    "product-finance-home.jpg",
+    "product-finance-bills.jpg",
+    "product-finance-reports.jpg",
+    "product-finance-invoices.jpg",
+  ];
+  const productFamilyFinanceBody = `${productHero({
+    eyebrow: ff.eyebrow,
+    titleHtml: ff.heading,
+    lead: ff.lead,
+    img: financeShotFiles[0],
+    alt: ff.alt,
+    secondaryCta: ff.secondaryCta,
+    secondaryHref: "start-a-project.html",
+  })}
+
+<section class="section section--surface">
+  <div class="container">
+    <div class="text-center mb-xl">
+      <h2 class="headline-lg mb-md">${ff.whatTitle}</h2>
+      <p class="body-md max-w-2xl mx-auto">${ff.whatLead}</p>
+    </div>
+    <div class="feature-bento">
+      ${ff.features.map((f) => featureCard({ iconName: f.icon, title: f.title, text: f.text })).join("\n      ")}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="text-center mb-xl max-w-3xl mx-auto">
+      <h2 class="headline-lg mb-md">${ff.shotsTitle}</h2>
+      <p class="body-md">${ff.shotsLead}</p>
+    </div>
+    ${ff.shots
+      .map(
+        (shot, i) => `<div class="feature-row${i % 2 === 1 ? " feature-row--reverse" : ""} mb-xl">
+      <div>
+        <h3 class="headline-md feature-row__title">${escapeHtml(shot.title)}</h3>
+        <p class="body-md">${escapeHtml(shot.lead)}</p>
+      </div>
+      <div class="feature-row__media">
+        <img src="${asset("images/" + financeShotFiles[i])}" alt="${escapeHtml(shot.alt)}" loading="lazy">
+      </div>
+    </div>`
+      )
+      .join("\n    ")}
+  </div>
+</section>
+
+${productDetailCta({ title: ff.ctaTitle, text: ff.ctaText, cta: ff.cta })}`;
 
   const cs = t.productCustom;
   const productCustomSoftwareBody = `${productHero({
@@ -1585,6 +1639,116 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
     { name, file },
   ];
 
+  const blog = t.blog;
+
+  function blogCard(post, featured) {
+    const media = `<a class="${featured ? "blog-featured__media" : "blog-card__media"}" href="${post.file}">
+    <img src="${asset("images/portfolio/antonios-couture.jpg")}" alt="${escapeHtml(post.imageAlt)}"${featured ? ' fetchpriority="high"' : ' loading="lazy"'}>
+  </a>`;
+    if (featured) {
+      return `<article class="blog-featured">
+  ${media}
+  <div class="blog-featured__body">
+    <p class="blog-featured__cat">${escapeHtml(post.category)}</p>
+    <h2 class="headline-md mb-sm"><a href="${post.file}">${escapeHtml(post.title)}</a></h2>
+    <p class="body-md mb-md">${escapeHtml(post.excerpt)}</p>
+    <p class="body-sm">${blog.published} <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time></p>
+    <p class="mt-xl"><a class="btn btn--primary" href="${post.file}">${blog.readPost} ${icon("arrow_forward")}</a></p>
+  </div>
+</article>`;
+    }
+    return `<article class="blog-card">
+  ${media}
+  <div class="blog-card__body">
+    <p class="blog-card__cat">${escapeHtml(post.category)}</p>
+    <h2 class="blog-card__title"><a href="${post.file}">${escapeHtml(post.title)}</a></h2>
+    <p class="card__text">${escapeHtml(post.excerpt)}</p>
+    <p class="body-sm mt-md"><time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time></p>
+  </div>
+</article>`;
+  }
+
+  const blogBody = `<section class="section">
+  <div class="container">
+    <div class="max-w-3xl">
+      <span class="eyebrow eyebrow--green">${blog.eyebrow}</span>
+      <h1 class="headline-xl mb-md">${blog.heading}</h1>
+      <p class="body-lg max-w-2xl">${blog.lead}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    ${blog.posts[0] ? blogCard(blog.posts[0], true) : ""}
+    ${
+      blog.posts.length > 1
+        ? `<div class="portfolio-grid mt-xl">
+      ${blog.posts.slice(1).map((post) => blogCard(post, false)).join("\n")}
+    </div>`
+        : ""
+    }
+  </div>
+</section>`;
+
+  function blogPostBody(post) {
+    const live = sites.find((site) => site.id === post.siteId);
+    const liveUrl = live ? live.url : "";
+    const sections = post.sections
+      .map((section) => `<h2>${escapeHtml(section.heading)}</h2>\n        <p>${escapeHtml(section.text)}</p>`)
+      .join("\n        ");
+    const visit = liveUrl
+      ? `<a class="btn btn--primary" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer">${blog.visitSite} ${icon("open_in_new")}</a>`
+      : "";
+    return `<section class="section">
+  <div class="container">
+    <article class="article">
+      <p class="article__meta">
+        <span>${escapeHtml(post.category)}</span>
+        <span>${blog.published} <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time></span>
+      </p>
+      <h1 class="headline-xl mb-md">${escapeHtml(post.title)}</h1>
+      <p class="body-lg mb-lg">${escapeHtml(post.intro)}</p>
+      <div class="article__hero">
+        <img src="${asset("images/portfolio/antonios-couture.jpg")}" alt="${escapeHtml(post.imageAlt)}">
+      </div>
+      <div class="article__body">
+        ${sections}
+        <p>${escapeHtml(post.close)}</p>
+      </div>
+      <div class="article__actions">
+        ${visit}
+        <a class="btn btn--outline" href="portfolio.html?category=e-commerce">${blog.seePortfolio}</a>
+        <a class="btn btn--outline" href="start-a-project.html">${t.nav.startProject}</a>
+      </div>
+      <p class="mt-xl"><a href="blog.html">${icon("arrow_back")} ${blog.allPosts}</a></p>
+    </article>
+  </div>
+</section>`;
+  }
+
+  const blogPostPages = blog.posts.map((post) => ({
+    file: post.file,
+    title: post.pageTitle,
+    description: post.description,
+    active: "blog",
+    body: blogPostBody(post),
+    image: "images/portfolio/antonios-couture.jpg",
+    ogType: "article",
+    breadcrumbs: [...homeCrumbs, { name: blog.crumb, file: "blog.html" }, { name: post.title, file: post.file }],
+    extraJsonLd: [
+      blogPostingNode({
+        headline: post.title,
+        description: post.description,
+        file: post.file,
+        image: "images/portfolio/antonios-couture.jpg",
+        datePublished: post.dateIso,
+        locale,
+      }),
+    ],
+    sitemapPriority: "0.7",
+  }));
+
   const pages = [
     {
       file: "index.html",
@@ -1625,6 +1789,17 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
       breadcrumbs: [...homeCrumbs, { name: pf.crumb, file: "portfolio.html" }],
       sitemapPriority: "0.8",
     },
+    {
+      file: "blog.html",
+      title: blog.title,
+      description: blog.description,
+      active: "blog",
+      body: blogBody,
+      image: "images/portfolio/antonios-couture.jpg",
+      breadcrumbs: [...homeCrumbs, { name: blog.crumb, file: "blog.html" }],
+      sitemapPriority: "0.7",
+    },
+    ...blogPostPages,
     {
       file: "pricing.html",
       title: pr.title,
@@ -1701,6 +1876,16 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
       image: "images/product-accounting-hero.jpg",
       breadcrumbs: productCrumbs(ac.crumb, "product-accounting.html"),
       extraJsonLd: [serviceNode({ name: ac.serviceName, description: ac.serviceDescription, file: "product-accounting.html", locale })],
+    },
+    {
+      file: "product-family-finance.html",
+      title: ff.title,
+      description: ff.description,
+      active: "products",
+      body: productFamilyFinanceBody,
+      image: "images/product-finance-home.jpg",
+      breadcrumbs: productCrumbs(ff.crumb, "product-family-finance.html"),
+      extraJsonLd: [serviceNode({ name: ff.serviceName, description: ff.serviceDescription, file: "product-family-finance.html", locale })],
     },
     {
       file: "product-compound-manager.html",
@@ -1868,6 +2053,7 @@ LOCALES.forEach((locale) => {
       title: entry.title,
       description: entry.description,
       image: entry.image,
+      type: entry.ogType,
       breadcrumbs: entry.breadcrumbs || [],
       extraJsonLd: entry.extraJsonLd || [],
       locale,
@@ -1908,7 +2094,7 @@ LOCALES.forEach((locale) => {
 writeRobots();
 writeSitemap(sitemapPages);
 
-["blog.html", "blog-detail.html"].forEach((file) => {
+["blog-detail.html"].forEach((file) => {
   const stale = path.join(OUT_DIR, file);
   if (fs.existsSync(stale)) {
     fs.unlinkSync(stale);

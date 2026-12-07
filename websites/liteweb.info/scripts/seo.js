@@ -160,6 +160,21 @@ function serviceNode({ name, description, file, locale = LOCALES[0] }) {
   };
 }
 
+function blogPostingNode({ headline, description, file, image, datePublished, locale = LOCALES[0] }) {
+  return {
+    "@type": "BlogPosting",
+    headline,
+    description,
+    datePublished,
+    image: absAsset(image),
+    url: absUrl(file, locale),
+    mainEntityOfPage: absUrl(file, locale),
+    author: { "@id": `${SITE_URL}/#organization` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    inLanguage: locale.inLanguage,
+  };
+}
+
 function faqNode(items) {
   return {
     "@type": "FAQPage",
@@ -180,6 +195,7 @@ module.exports = {
   seoHead,
   serviceNode,
   faqNode,
+  blogPostingNode,
   socialUrls,
   publicHttpUrl,
 };

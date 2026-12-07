@@ -1,6 +1,6 @@
 /**
  * Shared HTML chrome for LiteWeb static pages.
- * active: 'home' | 'about' | 'products' | 'services' | 'portfolio' | 'pricing' | 'contact'
+ * active: 'home' | 'about' | 'products' | 'services' | 'portfolio' | 'blog' | 'pricing' | 'contact'
  *
  * Flip SHOW_PORTFOLIO to restore Portfolio in nav, footer, and homepage sections.
  * Flip SHOW_ARABIC in scripts/i18n/index.js to publish the Arabic site.
@@ -24,6 +24,7 @@ const NAV_PRODUCTS = [
   { href: "product-accounting.html", labelKey: "accounting", icon: "payments", group: "systems" },
   { href: "product-compound-manager.html", labelKey: "compound", icon: "home_work", group: "systems" },
   { href: "product-hospital-management.html", labelKey: "hospital", icon: "local_hospital", group: "systems" },
+  { href: "product-family-finance.html", labelKey: "familyFinance", icon: "savings", group: "apps" },
   { href: "product-mobile-apps.html", labelKey: "mobileApps", icon: "smartphone", group: "apps" },
   { href: "product-local-ai.html", labelKey: "localAi", icon: "psychology", group: "apps" },
   { href: "product-ai-agents.html", labelKey: "aiAgents", icon: "smart_toy", group: "apps" },
@@ -163,6 +164,7 @@ ${megaMenuColumns(t)}
       </div>
       <a class="site-header__link${isActive(active, "services")}" href="services.html">${t.nav.services}</a>${SHOW_PORTFOLIO ? `
       <a class="site-header__link${isActive(active, "portfolio")}" href="portfolio.html">${t.nav.portfolio}</a>` : ""}
+      <a class="site-header__link${isActive(active, "blog")}" href="blog.html">${t.nav.blog}</a>
       <a class="site-header__link${isActive(active, "pricing")}" href="pricing.html">${t.nav.pricing}</a>
       <a class="site-header__link${isActive(active, "contact")}" href="contact.html">${t.nav.contact}</a>
     </nav>
@@ -198,6 +200,7 @@ ${drawerProductLinks(t)}
     </div>
     <a class="drawer__link${isActive(active, "services")}" href="services.html">${t.nav.services}</a>${SHOW_PORTFOLIO ? `
     <a class="drawer__link${isActive(active, "portfolio")}" href="portfolio.html">${t.nav.portfolio}</a>` : ""}
+    <a class="drawer__link${isActive(active, "blog")}" href="blog.html">${t.nav.blog}</a>
     <a class="drawer__link${isActive(active, "pricing")}" href="pricing.html">${t.nav.pricing}</a>
     <a class="drawer__link${isActive(active, "contact")}" href="contact.html">${t.nav.contact}</a>
   </nav>
@@ -231,6 +234,7 @@ ${footerProductLinks(t)}
         <li><a class="site-footer__link" href="about.html">${t.nav.about}</a></li>
         <li><a class="site-footer__link" href="services.html">${t.nav.services}</a></li>${SHOW_PORTFOLIO ? `
         <li><a class="site-footer__link" href="portfolio.html">${t.nav.portfolio}</a></li>` : ""}
+        <li><a class="site-footer__link" href="blog.html">${t.nav.blog}</a></li>
         <li><a class="site-footer__link" href="pricing.html">${t.nav.pricing}</a></li>
         <li><a class="site-footer__link" href="contact.html">${t.nav.contact}</a></li>
       </ul>
@@ -272,6 +276,12 @@ function page({ title, active, body, darkFooter = false, extraHead = "", locale,
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${prefix}css/main.css">
   <link rel="icon" href="${prefix}favicon.ico" type="image/x-icon">
+  <script async src="https://www.googletagmanager.com/gtm.js?id=G-P4TDPW97PN"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <script>document.documentElement.classList.add("js");</script>
   ${extraHead}
 </head>

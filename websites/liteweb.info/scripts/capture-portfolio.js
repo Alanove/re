@@ -29,6 +29,17 @@ const EXTRA_WAIT_HOSTS = [
   "podvorie-livan.com",
   "guerrasports.com",
   "emdcgroup.com",
+  "zenaassi.com",
+  "gebcosteel.com",
+  "belfaystudios.com",
+  "feed-lb.org",
+  "jahidawehbe.com",
+  "maizingpopcorn.com",
+  "bypec-lb.com",
+  "solutec-lb.com",
+  "thronetrading.com",
+  "wadihco.com",
+  "zadwbarakat.com",
 ];
 
 const DISMISS_NAMES = [
@@ -215,6 +226,63 @@ async function prepareHeroMedia(page) {
   }
 }
 
+async function waitForVisualContent(page) {
+  try {
+    await page.evaluate(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const imgs = Array.from(document.images);
+      for (const img of imgs) {
+        if (img.loading === "lazy") img.loading = "eager";
+        const src = img.getAttribute("data-src") || img.getAttribute("data-lazy-src") || img.currentSrc || img.src;
+        if (src && img.src !== src) img.src = src;
+      }
+      const max = Math.min(document.body.scrollHeight || 0, 1600);
+      window.scrollTo(0, max);
+      await wait(600);
+      window.scrollTo(0, 0);
+      await Promise.all(
+        imgs.map(
+          (img) =>
+            new Promise((resolve) => {
+              if (img.complete && img.naturalWidth > 8) {
+                resolve();
+                return;
+              }
+              const done = () => resolve();
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+              setTimeout(done, 12000);
+            })
+        )
+      );
+    });
+  } catch (err) {
+    console.warn(`  visual wait: ${err.message}`);
+  }
+
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    const ready = await page.evaluate(() => {
+      const bigImage = Array.from(document.images).some(
+        (img) => img.naturalWidth >= 240 && img.naturalHeight >= 80 && img.getBoundingClientRect().height > 40
+      );
+      if (bigImage) return true;
+      return Array.from(document.querySelectorAll("body *")).some((el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width < 480 || box.height < 140) return false;
+        const bg = getComputedStyle(el).backgroundImage;
+        return Boolean(bg && bg !== "none" && bg.includes("url("));
+      });
+    });
+    if (ready) {
+      await page.waitForTimeout(900);
+      return;
+    }
+    await page.waitForTimeout(1000);
+  }
+  console.warn("  visual wait: no large image painted before timeout");
+}
+
 async function capturePlaceholder(page, site, outPath) {
   const safeName = String(site.name).replace(/</g, "&lt;");
   const safeUrl = String(site.url).replace(/</g, "&lt;");
@@ -250,6 +318,7 @@ async function captureSite(page, site) {
     }
     await dismissOverlays(page);
     await prepareHeroMedia(page);
+    if (extraWait) await waitForVisualContent(page);
     await page.waitForTimeout(extraWait ? 1200 : 400);
     await page.screenshot({ path: outPath, type: "jpeg", quality: 82, clip: CLIP });
     console.log(`ok   ${site.id}`);

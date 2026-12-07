@@ -14,7 +14,7 @@ const CATEGORIES = [
 const sites = [
   {
     id: "antonios-couture",
-    url: "https://antonioscouture.liteweb.info/",
+    url: "https://antonioscouture.com/",
     name: "Antonios Couture",
     category: "e-commerce",
     description:
@@ -46,11 +46,19 @@ const sites = [
   },
   {
     id: "e-medical-cyprus",
-    url: "https://e-medicalcyprus.com/",
+    url: "https://emedicalinstruments.com/",
     name: "E-Medical Cyprus",
     category: "company",
     description:
       "Medical technology partner in Larnaca offering dental equipment rental, training, ISO certification, and a certified-clinic directory.",
+  },
+  {
+    id: "belfay-studios",
+    url: "https://www.belfaystudios.com/",
+    name: "Belfay Studios",
+    category: "company",
+    description:
+      "Beirut dubbing house for Arabic dubbing, voiceover, subtitling, and localization for film, TV, games, and e-learning.",
   },
   {
     id: "feed-lebanon",
@@ -58,7 +66,23 @@ const sites = [
     name: "FEED Lebanon",
     category: "company",
     description:
-      "Nonprofit working to break the poverty cycle through food, medical support, education, housing, and community programs across Lebanon.",
+      "Nonprofit working to break the poverty cycle and the poverty mindset through food, medical support, education, housing, and community programs across Lebanon.",
+  },
+  {
+    id: "maizing-popcorn",
+    url: "https://maizingpopcorn.com/",
+    name: "Maizing Popcorn",
+    category: "company",
+    description:
+      "Lebanese popcorn brand with flavors, retail packaging, news, and a map of where to find Maizing.",
+  },
+  {
+    id: "wadihco",
+    url: "https://wadihco.com/",
+    name: "Wadihco",
+    category: "company",
+    description:
+      "Agents and distributors of cigars, cigarettes, beverages, and brands since 1977, with logistics and wholesale partners.",
   },
   {
     id: "bypec",
@@ -90,7 +114,7 @@ const sites = [
     name: "Throne Trading",
     category: "dynamic",
     description:
-      "Lebanese distributor of hotel, jewelry, bank, gun, and home safes — serving banks and businesses since 2002.",
+      "Lebanese distributor of home, hotel, jewelry, bank, and gun safes, vault doors, and filing cabinets — serving banks and businesses since 2002.",
   },
   {
     id: "solutec",
@@ -117,6 +141,14 @@ const sites = [
       "Beqaa construction and trading group supplying building materials, ready-mix, sanitary ware, and related site services.",
   },
   {
+    id: "jahida-wehbe",
+    url: "https://jahidawehbe.com/",
+    name: "Jahida Wehbe",
+    category: "dynamic",
+    description:
+      "Official site of Lebanese singer, composer, and poet Jahida Wehbe — videos, concerts, news, and biography.",
+  },
+  {
     id: "zena-assi",
     url: "https://zenaassi.com/",
     name: "Zena Assi",
@@ -139,6 +171,14 @@ const sites = [
     category: "dynamic",
     description:
       "London property developers and consultants who joint-venture on carefully selected £3M–£30M GDV projects.",
+  },
+  {
+    id: "zad-w-barakat",
+    url: "https://zadwbarakat.com/",
+    name: "Zad w Barakat",
+    category: "religious",
+    description:
+      "Permanent Center for Christian Formation — Arabic articles on scripture and liturgy, a spiritual library, hymns, and questions and answers.",
   },
   {
     id: "mar-antonios",
