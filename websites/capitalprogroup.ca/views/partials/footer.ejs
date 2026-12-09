@@ -3,7 +3,6 @@
 <% const social = settings.socialMedia || {}; %>
 <% const companies = typeof companyPages !== 'undefined' ? companyPages : []; %>
 <% const quickLinks = typeof footerMenu !== 'undefined' && footerMenu.length ? footerMenu : []; %>
-<% const showDisclaimer = typeof currentPage !== 'undefined' && currentPage && currentPage.showInvestiaDisclaimer; %>
 <footer class="footer2 bg-img theme-overlay-blue-dark pt-6 pt-md-8" data-overlay-dark="7" data-background="/images/bg/footer-map.png">
   <div class="container">
     <div class="row mb-6 mb-md-8 mt-n1-9">
@@ -60,14 +59,18 @@
         </div>
       </div>
     </div>
-    <% if (showDisclaimer && settings.investiaDisclaimer) { %>
     <div class="border-top border-color-light-white py-4 small text-white opacity9 investia-disclaimer">
-      <%- settings.investiaDisclaimer %>
-      <% if (settings.privacyPolicyUrl) { %>
-        <p class="mb-0 mt-3"><a href="<%= settings.privacyPolicyUrl %>" target="_blank" rel="noopener" class="text-secondary">Privacy Policy</a></p>
+      <% if (settings.investiaDisclaimer) { %>
+        <%- settings.investiaDisclaimer %>
       <% } %>
+      <p class="mb-0<%= settings.investiaDisclaimer ? ' mt-3' : '' %>">
+        <% if (settings.privacyPolicyUrl) { %>
+          <a href="<%= settings.privacyPolicyUrl %>" target="_blank" rel="noopener" class="text-secondary">Privacy Policy</a>
+          <span class="mx-2" aria-hidden="true">|</span>
+        <% } %>
+        <a href="/website-disclaimer" class="text-secondary">Website Disclaimer</a>
+      </p>
     </div>
-    <% } %>
     <div class="border-top border-color-light-white py-4 wow fadeIn" data-wow-delay="200ms">
       <div class="d-flex justify-content-lg-between align-items-center flex-column flex-lg-row">
         <p class="d-inline-block mb-1 mb-lg-0 text-white">&copy; <%= new Date().getFullYear() %> <%= settings.siteTitle || 'Capital Pro Group' %>. All rights reserved</p>

@@ -658,7 +658,6 @@ export class PagesController {
           helpPhone: req.body.helpPhone || '',
           helpFax: req.body.helpFax || '',
           helpEmail: req.body.helpEmail || '',
-          showInvestiaDisclaimer: req.body.showInvestiaDisclaimer === '1',
           brandColor: (req.body.brandColor || '').trim(),
           carouselImages: [
             req.body.carouselImage1,

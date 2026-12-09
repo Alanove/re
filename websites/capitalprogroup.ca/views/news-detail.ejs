@@ -1,6 +1,6 @@
 <%- include('partials/page-title', { heading: newsItem.title }) %>
 
-<section>
+<section class="news-article">
   <div class="container">
     <div class="row">
       <div class="col-lg-8 mb-5 mb-lg-0">
@@ -21,8 +21,8 @@
             <% if (typeof recentNews !== 'undefined') { %>
               <% recentNews.forEach(function(item) { %>
               <div class="media mb-4">
-                <a href="/news/<%= item.key %>">
-                  <img src="<%= item.pageImage || '/images/blog/blog-01.jpg' %>" class="rounded" alt="<%= item.title %>" style="width:80px;height:80px;object-fit:cover">
+                <a href="/news/<%= item.key %>" class="news-recent-thumb" aria-label="<%= item.title %>">
+                  <img src="<%= item.pageImage || '/images/blog/blog-01.jpg' %>" class="rounded" alt="">
                 </a>
                 <div class="media-body ms-3">
                   <h4 class="h6"><a href="/news/<%= item.key %>"><%= item.title %></a></h4>

@@ -9,8 +9,8 @@
           <% const pub = item.lastUpdated ? new Date(item.lastUpdated) : null; %>
           <div class="col-md-6 col-lg-4 mb-4" data-aos="zoom-in">
             <div class="news-img">
-              <a href="/news/<%= item.key %>">
-                <img src="<%= item.pageImage || '/images/blog/blog-01.jpg' %>" class="img-fluid rounded" alt="<%= item.title %>">
+              <a href="/news/<%= item.key %>" aria-label="<%= item.title %>">
+                <img src="<%= item.pageImage || '/images/blog/blog-01.jpg' %>" class="img-fluid rounded" alt="">
               </a>
             </div>
             <div class="news-info">
