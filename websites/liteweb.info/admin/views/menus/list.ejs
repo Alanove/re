@@ -1,0 +1,20 @@
+<div class="panel panel-inverse">
+	<div class="panel-heading"><h4 class="panel-title">Menus</h4></div>
+	<div class="panel-body p-0">
+		<table class="table mb-0">
+			<thead><tr><th>Menu</th><th>Items</th><th></th></tr></thead>
+			<tbody>
+				<% menus.forEach(function (menu) { %>
+					<tr>
+						<td>
+							<a class="fw-bold" href="/admin/menus/<%= menu.id %>/edit"><%= menu.name %></a>
+							<div class="small text-muted"><%= menu.description %></div>
+						</td>
+						<td><%= menu.items.length %></td>
+						<td class="text-nowrap"><a class="btn btn-sm btn-primary" href="/admin/menus/<%= menu.id %>/edit"><i class="fa fa-edit"></i></a></td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	</div>
+</div>

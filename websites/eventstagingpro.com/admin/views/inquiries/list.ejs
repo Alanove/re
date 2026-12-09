@@ -1,5 +1,77 @@
+<%
+	const pageUrl = function (pageNum) {
+		const params = new URLSearchParams();
+		if (filters.q) params.set('q', filters.q);
+		if (filters.topic) params.set('topic', filters.topic);
+		if (filters.from) params.set('from', filters.from);
+		if (filters.to) params.set('to', filters.to);
+		if (pageNum > 1) params.set('page', String(pageNum));
+		const qs = params.toString();
+		return qs ? '/admin/inquiries?' + qs : '/admin/inquiries';
+	};
+	const showingFrom = total === 0 ? 0 : (page - 1) * pageSize + 1;
+	const showingTo = Math.min(page * pageSize, total);
+%>
 <div class="panel panel-inverse">
 	<div class="panel-heading"><h4 class="panel-title">Contact form inquiries</h4></div>
+	<div class="panel-body">
+		<form method="get" action="/admin/inquiries" class="row g-2 align-items-end" role="search">
+			<div class="col-md-4">
+				<label class="form-label mb-1" for="inquiry-q">Keyword</label>
+				<input type="search" class="form-control" id="inquiry-q" name="q" value="<%= filters.q %>" placeholder="Name, email, address, message…" maxlength="200" autocomplete="off" />
+			</div>
+			<div class="col-md-3">
+				<label class="form-label mb-1" for="inquiry-topic">Topic</label>
+				<select class="form-select" id="inquiry-topic" name="topic">
+					<option value="">All topics</option>
+					<% topics.forEach(function (topic) { %>
+						<option value="<%= topic %>"<%= filters.topic === topic ? ' selected' : '' %>><%= topic %></option>
+					<% }) %>
+				</select>
+			</div>
+			<div class="col-md-2">
+				<label class="form-label mb-1" for="inquiry-from">From</label>
+				<input type="date" class="form-control<%= dateRangeInvalid ? ' is-invalid' : '' %>" id="inquiry-from" name="from" value="<%= filters.from %>" />
+			</div>
+			<div class="col-md-2">
+				<label class="form-label mb-1" for="inquiry-to">To</label>
+				<input type="date" class="form-control<%= dateRangeInvalid ? ' is-invalid' : '' %>" id="inquiry-to" name="to" value="<%= filters.to %>" />
+			</div>
+			<div class="col-md-auto d-flex gap-2">
+				<button type="submit" class="btn btn-primary">Search</button>
+				<% if (hasFilters) { %><a href="/admin/inquiries" class="btn btn-default">Clear</a><% } %>
+			</div>
+		</form>
+		<% if (dateRangeInvalid) { %>
+			<div class="text-danger small mt-2">From date must be on or before To date. Date filter was ignored.</div>
+		<% } %>
+	</div>
+	<div class="panel-body border-top py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+		<div class="small text-muted">
+			<% if (total === 0) { %>
+				<%= hasFilters ? 'No matching inquiries.' : 'No inquiries yet.' %>
+			<% } else { %>
+				Showing <%= showingFrom %>–<%= showingTo %> of <%= total %>
+			<% } %>
+		</div>
+		<% if (pages > 1) { %>
+			<nav aria-label="Inquiries pages">
+				<ul class="pagination pagination-sm mb-0">
+					<li class="page-item<%= page <= 1 ? ' disabled' : '' %>">
+						<% if (page <= 1) { %><span class="page-link">Previous</span><% } else { %><a class="page-link" href="<%= pageUrl(page - 1) %>" rel="prev">Previous</a><% } %>
+					</li>
+					<% for (let n = 1; n <= pages; n += 1) { %>
+						<li class="page-item<%= n === page ? ' active' : '' %>">
+							<% if (n === page) { %><span class="page-link" aria-current="page"><%= n %></span><% } else { %><a class="page-link" href="<%= pageUrl(n) %>"><%= n %></a><% } %>
+						</li>
+					<% } %>
+					<li class="page-item<%= page >= pages ? ' disabled' : '' %>">
+						<% if (page >= pages) { %><span class="page-link">Next</span><% } else { %><a class="page-link" href="<%= pageUrl(page + 1) %>" rel="next">Next</a><% } %>
+					</li>
+				</ul>
+			</nav>
+		<% } %>
+	</div>
 	<div class="panel-body p-0">
 		<table class="table table-hover align-middle mb-0">
 			<thead><tr><th>From</th><th>Topic</th><th>Address</th><th>Received</th><th>Email sent</th><th style="width:1%"></th></tr></thead>
@@ -17,7 +89,7 @@
 						</td>
 					</tr>
 				<% }) %>
-				<% if (inquiries.length === 0) { %><tr><td colspan="6" class="text-center text-muted py-4">No inquiries yet.</td></tr><% } %>
+				<% if (inquiries.length === 0) { %><tr><td colspan="6" class="text-center text-muted py-4"><%= hasFilters ? 'No matching inquiries.' : 'No inquiries yet.' %></td></tr><% } %>
 			</tbody>
 		</table>
 	</div>

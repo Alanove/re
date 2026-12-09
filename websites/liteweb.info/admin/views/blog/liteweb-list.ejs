@@ -1,0 +1,26 @@
+<div class="panel panel-inverse">
+	<div class="panel-heading panel-heading-btn">
+		<h4 class="panel-title">Blog posts</h4>
+		<a href="/admin/blog/create" class="btn btn-xs btn-primary"><i class="fa fa-plus me-1"></i> New post</a>
+	</div>
+	<div class="panel-body p-0">
+		<table class="table table-striped mb-0">
+			<thead>
+				<tr><th>Title</th><th>Slug</th><th>Status</th><th>Date</th><th></th></tr>
+			</thead>
+			<tbody>
+				<% (posts || []).forEach(function (post) { %>
+					<tr>
+						<td><a href="/admin/blog/<%= post.id %>/edit"><%= post.title.en %></a></td>
+						<td><code><%= post.slug %></code></td>
+						<td><span class="badge <%= post.status === 'published' ? 'bg-success' : 'bg-secondary' %>"><%= post.status %></span></td>
+						<td><%= post.dateIso %></td>
+						<td class="text-nowrap">
+							<a href="/<%= post.slug %>.html" class="btn btn-xs btn-default" target="_blank" rel="noopener">View</a>
+						</td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	</div>
+</div>

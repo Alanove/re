@@ -166,8 +166,35 @@ export const menuCreateSchema = z.object({
   description: optionalTrimmed(300)
 });
 
+const inquiriesQueryString = z
+  .union([z.string(), z.undefined()])
+  .transform((value) => (typeof value === 'string' ? value.trim() : ''))
+  .catch('');
+
+const inquiriesDateQuery = inquiriesQueryString
+  .transform((value) => {
+    if (!value) {
+      return '';
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return '';
+    }
+    const [year, month, day] = value.split('-').map(Number);
+    const check = new Date(year, month - 1, day);
+    if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) {
+      return '';
+    }
+    return value;
+  })
+  .catch('');
+
 export const inquiriesQuerySchema = z.object({
-  type: submissionTypeSchema.optional().catch(undefined)
+  type: submissionTypeSchema.optional().catch(undefined),
+  q: inquiriesQueryString.pipe(z.string().max(200)).catch(''),
+  topic: inquiriesQueryString.pipe(z.string().max(80)).catch(''),
+  from: inquiriesDateQuery,
+  to: inquiriesDateQuery,
+  page: z.coerce.number().int().min(1).max(10_000).optional().default(1).catch(1)
 });
 
 export const partnerFormSchema = z.object({

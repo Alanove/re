@@ -1,0 +1,7 @@
+<section class="section">
+  <div class="container max-w-3xl">
+    <h1 class="headline-xl mb-md"><%= typeof status === 'number' ? status : 500 %></h1>
+    <p class="body-lg mb-xl"><%= typeof message === 'string' ? message : (typeof locale !== 'undefined' && locale === 'ar' ? 'حدث خطأ. حاولوا لاحقًا.' : 'Something went wrong on our side. Please try again later.') %></p>
+    <p><a class="btn btn--primary" href="<%= typeof localePath === 'function' ? localePath('/') : '/' %>"><%= typeof locale !== 'undefined' && locale === 'ar' ? 'العودة للرئيسية' : 'Go home' %></a></p>
+  </div>
+</section>

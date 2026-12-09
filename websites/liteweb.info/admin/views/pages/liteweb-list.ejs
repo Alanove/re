@@ -1,0 +1,16 @@
+<div class="panel panel-inverse">
+	<div class="panel-heading"><h4 class="panel-title">Marketing pages</h4></div>
+	<div class="panel-body p-0">
+		<table class="table mb-0">
+			<tbody>
+				<% (keys || []).forEach(function (key) { %>
+					<tr>
+						<td><code><%= key %></code></td>
+						<td class="text-nowrap"><a class="btn btn-sm btn-primary" href="/admin/pages/<%= key %>/edit">Edit</a></td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	</div>
+</div>
+<p class="text-muted small">Each page opens with English and Arabic tabs. Image path fields use the media picker and are stored as WebP.</p>

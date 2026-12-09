@@ -317,6 +317,9 @@ ${productDetailCta({ title: p.ctaTitle, text: p.ctaText, cta: p.cta })}`;
   function portfolioCard(site) {
     const item = localizedSite(site);
     const alt = t.common.screenshotAlt.replace("{name}", item.name);
+    const story = item.blogSlug
+      ? `<a class="portfolio-card__link" href="${escapeHtml(item.blogSlug)}.html">${t.blog.readStory} ${icon("arrow_forward")}</a>`
+      : "";
     return `<article class="portfolio-card" data-category="${item.category}">
   <a class="portfolio-card__media" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
     <img src="${asset(`images/portfolio/${item.id}.jpg`)}" alt="${escapeHtml(alt)}" loading="lazy">
@@ -325,6 +328,7 @@ ${productDetailCta({ title: p.ctaTitle, text: p.ctaText, cta: p.cta })}`;
   <h3 class="portfolio-card__title">${escapeHtml(item.name)}</h3>
   <p class="portfolio-card__text">${escapeHtml(item.description)}</p>
   <a class="portfolio-card__link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${t.common.visitSite} ${icon("open_in_new")}</a>
+  ${story}
 </article>`;
   }
 
@@ -1641,10 +1645,20 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
 
   const blog = t.blog;
 
+  function blogImage(post) {
+    return post.image || `images/portfolio/${post.siteId}.jpg`;
+  }
+
   function blogCard(post, featured) {
     const media = `<a class="${featured ? "blog-featured__media" : "blog-card__media"}" href="${post.file}">
-    <img src="${asset("images/portfolio/antonios-couture.jpg")}" alt="${escapeHtml(post.imageAlt)}"${featured ? ' fetchpriority="high"' : ' loading="lazy"'}>
+    <img src="${asset(blogImage(post))}" alt="${escapeHtml(post.imageAlt)}"${featured ? ' fetchpriority="high"' : ' loading="lazy"'}>
   </a>`;
+    const metaBits = [
+      post.readMinutes ? blog.minRead.replace("{n}", String(post.readMinutes)) : "",
+      `${blog.published} <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time>`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     if (featured) {
       return `<article class="blog-featured">
   ${media}
@@ -1652,7 +1666,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
     <p class="blog-featured__cat">${escapeHtml(post.category)}</p>
     <h2 class="headline-md mb-sm"><a href="${post.file}">${escapeHtml(post.title)}</a></h2>
     <p class="body-md mb-md">${escapeHtml(post.excerpt)}</p>
-    <p class="body-sm">${blog.published} <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time></p>
+    <p class="body-sm">${metaBits}</p>
     <p class="mt-xl"><a class="btn btn--primary" href="${post.file}">${blog.readPost} ${icon("arrow_forward")}</a></p>
   </div>
 </article>`;
@@ -1694,31 +1708,36 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
   function blogPostBody(post) {
     const live = sites.find((site) => site.id === post.siteId);
     const liveUrl = live ? live.url : "";
-    const sections = post.sections
-      .map((section) => `<h2>${escapeHtml(section.heading)}</h2>\n        <p>${escapeHtml(section.text)}</p>`)
-      .join("\n        ");
+    const portfolioCategory = live ? live.category : "ai";
+    const bodyHtml = post.contentHtml
+      ? post.contentHtml
+      : `${(post.sections || [])
+          .map((section) => `<h2>${escapeHtml(section.heading)}</h2>\n        <p>${escapeHtml(section.text)}</p>`)
+          .join("\n        ")}${post.close ? `\n        <p>${escapeHtml(post.close)}</p>` : ""}`;
+    const visitLabel = post.visitLabel || blog.visitSite;
     const visit = liveUrl
-      ? `<a class="btn btn--primary" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer">${blog.visitSite} ${icon("open_in_new")}</a>`
+      ? `<a class="btn btn--primary" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer">${visitLabel} ${icon("open_in_new")}</a>`
       : "";
     return `<section class="section">
   <div class="container">
     <article class="article">
       <p class="article__meta">
         <span>${escapeHtml(post.category)}</span>
-        <span>${blog.published} <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time></span>
+        <span>${blog.published} <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.date)}</time></span>${
+          post.readMinutes ? `<span>${blog.minRead.replace("{n}", String(post.readMinutes))}</span>` : ""
+        }
       </p>
       <h1 class="headline-xl mb-md">${escapeHtml(post.title)}</h1>
       <p class="body-lg mb-lg">${escapeHtml(post.intro)}</p>
       <div class="article__hero">
-        <img src="${asset("images/portfolio/antonios-couture.jpg")}" alt="${escapeHtml(post.imageAlt)}">
+        <img src="${asset(blogImage(post))}" alt="${escapeHtml(post.imageAlt)}">
       </div>
       <div class="article__body">
-        ${sections}
-        <p>${escapeHtml(post.close)}</p>
+        ${bodyHtml}
       </div>
       <div class="article__actions">
         ${visit}
-        <a class="btn btn--outline" href="portfolio.html?category=e-commerce">${blog.seePortfolio}</a>
+        <a class="btn btn--outline" href="portfolio.html?category=${escapeHtml(portfolioCategory)}">${blog.seePortfolio}</a>
         <a class="btn btn--outline" href="start-a-project.html">${t.nav.startProject}</a>
       </div>
       <p class="mt-xl"><a href="blog.html">${icon("arrow_back")} ${blog.allPosts}</a></p>
@@ -1733,7 +1752,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
     description: post.description,
     active: "blog",
     body: blogPostBody(post),
-    image: "images/portfolio/antonios-couture.jpg",
+    image: blogImage(post),
     ogType: "article",
     breadcrumbs: [...homeCrumbs, { name: blog.crumb, file: "blog.html" }, { name: post.title, file: post.file }],
     extraJsonLd: [
@@ -1741,7 +1760,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
         headline: post.title,
         description: post.description,
         file: post.file,
-        image: "images/portfolio/antonios-couture.jpg",
+        image: blogImage(post),
         datePublished: post.dateIso,
         locale,
       }),
@@ -1795,7 +1814,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
       description: blog.description,
       active: "blog",
       body: blogBody,
-      image: "images/portfolio/antonios-couture.jpg",
+      image: blog.posts[0] ? blogImage(blog.posts[0]) : "images/portfolio/ai-social-feed.jpg",
       breadcrumbs: [...homeCrumbs, { name: blog.crumb, file: "blog.html" }],
       sitemapPriority: "0.7",
     },

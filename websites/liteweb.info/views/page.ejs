@@ -1,0 +1,34 @@
+<section class="section">
+  <div class="container">
+    <div class="page-hero">
+      <h1 class="headline-xl mb-md"><%- t(page.header) || t(page.title) %></h1>
+      <% if (t(page.summary)) { %><p class="body-lg max-w-2xl mx-auto"><%- t(page.summary) %></p><% } %>
+    </div>
+  </div>
+</section>
+
+<% if (page.heroImage) { %>
+<section class="section section--tight">
+  <div class="container">
+    <img src="<%= page.heroImage %>" alt="" loading="lazy" style="width:100%;height:auto;border-radius:0.75rem;">
+  </div>
+</section>
+<% } %>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="rte max-w-3xl mx-auto">
+      <%- t(page.content) %>
+    </div>
+    <% if (gallery && gallery.length) { %>
+      <div class="grid-3 mt-xl">
+        <% gallery.forEach(function (image) { %>
+          <figure>
+            <img src="<%= image.src %>" alt="<%= t(image.caption) %>" loading="lazy"<% if (image.width) { %> width="<%= image.width %>"<% } %><% if (image.height) { %> height="<%= image.height %>"<% } %>>
+            <% if (t(image.caption)) { %><figcaption><%= t(image.caption) %></figcaption><% } %>
+          </figure>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>

@@ -1,0 +1,28 @@
+<%
+	const idx = index || {};
+	const L = function (v) { return v && typeof v === 'object' ? v : { en: '', ar: '' }; };
+%>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+<form method="POST" action="/admin/blog/index/edit?_csrf=<%= encodeURIComponent(csrfToken) %>">
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="panel panel-inverse">
+		<div class="panel-heading"><h4 class="panel-title">Blog listing copy</h4></div>
+		<div class="panel-body">
+			<%- include('../partials/localized-tabs', { name: 'title', label: 'Page title', value: L(idx.title), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'description', label: 'Meta description', value: L(idx.description), widget: 'textarea', rows: 3 }) %>
+			<%- include('../partials/localized-tabs', { name: 'crumb', label: 'Breadcrumb', value: L(idx.crumb), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'eyebrow', label: 'Eyebrow', value: L(idx.eyebrow), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'heading', label: 'Heading', value: L(idx.heading), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'lead', label: 'Lead', value: L(idx.lead), widget: 'textarea', rows: 3 }) %>
+			<%- include('../partials/localized-tabs', { name: 'readPost', label: 'Read post', value: L(idx.readPost), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'published', label: 'Published label', value: L(idx.published), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'minRead', label: 'Minutes read ({n})', value: L(idx.minRead), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'visitSite', label: 'Visit site', value: L(idx.visitSite), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'seePortfolio', label: 'See portfolio', value: L(idx.seePortfolio), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'allPosts', label: 'All posts', value: L(idx.allPosts), widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'readStory', label: 'Read story', value: L(idx.readStory), widget: 'input' }) %>
+		</div>
+	</div>
+	<button type="submit" class="btn btn-primary">Save</button>
+	<a href="/admin/blog" class="btn btn-default ms-2">Back</a>
+</form>

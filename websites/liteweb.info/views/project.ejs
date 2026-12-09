@@ -1,0 +1,56 @@
+<section class="section">
+  <div class="container">
+    <div class="page-hero">
+      <h1 class="headline-xl mb-md"><%- t(page.header) || t(page.title) %></h1>
+      <% if (t(page.summary)) { %><p class="body-lg max-w-2xl mx-auto"><%- t(page.summary) %></p><% } %>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container max-w-3xl">
+    <% if (t(page.content)) { %>
+      <div class="rte mb-xl"><%- t(page.content) %></div>
+    <% } %>
+    <form class="form" method="post" action="/api/project" data-form data-success="<%= locale === 'ar' ? 'شكرًا! استلمنا طلبكم.' : 'Thank you! We received your project request.' %>" data-error="<%= locale === 'ar' ? 'تعذّر الإرسال. حاولوا مجددًا.' : 'We could not send your message. Please try again.' %>">
+      <input type="hidden" name="form" value="project">
+      <input type="hidden" name="locale" value="<%= locale %>">
+      <div class="form__hp" aria-hidden="true">
+        <label for="project-hp">Website</label>
+        <input id="project-hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="form__row">
+        <div class="form__field">
+          <label class="form__label" for="project-name"><%= locale === 'ar' ? 'الاسم' : 'Name' %></label>
+          <input class="form__input" id="project-name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <div class="form__field">
+          <label class="form__label" for="project-email"><%= locale === 'ar' ? 'البريد' : 'Email' %></label>
+          <input class="form__input" id="project-email" name="email" type="email" autocomplete="email" required>
+        </div>
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="project-company"><%= locale === 'ar' ? 'الشركة' : 'Company' %></label>
+        <input class="form__input" id="project-company" name="company" type="text" autocomplete="organization">
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="project-phone"><%= locale === 'ar' ? 'الهاتف' : 'Phone' %></label>
+        <input class="form__input" id="project-phone" name="phone" type="tel" autocomplete="tel">
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="project-type"><%= locale === 'ar' ? 'نوع المشروع' : 'Project type' %></label>
+        <input class="form__input" id="project-type" name="projectType" type="text">
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="project-timeline"><%= locale === 'ar' ? 'الجدول الزمني' : 'Timeline' %></label>
+        <input class="form__input" id="project-timeline" name="timeline" type="text">
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="project-message"><%= locale === 'ar' ? 'التفاصيل' : 'Details' %></label>
+        <textarea class="form__textarea" id="project-message" name="message" rows="6" required></textarea>
+      </div>
+      <p class="form__status" data-form-status role="status" hidden></p>
+      <button class="btn btn--primary btn--block btn--lg form__submit" type="submit"><%= locale === 'ar' ? 'إرسال الطلب' : 'Submit request' %></button>
+    </form>
+  </div>
+</section>

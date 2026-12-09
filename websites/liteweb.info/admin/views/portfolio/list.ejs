@@ -1,0 +1,22 @@
+<div class="panel panel-inverse">
+	<div class="panel-heading panel-heading-btn">
+		<h4 class="panel-title">Portfolio sites</h4>
+		<a href="/admin/portfolio/create" class="btn btn-xs btn-primary"><i class="fa fa-plus me-1"></i> Add site</a>
+	</div>
+	<div class="panel-body p-0">
+		<table class="table table-striped mb-0">
+			<thead><tr><th>Name</th><th>Category</th><th>Status</th><th>URL</th><th></th></tr></thead>
+			<tbody>
+				<% (sites || []).forEach(function (site) { %>
+					<tr>
+						<td><a href="/admin/portfolio/<%= site.id %>/edit"><%= site.name.en %></a></td>
+						<td><%= site.category %></td>
+						<td><%= site.status %></td>
+						<td><a href="<%= site.url %>" target="_blank" rel="noopener"><%= site.url %></a></td>
+						<td><a class="btn btn-xs btn-primary" href="/admin/portfolio/<%= site.id %>/edit">Edit</a></td>
+					</tr>
+				<% }) %>
+			</tbody>
+		</table>
+	</div>
+</div>

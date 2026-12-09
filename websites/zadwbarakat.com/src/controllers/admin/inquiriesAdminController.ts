@@ -9,14 +9,29 @@ const FILTERS = [
   { value: 'purchase', label: 'Purchase requests' }
 ] as const;
 
+const emptyQuery = { type: undefined, q: '', topic: '', from: '', to: '', page: 1 as const };
+
 export class InquiriesAdminController {
   public static async list(req: Request, res: Response): Promise<void> {
-    const query = inquiriesQuerySchema.parse(req.query);
+    const parsed = inquiriesQuerySchema.safeParse(req.query);
+    const query = parsed.success ? parsed.data : emptyQuery;
     const type = query.type ?? null;
+    const result = await contactService.listFiltered(
+      { q: query.q, topic: query.topic, from: query.from, to: query.to, type },
+      query.page
+    );
     render(res, 'inquiries/list', {
       pageTitle: type === 'purchase' ? 'Purchase requests' : 'Inquiries',
-      inquiries: await contactService.list(type),
-      filters: FILTERS,
+      inquiries: result.inquiries,
+      total: result.total,
+      page: result.page,
+      pages: result.pages,
+      pageSize: result.pageSize,
+      filters: result.filters,
+      dateRangeInvalid: result.dateRangeInvalid,
+      topics: result.topics,
+      hasFilters: result.hasFilters,
+      typeFilters: FILTERS,
       activeType: type ?? ''
     });
   }

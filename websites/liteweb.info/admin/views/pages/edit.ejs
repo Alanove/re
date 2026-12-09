@@ -1,0 +1,114 @@
+<%
+	const action = isCreate ? '/admin/pages/create' : '/admin/pages/' + page.id + '/edit';
+	const seo = page.seo || { title: { en: '', ar: '' }, description: { en: '', ar: '' }, keywords: { en: '', ar: '' } };
+	const L = function (v) { return v && typeof v === 'object' ? v : { en: v || '', ar: '' }; };
+%>
+<form method="POST" action="<%= action %>?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" id="page-form" novalidate
+	data-slug-check="/admin/api/pages/check-slug" data-page-id="<%= page.id || '' %>">
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<input type="hidden" name="key" value="<%= page.key || 'new-page' %>" />
+	<div class="row">
+		<div class="col-xl-8">
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Content</h4></div>
+				<div class="panel-body">
+					<%- include('../partials/localized-tabs', { name: 'title', label: 'Title', value: L(page.title), widget: 'input' }) %>
+					<%- include('../partials/localized-tabs', { name: 'header', label: 'Page heading', value: L(page.header), widget: 'input' }) %>
+					<%- include('../partials/localized-tabs', { name: 'summary', label: 'Summary', value: L(page.summary), widget: 'textarea', rows: 3 }) %>
+					<%- include('../partials/localized-tabs', { name: 'content', label: 'Body', value: L(page.content), widget: 'rich', rows: 14 }) %>
+				</div>
+			</div>
+
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Gallery</h4></div>
+				<div class="panel-body">
+					<% if (gallery.length > 0) { %>
+						<div class="row g-3 mb-3">
+							<% gallery.forEach(function (image, index) { %>
+								<div class="col-6 col-md-4">
+									<div class="card h-100 admin-gallery-card">
+										<img src="<%= thumbUrl(image.src) %>" alt="" class="card-img-top" loading="lazy" data-fallback-src="<%= image.src %>" />
+										<div class="card-body p-2">
+											<input type="hidden" name="gallery[<%= index %>][id]" value="<%= image.id %>" />
+											<input type="hidden" name="gallery[<%= index %>][caption][en]" value="<%= (image.caption && image.caption.en) || '' %>" />
+											<input type="hidden" name="gallery[<%= index %>][caption][ar]" value="<%= (image.caption && image.caption.ar) || '' %>" />
+											<input type="number" class="form-control form-control-sm mb-1" name="gallery[<%= index %>][sort]" value="<%= image.sort %>" min="0" />
+											<div class="form-check mb-0">
+												<input class="form-check-input" type="checkbox" name="gallery[<%= index %>][remove]" value="1" id="remove-<%= image.id %>" />
+												<label class="form-check-label small text-danger" for="remove-<%= image.id %>">Remove</label>
+											</div>
+										</div>
+									</div>
+								</div>
+							<% }) %>
+						</div>
+					<% } else { %>
+						<p class="text-muted">No gallery images yet.</p>
+					<% } %>
+					<%- include('../partials/media-picker', { id: 'galleryFiles', field: 'galleryFiles', kind: 'image', multiple: true, label: 'gallery images' }) %>
+				</div>
+			</div>
+
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">SEO</h4></div>
+				<div class="panel-body">
+					<%- include('../partials/localized-tabs', { name: 'seoTitle', label: 'Meta title', value: L(seo.title), widget: 'input' }) %>
+					<%- include('../partials/localized-tabs', { name: 'seoDescription', label: 'Meta description', value: L(seo.description), widget: 'textarea', rows: 2 }) %>
+					<%- include('../partials/localized-tabs', { name: 'seoKeywords', label: 'Keywords', value: L(seo.keywords), widget: 'input' }) %>
+				</div>
+			</div>
+		</div>
+
+		<div class="col-xl-4">
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Publish</h4></div>
+				<div class="panel-body">
+					<div class="form-check form-switch mb-3">
+						<input class="form-check-input" type="checkbox" id="published" name="published" value="1" <%= page.status === 'published' ? 'checked' : '' %> />
+						<label class="form-check-label" for="published">Published</label>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="slug">Slug</label>
+						<input type="text" class="form-control" id="slug" name="slug" value="<%= page.slug || '' %>" />
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="parentId">Parent</label>
+						<select class="form-select" id="parentId" name="parentId">
+							<option value="">— Top level —</option>
+							<% parents.forEach(function (parent) { %>
+								<option value="<%= parent.id %>" <%= Number(page.parentId) === parent.id ? 'selected' : '' %>><%= parent.label %></option>
+							<% }) %>
+						</select>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="kind">Type</label>
+						<select class="form-select" id="kind" name="kind">
+							<% kinds.forEach(function (kind) { %>
+								<option value="<%= kind.value %>" <%= page.kind === kind.value ? 'selected' : '' %>><%= kind.label %></option>
+							<% }) %>
+						</select>
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="sort">Sort</label>
+						<input type="number" class="form-control" id="sort" name="sort" value="<%= page.sort || 100 %>" />
+					</div>
+					<div class="mb-3">
+						<label class="form-label" for="icon">Icon</label>
+						<input type="text" class="form-control" id="icon" name="icon" value="<%= page.icon || '' %>" />
+					</div>
+					<button type="submit" class="btn btn-primary w-100">Save page</button>
+					<a href="/admin/pages" class="btn btn-default w-100 mt-2">Back</a>
+				</div>
+			</div>
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Hero media</h4></div>
+				<div class="panel-body">
+					<%- include('../partials/media-picker', { id: 'heroImageFile', field: 'heroImageFile', kind: 'image', current: page.heroImage || '', valueName: 'heroImage', label: 'hero image', removeName: 'removeHeroImage' }) %>
+					<div class="mt-3">
+						<%- include('../partials/media-picker', { id: 'heroVideoFile', field: 'heroVideoFile', kind: 'video', current: page.heroVideo || '', valueName: 'heroVideo', label: 'hero video', removeName: 'removeHeroVideo' }) %>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>

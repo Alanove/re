@@ -1,0 +1,152 @@
+<%
+  var n = settings.nav || {};
+  function nav(key, fallback) {
+    var v = n[key];
+    if (!v) return fallback;
+    return (locale === 'ar' ? (v.ar || v.en) : v.en) || fallback;
+  }
+  function isCurrent(path) {
+    return pathNoLocale === path || (path !== '/' && pathNoLocale.indexOf(path + '/') === 0);
+  }
+%>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="logo" href="<%= localePath('/') %>" aria-label="<%= settings.siteName %> home">
+      <span class="logo__lite">Lite</span><span class="logo__web">Web</span>
+    </a>
+    <nav class="site-header__nav" aria-label="<%= locale === 'ar' ? 'القائمة الرئيسية' : 'Primary' %>">
+      <a class="site-header__link<%= isCurrent('/') ? ' is-active' : '' %>" href="<%= localePath('/') %>"<%= isCurrent('/') ? ' aria-current="page"' : '' %>><%= nav('home', 'Home') %></a>
+      <a class="site-header__link<%= isCurrent('/about') ? ' is-active' : '' %>" href="<%= localePath('/about') %>"<%= isCurrent('/about') ? ' aria-current="page"' : '' %>><%= nav('about', 'About') %></a>
+      <div class="nav-dropdown nav-dropdown--mega" data-products-dropdown>
+        <button class="nav-dropdown__trigger<%= isCurrent('/products') ? ' is-active' : '' %>" type="button" data-products-trigger aria-haspopup="true" aria-expanded="false" aria-controls="products-menu">
+          <%= nav('products', 'Products') %> <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+        </button>
+        <div class="nav-dropdown__menu" id="products-menu" data-products-menu>
+          <div class="nav-dropdown__inner" role="region" aria-label="<%= nav('products', 'Products') %>">
+            <div class="nav-dropdown__col">
+              <p class="nav-dropdown__heading"><%- nav('webCommerce', 'Web &amp; Commerce') %></p>
+              <a class="nav-dropdown__item" href="<%= localePath('/products') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">web</span>
+                <%= nav('companyWebsite', 'Company Website') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/e-commerce') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                <%= nav('ecommerce', 'E-Commerce') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/listings-platform') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">apartment</span>
+                <%= nav('marketplace', 'Marketplace Platforms') %>
+              </a>
+            </div>
+            <div class="nav-dropdown__col">
+              <p class="nav-dropdown__heading"><%- nav('businessSystems', 'Business Systems') %></p>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/erp') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
+                <%= nav('erp', 'ERP Software') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/accounting') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+                <%= nav('accounting', 'Accounting') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/compound-manager') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">home_work</span>
+                <%= nav('compound', 'Compound Manager') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/hospital-management') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">local_hospital</span>
+                <%= nav('hospital', 'Hospital Management') %>
+              </a>
+            </div>
+            <div class="nav-dropdown__col">
+              <p class="nav-dropdown__heading"><%- nav('appsAi', 'Apps &amp; AI') %></p>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/family-finance') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">savings</span>
+                <%= nav('familyFinance', 'Family Finance') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/mobile-apps') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">smartphone</span>
+                <%= nav('mobileApps', 'Mobile Apps') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/local-ai') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
+                <%= nav('localAi', 'Local AI Setup') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/custom-software') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">smart_toy</span>
+                <%= nav('aiAgents', 'AI Agents') %>
+              </a>
+              <a class="nav-dropdown__item" href="<%= localePath('/products/custom-software') %>">
+                <span class="material-symbols-outlined" aria-hidden="true">settings_suggest</span>
+                <%= nav('custom', 'Custom Software Engineering') %>
+              </a>
+            </div>
+            <div class="nav-dropdown__footer">
+              <a class="btn btn--primary" href="<%= localePath('/products') %>">
+                <%= nav('allProducts', 'All Products') %>
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="site-header__link<%= isCurrent('/services') ? ' is-active' : '' %>" href="<%= localePath('/services') %>"><%= nav('services', 'Services') %></a>
+      <a class="site-header__link<%= isCurrent('/portfolio') ? ' is-active' : '' %>" href="<%= localePath('/portfolio') %>"><%= nav('portfolio', 'Portfolio') %></a>
+      <a class="site-header__link<%= isCurrent('/blog') ? ' is-active' : '' %>" href="<%= localePath('/blog') %>"><%= nav('blog', 'Blog') %></a>
+      <a class="site-header__link<%= isCurrent('/pricing') ? ' is-active' : '' %>" href="<%= localePath('/pricing') %>"><%= nav('pricing', 'Pricing') %></a>
+      <a class="site-header__link<%= isCurrent('/contact') ? ' is-active' : '' %>" href="<%= localePath('/contact') %>"><%= nav('contact', 'Contact Us') %></a>
+    </nav>
+    <div class="site-header__actions">
+      <a class="btn btn--primary site-header__cta" href="<%= projectUrl %>"><%= nav('startProject', 'Start a Project') %></a>
+      <button class="site-header__menu-btn" type="button" data-drawer-open aria-label="<%= locale === 'ar' ? 'فتح القائمة' : 'Open menu' %>" aria-expanded="false" aria-controls="mobile-drawer">
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-overlay" data-drawer-overlay></div>
+<aside class="drawer" id="mobile-drawer" data-drawer aria-label="<%= locale === 'ar' ? 'التنقل للجوال' : 'Mobile navigation' %>">
+  <div class="drawer__header">
+    <a class="logo" href="<%= localePath('/') %>"><span class="logo__lite">Lite</span><span class="logo__web">Web</span></a>
+    <div class="drawer__header-actions">
+      <button class="drawer__close" type="button" data-drawer-close aria-label="<%= locale === 'ar' ? 'إغلاق القائمة' : 'Close menu' %>">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+  </div>
+  <nav class="drawer__nav">
+    <a class="drawer__link<%= isCurrent('/') ? ' is-active' : '' %>" href="<%= localePath('/') %>"><%= nav('home', 'Home') %></a>
+    <a class="drawer__link<%= isCurrent('/about') ? ' is-active' : '' %>" href="<%= localePath('/about') %>"><%= nav('about', 'About') %></a>
+    <div class="drawer-accordion">
+      <button class="drawer-accordion__trigger" type="button" data-products-accordion aria-expanded="false">
+        <%= nav('products', 'Products') %> <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+      </button>
+      <div class="drawer-accordion__panel" data-products-panel>
+        <a class="drawer-accordion__link drawer-accordion__link--all" href="<%= localePath('/products') %>"><%= nav('allProducts', 'All Products') %></a>
+        <p class="drawer-accordion__heading"><%- nav('webCommerce', 'Web &amp; Commerce') %></p>
+        <a class="drawer-accordion__link" href="<%= localePath('/products') %>"><%= nav('companyWebsite', 'Company Website') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/e-commerce') %>"><%= nav('ecommerce', 'E-Commerce') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/listings-platform') %>"><%= nav('marketplace', 'Marketplace Platforms') %></a>
+        <p class="drawer-accordion__heading"><%- nav('businessSystems', 'Business Systems') %></p>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/erp') %>"><%= nav('erp', 'ERP Software') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/accounting') %>"><%= nav('accounting', 'Accounting') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/compound-manager') %>"><%= nav('compound', 'Compound Manager') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/hospital-management') %>"><%= nav('hospital', 'Hospital Management') %></a>
+        <p class="drawer-accordion__heading"><%- nav('appsAi', 'Apps &amp; AI') %></p>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/family-finance') %>"><%= nav('familyFinance', 'Family Finance') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/mobile-apps') %>"><%= nav('mobileApps', 'Mobile Apps') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/local-ai') %>"><%= nav('localAi', 'Local AI Setup') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/custom-software') %>"><%= nav('aiAgents', 'AI Agents') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/custom-software') %>"><%= nav('custom', 'Custom Software Engineering') %></a>
+      </div>
+    </div>
+    <a class="drawer__link<%= isCurrent('/services') ? ' is-active' : '' %>" href="<%= localePath('/services') %>"><%= nav('services', 'Services') %></a>
+    <a class="drawer__link<%= isCurrent('/portfolio') ? ' is-active' : '' %>" href="<%= localePath('/portfolio') %>"><%= nav('portfolio', 'Portfolio') %></a>
+    <a class="drawer__link<%= isCurrent('/blog') ? ' is-active' : '' %>" href="<%= localePath('/blog') %>"><%= nav('blog', 'Blog') %></a>
+    <a class="drawer__link<%= isCurrent('/pricing') ? ' is-active' : '' %>" href="<%= localePath('/pricing') %>"><%= nav('pricing', 'Pricing') %></a>
+    <a class="drawer__link<%= isCurrent('/contact') ? ' is-active' : '' %>" href="<%= localePath('/contact') %>"><%= nav('contact', 'Contact Us') %></a>
+  </nav>
+  <div class="drawer__footer">
+    <a class="btn btn--primary btn--block" href="<%= projectUrl %>"><%= nav('startProject', 'Start a Project') %></a>
+  </div>
+</aside>

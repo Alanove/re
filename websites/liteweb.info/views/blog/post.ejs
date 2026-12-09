@@ -1,0 +1,23 @@
+<section class="section">
+  <div class="container max-w-3xl">
+    <p class="body-sm mb-md"><a href="<%= localePath('/blog') %>"><%= t(index.crumb) || 'Blog' %></a></p>
+    <p class="blog-featured__cat"><%= t(post.category) %></p>
+    <h1 class="headline-xl mb-md"><%= t(post.title) %></h1>
+    <p class="body-sm mb-xl">
+      <% if (post.readMinutes) { %><%= (t(index.minRead) || '{n} min read').replace('{n}', String(post.readMinutes)) %> · <% } %>
+      <%= t(index.published) || 'Published' %> <time datetime="<%= post.dateIso %>"><%= t(post.date) %></time>
+    </p>
+    <% if (post.heroImage) { %>
+      <img src="<%= post.heroImage %>" alt="<%= t(post.imageAlt) %>" style="width:100%;height:auto;border-radius:0.75rem;margin-bottom:2rem;">
+    <% } %>
+    <% if (t(post.intro)) { %><p class="body-lg mb-lg"><%- t(post.intro) %></p><% } %>
+    <div class="rte">
+      <%- t(post.content) %>
+    </div>
+    <% if (post.visitUrl) { %>
+      <p class="mt-xl">
+        <a class="btn btn--primary" href="<%= post.visitUrl %>" target="_blank" rel="noopener noreferrer"><%= t(post.visitLabel) || t(index.visitSite) || 'Visit the site' %></a>
+      </p>
+    <% } %>
+  </div>
+</section>

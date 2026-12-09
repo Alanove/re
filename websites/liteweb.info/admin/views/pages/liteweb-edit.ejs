@@ -1,0 +1,33 @@
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+<form method="POST" enctype="multipart/form-data" action="/admin/pages/<%= key %>/edit?_csrf=<%= encodeURIComponent(csrfToken) %>" data-page-key="<%= key %>">
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<input type="hidden" name="key" value="<%= key %>" />
+
+	<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+		<p class="text-muted mb-0">Edit every field in English and Arabic. Image fields use the media picker and are stored as WebP.</p>
+		<div>
+			<button type="submit" class="btn btn-primary">Save page</button>
+			<a href="/admin/pages" class="btn btn-default ms-1">Back</a>
+		</div>
+	</div>
+
+	<ul class="nav nav-tabs mb-0" id="pageLangTabs" role="tablist">
+		<li class="nav-item" role="presentation">
+			<button class="nav-link active" id="page-en-tab" data-bs-toggle="tab" data-bs-target="#page-en" type="button" role="tab" aria-controls="page-en" aria-selected="true">English</button>
+		</li>
+		<li class="nav-item" role="presentation">
+			<button class="nav-link" id="page-ar-tab" data-bs-toggle="tab" data-bs-target="#page-ar" type="button" role="tab" aria-controls="page-ar" aria-selected="false">العربية</button>
+		</li>
+	</ul>
+	<div class="tab-content border border-top-0 rounded-bottom p-3 bg-white mb-3">
+		<div class="tab-pane fade show active" id="page-en" role="tabpanel" aria-labelledby="page-en-tab">
+			<%- include('../partials/structured-fields', { value: section, path: [], locale: 'en', depth: 0 }) %>
+		</div>
+		<div class="tab-pane fade" id="page-ar" role="tabpanel" aria-labelledby="page-ar-tab" dir="rtl" lang="ar">
+			<%- include('../partials/structured-fields', { value: section, path: [], locale: 'ar', depth: 0 }) %>
+		</div>
+	</div>
+
+	<button type="submit" class="btn btn-primary">Save page</button>
+	<a href="/admin/pages" class="btn btn-default ms-2">Back</a>
+</form>

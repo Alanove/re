@@ -9,14 +9,29 @@ const FILTERS = [
   { value: 'donation', label: 'Donation pledges' }
 ] as const;
 
+const emptyQuery = { type: undefined, q: '', topic: '', from: '', to: '', page: 1 as const };
+
 export class InquiriesAdminController {
   public static async list(req: Request, res: Response): Promise<void> {
-    const query = inquiriesQuerySchema.parse(req.query);
+    const parsed = inquiriesQuerySchema.safeParse(req.query);
+    const query = parsed.success ? parsed.data : emptyQuery;
     const type = query.type ?? null;
+    const result = await contactService.listFiltered(
+      { q: query.q, topic: query.topic, from: query.from, to: query.to, type },
+      query.page
+    );
     render(res, 'inquiries/list', {
       pageTitle: type === 'donation' ? 'Donation pledges' : 'Inquiries',
-      inquiries: (await contactService.list(type)).map((item) => ({ ...item, pledge: item.donation ? describePledge(item.donation) : '' })),
-      filters: FILTERS,
+      inquiries: result.inquiries.map((item) => ({ ...item, pledge: item.donation ? describePledge(item.donation) : '' })),
+      total: result.total,
+      page: result.page,
+      pages: result.pages,
+      pageSize: result.pageSize,
+      filters: result.filters,
+      dateRangeInvalid: result.dateRangeInvalid,
+      topics: result.topics,
+      hasFilters: result.hasFilters,
+      typeFilters: FILTERS,
       activeType: type ?? ''
     });
   }

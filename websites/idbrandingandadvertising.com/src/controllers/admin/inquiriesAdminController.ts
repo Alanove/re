@@ -1,11 +1,30 @@
 import type { Request, Response } from 'express';
-import { uuidParamSchema } from '../../schemas/adminSchemas.js';
+import { inquiriesListQuerySchema, uuidParamSchema } from '../../schemas/adminSchemas.js';
 import { contactService } from '../../services/contactService.js';
 import { params, render } from './helpers.js';
 
+const emptyFilters = { q: '', topic: '', from: '', to: '', page: 1 as const };
+
 export class InquiriesAdminController {
-  public static async list(_req: Request, res: Response): Promise<void> {
-    render(res, 'inquiries/list', { pageTitle: 'Inquiries', inquiries: await contactService.list() });
+  public static async list(req: Request, res: Response): Promise<void> {
+    const parsed = inquiriesListQuerySchema.safeParse(req.query);
+    const query = parsed.success ? parsed.data : emptyFilters;
+    const result = await contactService.listFiltered(
+      { q: query.q, topic: query.topic, from: query.from, to: query.to },
+      query.page
+    );
+    render(res, 'inquiries/list', {
+      pageTitle: 'Inquiries',
+      inquiries: result.inquiries,
+      total: result.total,
+      page: result.page,
+      pages: result.pages,
+      pageSize: result.pageSize,
+      filters: result.filters,
+      dateRangeInvalid: result.dateRangeInvalid,
+      topics: result.topics,
+      hasFilters: result.hasFilters
+    });
   }
 
   public static async show(req: Request, res: Response): Promise<void> {

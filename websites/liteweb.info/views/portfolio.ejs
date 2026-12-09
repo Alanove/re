@@ -1,0 +1,51 @@
+<section class="section">
+  <div class="container">
+    <div class="max-w-3xl">
+      <span class="eyebrow eyebrow--green"><%= locale === 'ar' ? 'أعمالنا' : 'Our Work' %></span>
+      <h1 class="headline-xl mb-md"><%- locale === 'ar' ? 'مواقع مباشرة، <span class="text-tertiary">بنتها LiteWeb.</span>' : 'Live websites, <span class="text-tertiary">built by LiteWeb.</span>' %></h1>
+      <p class="body-lg max-w-2xl"><%= locale === 'ar' ? 'متاجر ومواقع شركات ومجمّعات ومنصات محتوى صمّمناها وبنيناها. صفّوا حسب النوع، أو افتحوا أي لقطة لزيارة الموقع.' : 'A selection of stores, company sites, compounds, and CMS platforms we designed and engineered. Filter by type, or open any screenshot to visit the live site.' %></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <div class="btn-group mb-xl" data-portfolio-filters>
+      <button class="filter-chip is-active" type="button" data-category=""><%= t(ui.all) || 'All' %></button>
+      <% categories.forEach(function (category) { %>
+        <button class="filter-chip" type="button" data-category="<%= category.id %>"><%= t(category.label) %></button>
+      <% }) %>
+    </div>
+    <div class="portfolio-grid" data-portfolio-grid>
+      <% sites.forEach(function (site) { %>
+        <article class="portfolio-card" data-category="<%= site.category %>">
+          <a class="portfolio-card__media" href="<%= site.url %>" target="_blank" rel="noopener noreferrer">
+            <% if (site.imageUrl) { %>
+              <img src="<%= site.imageUrl %>" alt="<%= (t(ui.screenshotAlt) || '{name} website screenshot').replace('{name}', site.nameLabel) %>" loading="lazy">
+            <% } %>
+          </a>
+          <span class="portfolio-card__meta"><%= site.categoryLabel %></span>
+          <h3 class="portfolio-card__title"><%= site.nameLabel %></h3>
+          <p class="portfolio-card__text"><%- site.descriptionLabel %></p>
+          <a class="portfolio-card__link" href="<%= site.url %>" target="_blank" rel="noopener noreferrer"><%= t(ui.visitSite) || 'Visit site' %> <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+          <% if (site.storyHref) { %>
+            <a class="portfolio-card__link" href="<%= site.storyHref %>"><%= locale === 'ar' ? 'اقرأوا القصة' : 'Read the story' %> <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span></a>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+    <% if (!sites.length) { %>
+      <p class="portfolio-empty body-md text-center"><%= t(ui.empty) || 'No websites yet.' %></p>
+    <% } %>
+  </div>
+</section>
+
+<section class="cta-banner">
+  <div class="container cta-banner__inner">
+    <div>
+      <h2 class="headline-lg"><%= locale === 'ar' ? 'تريدون موقعًا كهذه؟' : 'Want one like these?' %></h2>
+      <p class="body-md"><%= locale === 'ar' ? 'قولوا لنا ماذا تحتاجون. نعرض أعمالًا مشابهة ومسارًا واقعيًا للإطلاق.' : 'Tell us what you need. We will show you similar work and a realistic path to launch.' %></p>
+    </div>
+    <a class="btn btn--white btn--lg" href="<%= projectUrl %>"><%= locale === 'ar' ? 'ابدأ مشروعًا' : 'Start a Project' %></a>
+  </div>
+</section>

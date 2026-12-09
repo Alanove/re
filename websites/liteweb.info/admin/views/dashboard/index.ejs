@@ -1,0 +1,85 @@
+<div class="row">
+	<div class="col-xl-3 col-md-6">
+		<a class="widget widget-stats bg-teal d-block text-decoration-none" href="/admin/pages">
+			<div class="stats-icon stats-icon-lg"><i class="fa fa-file-alt fa-fw"></i></div>
+			<div class="stats-content">
+				<div class="stats-title">PAGES</div>
+				<div class="stats-number"><%= summary.pages.total %></div>
+				<div class="stats-desc"><%= summary.pages.published %> published · <%= summary.pages.drafts %> drafts</div>
+			</div>
+		</a>
+	</div>
+	<div class="col-xl-3 col-md-6">
+		<a class="widget widget-stats bg-blue d-block text-decoration-none" href="/admin/blog">
+			<div class="stats-icon stats-icon-lg"><i class="fa fa-newspaper fa-fw"></i></div>
+			<div class="stats-content">
+				<div class="stats-title">BLOG POSTS</div>
+				<div class="stats-number"><%= summary.blog.posts %></div>
+				<div class="stats-desc"><%= summary.blog.published %> published · <%= summary.blog.drafts %> drafts</div>
+			</div>
+		</a>
+	</div>
+	<div class="col-xl-3 col-md-6">
+		<a class="widget widget-stats bg-indigo d-block text-decoration-none" href="/admin/portfolio">
+			<div class="stats-icon stats-icon-lg"><i class="fa fa-briefcase fa-fw"></i></div>
+			<div class="stats-content">
+				<div class="stats-title">PORTFOLIO</div>
+				<div class="stats-number"><%= summary.portfolio.sites %></div>
+				<div class="stats-desc"><%= summary.portfolio.published %> published</div>
+			</div>
+		</a>
+	</div>
+	<div class="col-xl-3 col-md-6">
+		<a class="widget widget-stats bg-dark d-block text-decoration-none" href="/admin/inquiries">
+			<div class="stats-icon stats-icon-lg"><i class="fa fa-envelope fa-fw"></i></div>
+			<div class="stats-content">
+				<div class="stats-title">INQUIRIES</div>
+				<div class="stats-number"><%= summary.inquiries.total %></div>
+				<div class="stats-desc"><%= summary.inquiries.unread %> unread · <%= summary.users %> user<%= summary.users === 1 ? '' : 's' %></div>
+			</div>
+		</a>
+	</div>
+</div>
+
+<div class="row">
+	<div class="col-xl-6">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title">Latest inquiries</h4>
+				<div class="panel-heading-btn"><a href="/admin/inquiries" class="btn btn-xs btn-default">All inquiries</a></div>
+			</div>
+			<div class="panel-body p-0">
+				<table class="table table-hover mb-0 recent-items-table">
+					<tbody>
+						<% summary.inquiries.latest.forEach(function (item) { %>
+							<tr>
+								<td>
+									<a href="/admin/inquiries/<%= item.id %>" class="<%= item.read ? '' : 'fw-bold' %>"><%= item.name %></a>
+									<div class="small text-muted"><%= item.topic || item.form || 'Inquiry' %> · <%= item.email %></div>
+								</td>
+								<td class="text-end text-nowrap small text-muted"><%= new Date(item.createdAt).toLocaleDateString('en-GB') %></td>
+							</tr>
+						<% }) %>
+						<% if (summary.inquiries.latest.length === 0) { %><tr><td class="text-muted p-3">No inquiries yet.</td></tr><% } %>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+	<div class="col-xl-6">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title">Quick links</h4>
+			</div>
+			<div class="panel-body">
+				<ul class="mb-0">
+					<li class="mb-2"><a href="/admin/blog">Edit blog posts (EN / AR)</a></li>
+					<li class="mb-2"><a href="/admin/portfolio">Edit portfolio</a></li>
+					<li class="mb-2"><a href="/admin/pages">Edit marketing pages</a></li>
+					<li class="mb-2"><a href="/admin/site-settings">Site settings</a></li>
+					<li><a href="/" target="_blank" rel="noopener">Open public site</a></li>
+				</ul>
+			</div>
+		</div>
+	</div>
+</div>

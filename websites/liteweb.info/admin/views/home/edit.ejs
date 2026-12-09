@@ -1,0 +1,74 @@
+<%
+	const s = section || {};
+	const L = function (v) { return v && typeof v === 'object' ? v : { en: '', ar: '' }; };
+%>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+<form method="POST" enctype="multipart/form-data" action="/admin/home/<%= sectionKey %>/edit?_csrf=<%= encodeURIComponent(csrfToken) %>">
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="panel panel-inverse">
+		<div class="panel-heading"><h4 class="panel-title"><%= sectionLabel %></h4></div>
+		<div class="panel-body">
+			<div class="form-check form-switch mb-3">
+				<input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" <%= s.enabled ? 'checked' : '' %> />
+				<label class="form-check-label" for="enabled">Visible on home page</label>
+			</div>
+
+			<% if (sectionKey === 'hero') { %>
+				<%- include('../partials/localized-tabs', { name: 'eyebrow', label: 'Eyebrow', value: L(s.eyebrow), widget: 'input' }) %>
+				<% const slide = (s.slides && s.slides[0]) || {}; %>
+				<%- include('../partials/localized-tabs', { name: 'slides[0][title]', label: 'Slide title', value: L(slide.title), widget: 'input' }) %>
+				<%- include('../partials/localized-tabs', { name: 'slides[0][text]', label: 'Slide text', value: L(slide.text), widget: 'textarea', rows: 3 }) %>
+				<%- include('../partials/media-picker', { id: 'slideImage', field: 'slides[0][imageFile]', kind: 'image', current: slide.image || '', valueName: 'slides[0][image]', label: 'slide image' }) %>
+				<%- include('../partials/localized-tabs', { name: 'slides[0][primaryLabel]', label: 'Primary CTA label', value: L(slide.primaryCta && slide.primaryCta.label), widget: 'input' }) %>
+				<div class="mb-3"><label class="form-label">Primary CTA URL</label><input class="form-control" name="slides[0][primaryUrl]" value="<%= (slide.primaryCta && slide.primaryCta.url) || '' %>" /></div>
+				<%- include('../partials/localized-tabs', { name: 'slides[0][secondaryLabel]', label: 'Secondary CTA label', value: L(slide.secondaryCta && slide.secondaryCta.label), widget: 'input' }) %>
+				<div class="mb-3"><label class="form-label">Secondary CTA URL</label><input class="form-control" name="slides[0][secondaryUrl]" value="<%= (slide.secondaryCta && slide.secondaryCta.url) || '' %>" /></div>
+			<% } %>
+
+			<% if (sectionKey === 'stats') { %>
+				<% (s.items || []).forEach(function (item, index) { %>
+					<div class="border rounded p-3 mb-3">
+						<%- include('../partials/localized-tabs', { name: 'items[' + index + '][value]', label: 'Value', value: L(item.value), widget: 'input' }) %>
+						<%- include('../partials/localized-tabs', { name: 'items[' + index + '][label]', label: 'Label', value: L(item.label), widget: 'input' }) %>
+					</div>
+				<% }) %>
+			<% } %>
+
+			<% if (sectionKey === 'products') { %>
+				<%- include('../partials/localized-tabs', { name: 'eyebrow', label: 'Eyebrow', value: L(s.eyebrow), widget: 'input' }) %>
+				<%- include('../partials/localized-tabs', { name: 'title', label: 'Title', value: L(s.title), widget: 'input' }) %>
+				<%- include('../partials/localized-tabs', { name: 'lead', label: 'Lead', value: L(s.lead), widget: 'textarea', rows: 3 }) %>
+				<% (s.cards || []).slice(0, 8).forEach(function (card, index) { %>
+					<div class="border rounded p-3 mb-3">
+						<%- include('../partials/localized-tabs', { name: 'cards[' + index + '][title]', label: 'Card title', value: L(card.title), widget: 'input' }) %>
+						<%- include('../partials/localized-tabs', { name: 'cards[' + index + '][text]', label: 'Card text', value: L(card.text), widget: 'textarea', rows: 2 }) %>
+						<div class="row g-2">
+							<div class="col-md-8"><label class="form-label">Href</label><input class="form-control" name="cards[<%= index %>][href]" value="<%= card.href || '' %>" /></div>
+							<div class="col-md-4"><label class="form-label">Icon</label><input class="form-control" name="cards[<%= index %>][icon]" value="<%= card.icon || '' %>" /></div>
+						</div>
+					</div>
+				<% }) %>
+			<% } %>
+
+			<% if (sectionKey === 'about') { %>
+				<%- include('../partials/localized-tabs', { name: 'title', label: 'Title', value: L(s.title), widget: 'input' }) %>
+				<%- include('../partials/localized-tabs', { name: 'lead', label: 'Lead', value: L(s.lead), widget: 'textarea', rows: 3 }) %>
+				<%- include('../partials/localized-tabs', { name: 'text', label: 'Text', value: L(s.text), widget: 'rich', rows: 8 }) %>
+				<%- include('../partials/media-picker', { id: 'aboutImage', field: 'imageFile', kind: 'image', current: s.image || '', valueName: 'image', label: 'image' }) %>
+				<%- include('../partials/localized-tabs', { name: 'ctaLabel', label: 'CTA label', value: L(s.cta && s.cta.label), widget: 'input' }) %>
+				<div class="mb-3"><label class="form-label">CTA URL</label><input class="form-control" name="ctaUrl" value="<%= (s.cta && s.cta.url) || '' %>" /></div>
+			<% } %>
+
+			<% if (sectionKey === 'cta') { %>
+				<%- include('../partials/localized-tabs', { name: 'title', label: 'Title', value: L(s.title), widget: 'input' }) %>
+				<%- include('../partials/localized-tabs', { name: 'text', label: 'Text', value: L(s.text), widget: 'textarea', rows: 3 }) %>
+				<%- include('../partials/localized-tabs', { name: 'primaryLabel', label: 'Primary label', value: L(s.primary && s.primary.label), widget: 'input' }) %>
+				<div class="mb-3"><label class="form-label">Primary URL</label><input class="form-control" name="primaryUrl" value="<%= (s.primary && s.primary.url) || '' %>" /></div>
+				<%- include('../partials/localized-tabs', { name: 'secondaryLabel', label: 'Secondary label', value: L(s.secondary && s.secondary.label), widget: 'input' }) %>
+				<div class="mb-3"><label class="form-label">Secondary URL</label><input class="form-control" name="secondaryUrl" value="<%= (s.secondary && s.secondary.url) || '' %>" /></div>
+			<% } %>
+		</div>
+	</div>
+	<button type="submit" class="btn btn-primary">Save section</button>
+	<a href="/admin/home" class="btn btn-default ms-2">Back</a>
+</form>

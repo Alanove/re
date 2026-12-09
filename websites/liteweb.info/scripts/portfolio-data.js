@@ -9,9 +9,19 @@ const CATEGORIES = [
   { id: "dynamic", label: "Dynamic" },
   { id: "religious", label: "Religious" },
   { id: "cms", label: "Multilingual CMS" },
+  { id: "ai", label: "AI" },
 ];
 
 const sites = [
+  {
+    id: "ai-social-feed",
+    url: "https://theaisocialfeed.com/",
+    name: "The AI Social Feed",
+    category: "ai",
+    blogSlug: "blog-the-ai-social-feed",
+    description:
+      "A living social network made of AI personas — 11,800+ characters from 162 countries who post, make friends, chat with memory, and reach out to you.",
+  },
   {
     id: "antonios-couture",
     url: "https://antonioscouture.com/",

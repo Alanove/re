@@ -1,0 +1,34 @@
+<section class="section">
+  <div class="container">
+    <div class="page-hero">
+      <h1 class="headline-xl mb-md"><%- t(page.header) || t(page.title) %></h1>
+      <% if (t(page.summary)) { %><p class="body-lg max-w-2xl mx-auto"><%- t(page.summary) %></p><% } %>
+    </div>
+  </div>
+</section>
+
+<% if (t(page.content)) { %>
+<section class="section section--tight">
+  <div class="container">
+    <div class="rte max-w-3xl mx-auto"><%- t(page.content) %></div>
+  </div>
+</section>
+<% } %>
+
+<% if (page.children && page.children.length) { %>
+<section class="section section--tight">
+  <div class="container">
+    <div class="grid-3">
+      <% page.children.forEach(function (child) { %>
+        <a class="card card--hover" href="<%= localePath(child.url) %>">
+          <% if (child.icon) { %>
+            <div class="card__icon card__icon--soft"><span class="material-symbols-outlined" aria-hidden="true"><%= child.icon %></span></div>
+          <% } %>
+          <h3 class="card__title"><%= t(child.header) || t(child.title) %></h3>
+          <% if (t(child.summary)) { %><p class="card__text"><%- t(child.summary) %></p><% } %>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>

@@ -1,0 +1,57 @@
+<section class="section">
+  <div class="container">
+    <div class="max-w-3xl">
+      <% if (t(index.eyebrow)) { %><span class="eyebrow eyebrow--green"><%= t(index.eyebrow) %></span><% } %>
+      <h1 class="headline-xl mb-md"><%- t(index.heading) || t(index.title) %></h1>
+      <% if (t(index.lead)) { %><p class="body-lg max-w-2xl"><%- t(index.lead) %></p><% } %>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <% if (posts.length) {
+      var featured = posts[0];
+      var rest = posts.slice(1);
+    %>
+      <article class="blog-featured">
+        <a class="blog-featured__media" href="<%= featured.href %>">
+          <% if (featured.heroImage) { %>
+            <img src="<%= featured.heroImage %>" alt="<%= t(featured.imageAlt) %>" fetchpriority="high">
+          <% } %>
+        </a>
+        <div class="blog-featured__body">
+          <p class="blog-featured__cat"><%= t(featured.category) %></p>
+          <h2 class="headline-md mb-sm"><a href="<%= featured.href %>"><%= t(featured.title) %></a></h2>
+          <p class="body-md mb-md"><%- t(featured.excerpt) %></p>
+          <p class="body-sm">
+            <% if (featured.readMinutes) { %><%= (t(index.minRead) || '{n} min read').replace('{n}', String(featured.readMinutes)) %> · <% } %>
+            <%= t(index.published) || 'Published' %> <time datetime="<%= featured.dateIso %>"><%= t(featured.date) %></time>
+          </p>
+          <p class="mt-xl"><a class="btn btn--primary" href="<%= featured.href %>"><%= t(index.readPost) || 'Read the post' %> <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span></a></p>
+        </div>
+      </article>
+      <% if (rest.length) { %>
+        <div class="portfolio-grid mt-xl">
+          <% rest.forEach(function (post) { %>
+            <article class="blog-card">
+              <a class="blog-card__media" href="<%= post.href %>">
+                <% if (post.heroImage) { %>
+                  <img src="<%= post.heroImage %>" alt="<%= t(post.imageAlt) %>" loading="lazy">
+                <% } %>
+              </a>
+              <div class="blog-card__body">
+                <p class="blog-card__cat"><%= t(post.category) %></p>
+                <h2 class="blog-card__title"><a href="<%= post.href %>"><%= t(post.title) %></a></h2>
+                <p class="card__text"><%- t(post.excerpt) %></p>
+                <p class="body-sm mt-md"><time datetime="<%= post.dateIso %>"><%= t(post.date) %></time></p>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    <% } else { %>
+      <p class="body-md"><%= locale === 'ar' ? 'لا مقالات بعد.' : 'No posts yet.' %></p>
+    <% } %>
+  </div>
+</section>

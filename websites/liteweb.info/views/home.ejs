@@ -1,0 +1,172 @@
+<% if (home.hero.enabled && home.hero.slides.length) { const slide = home.hero.slides[0]; %>
+<section class="hero">
+  <div class="container hero__grid">
+    <div>
+      <% if (t(home.hero.eyebrow)) { %><span class="eyebrow"><%- t(home.hero.eyebrow) %></span><% } %>
+      <h1 class="hero__title"><%- t(slide.title) %></h1>
+      <p class="hero__lead"><%- t(slide.text) %></p>
+      <div class="btn-group">
+        <% if (t(slide.primaryCta.label)) { %>
+          <a class="btn btn--primary btn--lg" href="<%= localePath(slide.primaryCta.url || '/start-a-project') %>"><%= t(slide.primaryCta.label) %></a>
+        <% } %>
+        <% if (t(slide.secondaryCta.label)) { %>
+          <a class="btn btn--outline btn--lg" href="<%= localePath(slide.secondaryCta.url || '/portfolio') %>"><%= t(slide.secondaryCta.label) %></a>
+        <% } %>
+      </div>
+    </div>
+    <% if (slide.image) { %>
+      <div class="hero__media">
+        <img src="<%= slide.image %>" alt="<%= locale === 'ar' ? 'تصور مجرد لهندسة البرمجيات والبنية السحابية' : 'Abstract visualization of software engineering and cloud infrastructure' %>" fetchpriority="high" decoding="async">
+      </div>
+    <% } %>
+  </div>
+</section>
+<% } %>
+
+<% if (home.stats.enabled && home.stats.items.length) { %>
+<section class="section section--white">
+  <div class="container">
+    <div class="grid-stats">
+      <% home.stats.items.forEach(function (stat) { %>
+        <div class="stat">
+          <div class="stat__value"><%= t(stat.value) %></div>
+          <div class="stat__label"><%= t(stat.label) %></div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (home.products.enabled) { %>
+<section class="section" id="products">
+  <div class="container">
+    <div class="max-w-2xl mx-auto text-center mb-xl">
+      <% if (t(home.products.eyebrow)) { %><span class="eyebrow"><%- t(home.products.eyebrow) %></span><% } %>
+      <h2 class="headline-xl mb-md"><%- t(home.products.title) %></h2>
+      <% if (t(home.products.lead)) { %><p class="body-md"><%- t(home.products.lead) %></p><% } %>
+    </div>
+    <div class="grid-4">
+      <% home.products.cards.forEach(function (card) { %>
+        <a class="card card--hover" href="<%= localePath(card.href || '/products') %>">
+          <% if (card.icon) { %>
+            <div class="card__icon card__icon--soft"><span class="material-symbols-outlined" aria-hidden="true"><%= card.icon %></span></div>
+          <% } %>
+          <h3 class="card__title"><%= t(card.title) %></h3>
+          <p class="card__text"><%- t(card.text) %></p>
+        </a>
+      <% }) %>
+    </div>
+    <p class="mt-xl text-center"><a class="btn btn--outline" href="<%= localePath('/products') %>"><%= t(home.exploreProducts) || (locale === 'ar' ? 'استكشفوا كل المنتجات' : 'Explore All Products') %></a></p>
+  </div>
+</section>
+<% } %>
+
+<% if (home.why && home.why.enabled) { %>
+<section class="section section--surface">
+  <div class="container">
+    <div class="grid-2">
+      <div>
+        <h2 class="headline-xl mb-md"><%- t(home.why.title) %></h2>
+        <% if (t(home.why.lead)) { %><p class="body-md mb-lg"><%- t(home.why.lead) %></p><% } %>
+        <% if (home.why.checks && home.why.checks.length) { %>
+          <ul class="check-list">
+            <% home.why.checks.forEach(function (item) { %>
+              <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span> <%- t(item) %></li>
+            <% }) %>
+          </ul>
+        <% } %>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4 class="card__title"><%= t(home.why.whoTitle) %></h4>
+          <p class="card__text"><%- t(home.why.whoText) %></p>
+        </div>
+        <div class="card">
+          <h4 class="card__title"><%= t(home.why.howTitle) %></h4>
+          <p class="card__text"><%- t(home.why.howText) %></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (home.process && home.process.enabled) { %>
+<section class="section">
+  <div class="container">
+    <div class="mb-xl">
+      <h2 class="headline-xl mb-sm"><%- t(home.process.title) %></h2>
+      <% if (t(home.process.lead)) { %><p class="body-md"><%- t(home.process.lead) %></p><% } %>
+    </div>
+    <div class="grid-4">
+      <% home.process.steps.forEach(function (step) { %>
+        <div class="method-step">
+          <div class="method-step__num"><%= step.num %></div>
+          <h5 class="card__title"><%= t(step.title) %></h5>
+          <p class="card__text"><%- t(step.text) %></p>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (home.selected && home.selected.enabled) { %>
+<section class="section section--surface" id="portfolio">
+  <div class="container">
+    <div class="mb-xl">
+      <h2 class="headline-xl mb-sm"><%- t(home.selected.title) %></h2>
+      <% if (t(home.selected.lead)) { %><p class="body-md"><%- t(home.selected.lead) %></p><% } %>
+    </div>
+    <div class="grid-2">
+      <% home.selected.cases.forEach(function (item) {
+        var href = item.href || '/portfolio';
+        var pathOnly = href.split('?')[0];
+        var query = href.indexOf('?') >= 0 ? href.slice(href.indexOf('?')) : '';
+      %>
+        <a class="case-study" href="<%= localePath(pathOnly) + query %>">
+          <div class="case-study__media"><img src="<%= item.image %>" alt="<%= t(item.alt) %>" loading="lazy"></div>
+          <span class="case-study__tag"><%= t(item.tag) %></span>
+          <h3 class="case-study__title"><%= t(item.title) %></h3>
+          <p class="card__text"><%- t(item.text) %></p>
+        </a>
+      <% }) %>
+    </div>
+    <p class="mt-xl text-center"><a class="btn btn--outline" href="<%= localePath('/portfolio') %>"><%= t(home.selected.viewAll) || 'View All Projects' %> <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span></a></p>
+  </div>
+</section>
+<% } %>
+
+<% if (home.faq && home.faq.enabled) { %>
+<section class="section section--surface">
+  <div class="container max-w-3xl mx-auto">
+    <h2 class="headline-xl text-center mb-xl"><%- t(home.faq.title) %></h2>
+    <div class="faq">
+      <% home.faq.items.forEach(function (item, index) { %>
+        <details<%= index === 0 ? ' open' : '' %>>
+          <summary><%- t(item.q) %> <span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+          <div class="faq__body"><%- t(item.a) %></div>
+        </details>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (home.cta.enabled) { %>
+<section class="home-cta">
+  <div class="container">
+    <h2 class="headline-xl mb-md"><%- t(home.cta.title) %></h2>
+    <% if (t(home.cta.text)) { %><p class="body-lg mb-lg max-w-2xl mx-auto"><%- t(home.cta.text) %></p><% } %>
+    <div class="btn-group btn-group--center">
+      <% if (t(home.cta.primary.label)) { %>
+        <a class="btn btn--primary btn--lg" href="<%= localePath(home.cta.primary.url || '/start-a-project') %>"><%= t(home.cta.primary.label) %></a>
+      <% } %>
+      <% if (t(home.cta.secondary.label)) { %>
+        <a class="btn btn--white btn--lg" href="<%= localePath(home.cta.secondary.url || '/start-a-project') %>"><%= t(home.cta.secondary.label) %></a>
+      <% } %>
+    </div>
+  </div>
+</section>
+<% } %>

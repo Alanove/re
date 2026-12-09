@@ -40,6 +40,7 @@ const EXTRA_WAIT_HOSTS = [
   "thronetrading.com",
   "wadihco.com",
   "zadwbarakat.com",
+  "theaisocialfeed.com",
 ];
 
 const DISMISS_NAMES = [

@@ -1,0 +1,174 @@
+<%
+	/*
+	 * Recursive structured CMS fields for bilingual JSON trees.
+	 * value   current node
+	 * path    array of path segments (strings/numbers)
+	 * locale  'en' | 'ar' | null  — when set, only that locale of LocalizedString is shown
+	 * depth   nesting depth for headings
+	 */
+	const node = typeof locals.value === 'undefined' ? null : locals.value;
+	const path = Array.isArray(locals.path) ? locals.path : [];
+	const locale = locals.locale || null;
+	const depth = typeof locals.depth === 'number' ? locals.depth : 0;
+	const nameOf = function (parts) {
+		if (!parts.length) return '';
+		return String(parts[0]) + parts.slice(1).map(function (part) { return '[' + part + ']'; }).join('');
+	};
+	const labelOf = function (key) {
+		return String(key)
+			.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+			.replace(/[_-]+/g, ' ')
+			.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+	};
+	const isLocalized = function (v) {
+		return v && typeof v === 'object' && !Array.isArray(v) && typeof v.en === 'string' && (v.ar === undefined || typeof v.ar === 'string');
+	};
+	const isImageKey = function (key, v) {
+		const imageKey = /(?:^|_)(image|img|photo|picture|logo|favicon|hero|thumbnail|thumb|screenshot|cover|banner|ogImage|seoImage|media|src|file|document|brochure|pdf)(?:$|[A-Z_])/i;
+		const pathVal = /^(?:\/|https?:\/\/|images\/|uploads\/).+\.(?:webp|jpe?g|png|gif|pdf|docx?|xlsx?|pptx?|mp4|webm)$/i;
+		if (typeof v === 'string' && pathVal.test(v.trim())) return true;
+		if (imageKey.test(key) && (v === '' || v == null || (typeof v === 'string' && v.length < 500 && v.indexOf('<') === -1))) return true;
+		return false;
+	};
+	const widgetOf = function (key, text) {
+		if (/^(content|html|body|intro)$/i.test(key) || /<[a-z][\s\S]*>/i.test(text || '')) return 'rich';
+		if (/(?:lead|description|excerpt|blurb|text|copy|message|summary|bio)/i.test(key) || (text || '').length > 160) return 'textarea';
+		return 'input';
+	};
+	const renderScalar = function (key, text, fieldName, inputId) {
+		const widget = widgetOf(key, text || '');
+		const rows = widget === 'rich' ? 10 : widget === 'textarea' ? 3 : 1;
+		if (widget === 'input') {
+			return '<input type="text" class="form-control" id="' + inputId + '" name="' + fieldName + '" value="' + String(text || '').replace(/"/g, '&quot;') + '" />';
+		}
+		const cls = widget === 'rich' ? 'form-control rich-text' : 'form-control';
+		const height = widget === 'rich' ? ' data-editor-height="320px"' : '';
+		const safe = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+		return '<textarea class="' + cls + '" id="' + inputId + '" name="' + fieldName + '" rows="' + rows + '"' + height + '>' + safe + '</textarea>';
+	};
+	const idOf = function (parts, suffix) {
+		return ('f_' + parts.concat(suffix || []).join('_')).replace(/[^a-zA-Z0-9_]/g, '_');
+	};
+%>
+<% if (isLocalized(node)) { %>
+	<% if (locale) { %>
+		<div class="mb-3">
+			<% if (path.length && depth > 0) { %><label class="form-label" for="<%= idOf(path, [locale]) %>"><%= labelOf(path[path.length - 1]) %></label><% } %>
+			<%- renderScalar(String(path[path.length - 1] || 'text'), node[locale] || '', nameOf(path.concat([locale])), idOf(path, [locale])) %>
+		</div>
+	<% } else { %>
+		<div class="mb-3">
+			<% if (path.length) { %><label class="form-label"><%= labelOf(path[path.length - 1]) %></label><% } %>
+			<ul class="nav nav-tabs nav-tabs-sm" role="tablist">
+				<li class="nav-item" role="presentation">
+					<button class="nav-link active" type="button" data-bs-toggle="tab" data-bs-target="#<%= idOf(path, ['en_pane']) %>" role="tab">English</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#<%= idOf(path, ['ar_pane']) %>" role="tab">العربية</button>
+				</li>
+			</ul>
+			<div class="tab-content border border-top-0 p-3 rounded-bottom">
+				<div class="tab-pane fade show active" id="<%= idOf(path, ['en_pane']) %>" role="tabpanel">
+					<%- renderScalar(String(path[path.length - 1] || 'text'), node.en || '', nameOf(path.concat(['en'])), idOf(path, ['en'])) %>
+				</div>
+				<div class="tab-pane fade" id="<%= idOf(path, ['ar_pane']) %>" role="tabpanel" dir="rtl" lang="ar">
+					<%- renderScalar(String(path[path.length - 1] || 'text'), node.ar || '', nameOf(path.concat(['ar'])), idOf(path, ['ar'])) %>
+				</div>
+			</div>
+		</div>
+	<% } %>
+<% } else if (Array.isArray(node)) { %>
+	<div class="mb-3">
+		<% if (path.length) { %><h<%= Math.min(6, depth + 5) %> class="mb-2"><%= labelOf(path[path.length - 1]) %></h<%= Math.min(6, depth + 5) %>><% } %>
+		<% node.forEach(function (item, index) { %>
+			<div class="card mb-2">
+				<div class="card-header py-2 d-flex justify-content-between align-items-center">
+					<span class="small text-muted">Item <%= index + 1 %></span>
+				</div>
+				<div class="card-body py-3">
+					<%- include('structured-fields', { value: item, path: path.concat([index]), locale: locale, depth: depth + 1 }) %>
+				</div>
+			</div>
+		<% }) %>
+		<% if (!node.length) { %><p class="text-muted small mb-0">No items.</p><% } %>
+	</div>
+<% } else if (node && typeof node === 'object') { %>
+	<% const entries = Object.entries(node); %>
+	<% entries.forEach(function (entry) {
+		const key = entry[0];
+		const child = entry[1];
+		const nextPath = path.concat([key]);
+		if (typeof child === 'string' || child == null) {
+			if (isImageKey(key, child == null ? '' : child)) {
+				if (!locale || locale === 'en') {
+				const fileName = nameOf(nextPath) + 'File';
+				const removeName = 'remove__' + nextPath.join('__');
+	%>
+		<div class="mb-3">
+			<label class="form-label"><%= labelOf(key) %><% if (locale) { %> <span class="badge bg-secondary">shared</span><% } %></label>
+			<%- include('media-picker', {
+				id: idOf(nextPath),
+				field: fileName,
+				kind: /\.(?:pdf|docx?|xlsx?|pptx?)$/i.test(String(child || '')) || /brochure|document|pdf/i.test(key) ? 'document' : 'image',
+				current: child || '',
+				valueName: nameOf(nextPath),
+				label: labelOf(key).toLowerCase(),
+				removeName: removeName
+			}) %>
+		</div>
+	<%
+				}
+			} else if (!locale) {
+	%>
+		<div class="mb-3">
+			<label class="form-label" for="<%= idOf(nextPath) %>"><%= labelOf(key) %></label>
+			<%- renderScalar(key, child || '', nameOf(nextPath), idOf(nextPath)) %>
+		</div>
+	<%
+			} else {
+				/* Shared scalar (non-localized) — show once in EN tab only to avoid duplicates */
+				if (locale === 'en') {
+	%>
+		<div class="mb-3">
+			<label class="form-label" for="<%= idOf(nextPath) %>"><%= labelOf(key) %> <span class="badge bg-secondary">shared</span></label>
+			<%- renderScalar(key, child || '', nameOf(nextPath), idOf(nextPath)) %>
+		</div>
+	<%
+				}
+			}
+		} else if (typeof child === 'number' || typeof child === 'boolean') {
+			if (!locale || locale === 'en') {
+	%>
+		<div class="mb-3">
+			<label class="form-label" for="<%= idOf(nextPath) %>"><%= labelOf(key) %><% if (locale) { %> <span class="badge bg-secondary">shared</span><% } %></label>
+			<input type="<%= typeof child === 'number' ? 'number' : 'text' %>" class="form-control" id="<%= idOf(nextPath) %>" name="<%= nameOf(nextPath) %>" value="<%= child %>" />
+		</div>
+	<%
+			}
+		} else if (isLocalized(child) || Array.isArray(child) || (child && typeof child === 'object')) {
+			if (isLocalized(child)) {
+	%>
+		<%- include('structured-fields', { value: child, path: nextPath, locale: locale, depth: depth + 1 }) %>
+	<%
+			} else {
+	%>
+		<div class="<%= depth === 0 ? 'panel panel-inverse mb-3' : 'border rounded p-3 mb-3' %>">
+			<% if (depth === 0) { %>
+				<div class="panel-heading"><h4 class="panel-title"><%= labelOf(key) %></h4></div>
+				<div class="panel-body">
+					<%- include('structured-fields', { value: child, path: nextPath, locale: locale, depth: depth + 1 }) %>
+				</div>
+			<% } else { %>
+				<h<%= Math.min(6, depth + 5) %> class="h6 text-muted text-uppercase mb-3"><%= labelOf(key) %></h<%= Math.min(6, depth + 5) %>>
+				<%- include('structured-fields', { value: child, path: nextPath, locale: locale, depth: depth + 1 }) %>
+			<% } %>
+		</div>
+	<%
+			}
+		}
+	}) %>
+<% } else if (typeof node === 'string') { %>
+	<div class="mb-3">
+		<%- renderScalar(String(path[path.length - 1] || 'value'), node, nameOf(path), idOf(path)) %>
+	</div>
+<% } %>

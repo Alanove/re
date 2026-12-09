@@ -1,0 +1,44 @@
+<%
+	/*
+	 * EN / AR tabbed field.
+	 * name     base field name (e.g. title) — writes name[en] / name[ar]
+	 * value    { en, ar }
+	 * label    optional heading
+	 * widget   'input' | 'textarea' | 'rich' (default textarea)
+	 * rows     textarea rows
+	 */
+	const locValue = locals.value || { en: '', ar: '' };
+	const base = locals.name;
+	const widget = locals.widget || 'textarea';
+	const rows = locals.rows || (widget === 'rich' ? 12 : 3);
+	const tabId = ('loc_' + base).replace(/[^a-zA-Z0-9_]/g, '_');
+	const enVal = locValue.en || '';
+	const arVal = locValue.ar || '';
+%>
+<div class="mb-3">
+	<% if (locals.label) { %><label class="form-label"><%= label %></label><% } %>
+	<ul class="nav nav-tabs nav-tabs-sm" role="tablist">
+		<li class="nav-item" role="presentation">
+			<button class="nav-link active" type="button" data-bs-toggle="tab" data-bs-target="#<%= tabId %>_en" role="tab">English</button>
+		</li>
+		<li class="nav-item" role="presentation">
+			<button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#<%= tabId %>_ar" role="tab">العربية</button>
+		</li>
+	</ul>
+	<div class="tab-content border border-top-0 p-3 rounded-bottom">
+		<div class="tab-pane fade show active" id="<%= tabId %>_en" role="tabpanel">
+			<% if (widget === 'input') { %>
+				<input type="text" class="form-control" name="<%= base %>[en]" value="<%= enVal %>" />
+			<% } else { %>
+				<textarea class="form-control<%= widget === 'rich' ? ' rich-text' : '' %>" name="<%= base %>[en]" rows="<%= rows %>"<%= widget === 'rich' ? ' data-editor-height="360px"' : '' %>><%= enVal %></textarea>
+			<% } %>
+		</div>
+		<div class="tab-pane fade" id="<%= tabId %>_ar" role="tabpanel" dir="rtl" lang="ar">
+			<% if (widget === 'input') { %>
+				<input type="text" class="form-control" name="<%= base %>[ar]" value="<%= arVal %>" />
+			<% } else { %>
+				<textarea class="form-control<%= widget === 'rich' ? ' rich-text' : '' %>" name="<%= base %>[ar]" rows="<%= rows %>"<%= widget === 'rich' ? ' data-editor-height="360px"' : '' %>><%= arVal %></textarea>
+			<% } %>
+		</div>
+	</div>
+</div>

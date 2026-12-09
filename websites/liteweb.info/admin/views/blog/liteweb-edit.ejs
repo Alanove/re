@@ -1,0 +1,50 @@
+<%
+	const p = post || {};
+	const fieldClass = function (name) { return (errors && errors[name]) ? 'form-control is-invalid' : 'form-control'; };
+	const action = p.id ? `/admin/blog/${p.id}/edit` : '/admin/blog/create';
+%>
+<% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+<form method="POST" enctype="multipart/form-data" action="<%= action %>?_csrf=<%= encodeURIComponent(csrfToken) %>" data-page-key="blog">
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="panel panel-inverse">
+		<div class="panel-heading"><h4 class="panel-title">Post</h4></div>
+		<div class="panel-body">
+			<div class="row g-3">
+				<div class="col-md-4"><label class="form-label">ID</label><input class="<%= fieldClass('id') %>" name="id" value="<%= p.id || '' %>" required /></div>
+				<div class="col-md-4"><label class="form-label">Slug</label><input class="<%= fieldClass('slug') %>" name="slug" value="<%= p.slug || '' %>" placeholder="blog-example" required /></div>
+				<div class="col-md-4"><label class="form-label">Status</label>
+					<select class="form-select" name="status">
+						<option value="draft" <%= p.status === 'draft' ? 'selected' : '' %>>draft</option>
+						<option value="published" <%= p.status === 'published' ? 'selected' : '' %>>published</option>
+					</select>
+				</div>
+				<div class="col-md-4"><label class="form-label">Date ISO</label><input class="form-control" name="dateIso" value="<%= p.dateIso || '' %>" /></div>
+				<div class="col-md-4"><label class="form-label">Read minutes</label><input class="form-control" name="readMinutes" type="number" value="<%= p.readMinutes || '' %>" /></div>
+				<div class="col-md-4"><label class="form-label">Portfolio ID</label><input class="form-control" name="portfolioId" value="<%= p.portfolioId || '' %>" /></div>
+				<div class="col-md-6"><label class="form-label">Visit URL</label><input class="form-control" name="visitUrl" value="<%= p.visitUrl || '' %>" /></div>
+				<div class="col-12">
+					<%- include('../partials/media-picker', { id: 'heroImage', field: 'heroImageFile', kind: 'image', current: p.heroImage || '', valueName: 'heroImage', label: 'hero image', removeName: 'removeHeroImage' }) %>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="panel panel-inverse">
+		<div class="panel-heading"><h4 class="panel-title">Content</h4></div>
+		<div class="panel-body">
+			<%- include('../partials/localized-tabs', { name: 'title', label: 'Title', value: p.title, widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'pageTitle', label: 'Page title', value: p.pageTitle, widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'category', label: 'Category', value: p.category, widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'date', label: 'Display date', value: p.date, widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'imageAlt', label: 'Image alt', value: p.imageAlt, widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'visitLabel', label: 'Visit label', value: p.visitLabel, widget: 'input' }) %>
+			<%- include('../partials/localized-tabs', { name: 'description', label: 'Meta description', value: p.description, widget: 'textarea', rows: 3 }) %>
+			<%- include('../partials/localized-tabs', { name: 'excerpt', label: 'Excerpt', value: p.excerpt, widget: 'textarea', rows: 3 }) %>
+			<%- include('../partials/localized-tabs', { name: 'intro', label: 'Intro', value: p.intro, widget: 'rich', rows: 8 }) %>
+			<%- include('../partials/localized-tabs', { name: 'content', label: 'Body', value: p.content, widget: 'rich', rows: 14 }) %>
+		</div>
+	</div>
+
+	<button type="submit" class="btn btn-primary">Save post</button>
+	<a href="/admin/blog" class="btn btn-default ms-2">Cancel</a>
+</form>
