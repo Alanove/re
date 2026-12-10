@@ -94,6 +94,7 @@ module.exports = {
       "maizing-popcorn": "Lebanese popcorn brand with flavors, retail packaging, news, and a map of where to find Maizing.",
       wadihco: "Agents and distributors of cigars, cigarettes, beverages, and brands since 1977, with logistics and wholesale partners.",
       bypec: "Byblos Petroleum Company — fuel and lubricant distribution with stations in Amchit and Byblos, plus car wash and lube services.",
+      "capital-pro-group": "Ottawa practice for taxes, bookkeeping, wealth management, and income replacement — financial services under one roof.",
       "santa-maria-bouar": "Gated residential compound in Bouar with apartments for sale and rent, on-site amenities, and a public listings site for residents and buyers.",
       arar: "Architecture and restoration practice conserving historical sites and monuments in Lebanon, from design through construction.",
       "throne-trading": "Lebanese distributor of home, hotel, jewelry, bank, and gun safes, vault doors, and filing cabinets — serving banks and businesses since 2002.",

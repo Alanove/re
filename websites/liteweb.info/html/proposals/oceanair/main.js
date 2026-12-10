@@ -782,8 +782,6 @@
       // Top branded header with Oceanair logo (replacing WWA crane photo)
       doc.setFillColor(242, 247, 251);
       doc.rect(0, 0, pageWidth, 88, 'F');
-      doc.setFillColor(14, 115, 185);
-      doc.rect(0, 84, pageWidth, 4, 'F');
       if (logoData) {
         doc.addImage(logoData, 'PNG', margin, 16, 170, 56);
       }
@@ -795,7 +793,11 @@
       doc.setFontSize(9);
       doc.setTextColor(82, 100, 118);
       doc.text('Beirut Port Logistics Free Zone, lot L2 · +961 1 58 66 00', pageWidth - margin, 51, { align: 'right' });
-      doc.text('info@oceanair-leb.com · www.oceanair-leb.com', pageWidth - margin, 64, { align: 'right' });
+      const contactLine = 'info@oceanair-leb.com · www.oceanair-leb.com';
+      doc.text(contactLine, pageWidth - margin, 64, { align: 'right' });
+      // Blue rule from logo left edge to the right edge of "www.oceanair-leb.com"
+      doc.setFillColor(14, 115, 185);
+      doc.rect(margin, 84, pageWidth - margin * 2, 4, 'F');
 
       // Metadata block matching WWA PDF
       doc.setFont('helvetica', 'bold');
@@ -871,7 +873,7 @@
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Sailing Schedule - OCEANAIR CONSOLIDATORS</title>
       <style>
         body{font:11px/1.4 Inter,Arial,sans-serif;color:#12263a;padding:24px}
-        .brand{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:3px solid #0E73B9;margin-bottom:16px}
+        .brand{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:3px solid #0E73B9;margin:0 0 16px;box-sizing:border-box}
         .brand img{width:190px;height:auto}
         .brand-info{text-align:right;font-size:10px;color:#526476}
         .brand-info strong{display:block;font-size:13px;color:#062a46}

@@ -294,9 +294,10 @@ Do not recopy `solu-new` for later sites and do not paste enhancements into site
 
 ## Known OCEANAIR specifics (reference)
 
-- Site folder `websites/oceanair-leb.com/`. Design stage only: three static HTML proposals in `designs/` (`option-1` "Horizon", a one-page site close to the client's reference image; `option-2` "Meridian", a one-page corporate split layout; `option-3` "Horizon multi-page", the Horizon style with normal navigation, a short home page and 11 inner pages) plus a chooser page. `NOT_READY.md` lists the work left before a CMS build and deploy. Legacy dump and WWA API workbooks live in `websites/oceanair-leb.com/docs/`; see `docs/api-integration.md` there. Tracking and sailing APIs on `api.wwalliance.com` are real and usable; the old sailingschedule.com embed is not. Intro video: YouTube `ioJ2m-B_T3s`.
-- Legacy site is static `.htm` pages at `https://www.oceanair-leb.com/`. The legacy slider photos are only 800×400, so the proposals use stock photos converted to WebP; final photos are still to be chosen with the client.
-- Tokens, sampled from the logo SVG (`styles/images/header-logo.svg`): blue `#0E73B9` (passes AA with white text unchanged), yellow `#FFE600` (navy text only), grey `#939597` (reference). Derived navy `#062A46` and cool neutrals; full list in `.cursor/rules/sites/oceanair-leb.com/project.mdc`.
+- Site folder `websites/oceanair-leb.com/`. **CMS live** on shared TypeScript stack, themed from `proposals/revised/` (client Option 3 + 30 Nov meeting notes). Dev/deploy port **3104**; `transform.config.json` legacy URL `https://www.oceanair-leb.com/`. Seed content in `data/` (pages, menus, home, settings, offices, redirects). Regenerate baseline with `node scripts/write-seed-data.mjs` if needed.
+- WWA proxy: `/api/schedule/*` and `/api/tracking/*` (see site `src/services/wwaService.ts`); same credentials as LiteWeb proposal proxy, in site `.env` / `.env.production` only. Intro video YouTube `ioJ2m-B_T3s`; no sailingschedule.com iframe.
+- Brand tokens in `public/scss/_tokens.scss` from `proposals/revised/assets/logo.svg`: blue `#0E73B9`, yellow `#FFE600`, navy `#062A46`. Contact published address: Beirut Port Logistics Free Zone, lot L2.
+- Legacy `.htm` paths mapped in `data/redirects.json`. Slider and page art under `public/uploads/` (WebP + thumbs).
 
 ## Known zadwbarakat specifics (reference)
 

@@ -103,6 +103,14 @@ const sites = [
       "Byblos Petroleum Company — fuel and lubricant distribution with stations in Amchit and Byblos, plus car wash and lube services.",
   },
   {
+    id: "capital-pro-group",
+    url: "https://capitalprogroup.com/",
+    name: "Capital Pro Group",
+    category: "company",
+    description:
+      "Ottawa practice for taxes, bookkeeping, wealth management, and income replacement — financial services under one roof.",
+  },
+  {
     id: "santa-maria-bouar",
     url: "https://santamariabouar.com/",
     name: "Santa Maria Bouar",
