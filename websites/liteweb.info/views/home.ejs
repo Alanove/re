@@ -112,28 +112,35 @@
 </section>
 <% } %>
 
-<% if (home.selected && home.selected.enabled) { %>
-<section class="section section--surface" id="portfolio">
+<% if (latestPosts && latestPosts.length) { %>
+<section class="section section--surface" id="journal">
   <div class="container">
     <div class="mb-xl">
-      <h2 class="headline-xl mb-sm"><%- t(home.selected.title) %></h2>
-      <% if (t(home.selected.lead)) { %><p class="body-md"><%- t(home.selected.lead) %></p><% } %>
+      <% if (t(blogIndex.eyebrow)) { %><span class="eyebrow"><%= t(blogIndex.eyebrow) %></span><% } %>
+      <h2 class="headline-xl mb-sm"><%- t(blogIndex.heading) || (locale === 'ar' ? 'آخر المقالات' : 'Latest posts') %></h2>
+      <% if (t(blogIndex.lead)) { %><p class="body-md"><%- t(blogIndex.lead) %></p><% } %>
     </div>
     <div class="grid-2">
-      <% home.selected.cases.forEach(function (item) {
-        var href = item.href || '/portfolio';
-        var pathOnly = href.split('?')[0];
-        var query = href.indexOf('?') >= 0 ? href.slice(href.indexOf('?')) : '';
-      %>
-        <a class="case-study" href="<%= localePath(pathOnly) + query %>">
-          <div class="case-study__media"><img src="<%= item.image %>" alt="<%= t(item.alt) %>" loading="lazy"></div>
-          <span class="case-study__tag"><%= t(item.tag) %></span>
-          <h3 class="case-study__title"><%= t(item.title) %></h3>
-          <p class="card__text"><%- t(item.text) %></p>
-        </a>
+      <% latestPosts.forEach(function (post) { %>
+        <article class="blog-card">
+          <a class="blog-card__media" href="<%= post.href %>">
+            <% if (post.heroImage) { %>
+              <img src="<%= post.heroImage %>" alt="<%= t(post.imageAlt) %>" loading="lazy">
+            <% } %>
+          </a>
+          <div class="blog-card__body">
+            <p class="blog-card__cat"><%= t(post.category) %></p>
+            <h3 class="blog-card__title"><a href="<%= post.href %>"><%= t(post.title) %></a></h3>
+            <p class="card__text"><%- t(post.excerpt) %></p>
+            <p class="body-sm mt-md">
+              <% if (post.readMinutes) { %><%= (t(blogIndex.minRead) || '{n} min read').replace('{n}', String(post.readMinutes)) %> · <% } %>
+              <time datetime="<%= post.dateIso %>"><%= t(post.date) %></time>
+            </p>
+          </div>
+        </article>
       <% }) %>
     </div>
-    <p class="mt-xl text-center"><a class="btn btn--outline" href="<%= localePath('/portfolio') %>"><%= t(home.selected.viewAll) || 'View All Projects' %> <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span></a></p>
+    <p class="mt-xl text-center"><a class="btn btn--outline" href="<%= localePath('/blog') %>"><%= t(blogIndex.allPosts) || (locale === 'ar' ? 'كل المقالات' : 'All posts') %> <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span></a></p>
   </div>
 </section>
 <% } %>

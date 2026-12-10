@@ -48,6 +48,11 @@ export class PublicController {
     const settings = res.locals.settings as Settings;
     const seo = (res.locals.seo ?? {}) as Record<string, string>;
     const slide = home.hero.slides[0];
+    const blog = await blogService.read();
+    const latestPosts = (await blogService.listPublished()).slice(0, 3).map((post) => ({
+      ...post,
+      href: localePath(`/blog/${blogPublicSlug(post.slug)}`, locale)
+    }));
     res.locals.seo = {
       ...seo,
       title: pickLocalized(settings.seo?.defaultTitle, locale) || settings.siteName,
@@ -56,6 +61,8 @@ export class PublicController {
     };
     res.render('home', {
       home,
+      latestPosts,
+      blogIndex: blog.index,
       bodyClass: 'is-home'
     });
   }

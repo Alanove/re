@@ -36,7 +36,7 @@
     gtag('js', new Date());
   </script>
   <% } %>
-  <script>document.documentElement.classList.add("js");</script>
+  <script src="/js/boot.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '' %>"></script>
 </head>
 <body class="<%= locals.bodyClass || '' %>">
 <a class="skip-link" href="#main"><%= locale === 'ar' ? 'تخطّي إلى المحتوى' : 'Skip to content' %></a>
@@ -45,7 +45,7 @@
   <%- body %>
 </main>
 <%- include('partials/footer') %>
-<script src="/js/site-config.js"></script>
-<script src="/js/main.js"></script>
+<script src="/js/site-config.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '' %>"></script>
+<script src="/js/main.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '' %>"></script>
 </body>
 </html>

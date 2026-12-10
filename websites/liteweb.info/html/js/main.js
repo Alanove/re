@@ -366,6 +366,7 @@
     ".container > .mb-xl",
     ".container > .text-center",
     ".service-bento__item",
+    ".blog-card",
     ".team-card",
   ].join(",");
 
