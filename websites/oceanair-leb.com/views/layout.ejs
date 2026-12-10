@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title><%= seo.title %></title>
+	<% if (seo.description) { %><meta name="description" content="<%= seo.description %>" /><% } %>
+	<% if (seo.keywords) { %><meta name="keywords" content="<%= seo.keywords %>" /><% } %>
+	<link rel="canonical" href="<%= seo.canonical %>" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="<%= settings.siteName %>" />
+	<meta property="og:title" content="<%= seo.title %>" />
+	<% if (seo.description) { %><meta property="og:description" content="<%= seo.description %>" /><% } %>
+	<meta property="og:url" content="<%= seo.canonical %>" />
+	<% if (seo.image) { %><meta property="og:image" content="<%= /^https?:/.test(seo.image) ? seo.image : baseUrl + seo.image %>" /><% } %>
+	<meta name="theme-color" content="<%= settings.themeColor %>" />
+	<% if (settings.favicon) { %><link rel="icon" href="<%= settings.favicon %>" /><% } %>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" />
+	<link rel="stylesheet" href="/css/main.css?v=<%= assetVersion %>" />
+	<link rel="stylesheet" href="/admin/editor/rte-content.css?v=<%= assetVersion %>" />
+	<% if (locals.loadContactCaptcha) { %>
+		<link rel="stylesheet" href="/captcha/captcha.css?v=<%= assetVersion %>" />
+		<script src="/captcha/captcha.js?v=<%= assetVersion %>" defer data-captcha-url="/captcha/challenge"></script>
+	<% } %>
+	<% if (locals.loadScheduleScripts) { %>
+		<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+		<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
+	<% } %>
+	<script src="/js/site.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body class="<%= locals.bodyClass || '' %>">
+	<%- include('partials/icons') %>
+	<a class="skip-link" href="#main">Skip to content</a>
+	<%- include('partials/header') %>
+	<main id="main">
+		<%- body %>
+	</main>
+	<%- include('partials/footer') %>
+	<%- include('partials/video-dialog') %>
+	<% if (locals.loadScheduleScripts) { %>
+		<%- include('partials/schedule-dialogs') %>
+	<% } %>
+</body>
+</html>

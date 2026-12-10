@@ -1,0 +1,132 @@
+// Sampled from proposals/revised/assets/logo.svg — brand blue #0E73B9, accent #FFE600, navy #062A46
+@use 'sass:list';
+@use 'sass:map';
+
+$color-primary: #0e73b9;
+$color-primary-dark: #0a5a92;
+$color-primary-container: #e6f1fa;
+$color-on-primary-container: #062a46;
+$color-accent: #ffe600;
+$color-secondary: #062a46;
+$color-secondary-fixed: #f2f7fb;
+$color-industrial-gold: #ffe600;
+$color-background: #ffffff;
+$color-surface: #f2f7fb;
+$color-surface-bright: #ffffff;
+$color-surface-lowest: #ffffff;
+$color-surface-low: #f2f7fb;
+$color-surface-container: #e6f1fa;
+$color-surface-high: #dbe5ee;
+$color-surface-variant: #dbe5ee;
+$color-on-surface: #12263a;
+$color-on-surface-variant: #526476;
+$color-slate-gray: #526476;
+$color-outline: #dbe5ee;
+$color-outline-variant: #cfdce7;
+$color-tertiary: #062a46;
+$color-tertiary-container: #041d31;
+$color-tertiary-fixed-dim: #526476;
+$color-white: #ffffff;
+$color-error: #ba1a1a;
+$color-error-container: #ffdad6;
+$color-success: #1e6b3a;
+$color-success-container: #d7f2df;
+$font-family-base: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+$font-family-heading: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+$font-family-icons: 'Material Symbols Outlined';
+$type-scale: (
+  display-lg: (48px, 56px, 700, -0.02em),
+  headline-lg: (32px, 40px, 600, -0.01em),
+  headline-lg-mobile: (28px, 36px, 600, 0),
+  headline-md: (24px, 32px, 600, 0),
+  body-lg: (18px, 28px, 400, 0),
+  body-md: (16px, 24px, 400, 0),
+  body-sm: (14px, 20px, 400, 0),
+  label-caps: (12px, 16px, 700, 0.05em),
+  button: (14px, 20px, 600, 0)
+);
+$space-xs: 4px;
+$space-sm: 8px;
+$space-md: 16px;
+$space-lg: 32px;
+$space-xl: 48px;
+$gutter: 24px;
+$margin-mobile: 20px;
+$margin-desktop: 64px;
+$section-gap: 120px;
+$section-gap-mobile: 72px;
+$container-max: 1200px;
+$header-height: 96px;
+$topbar-height: 42px;
+$page-bar-height: 52px;
+$radius-sm: 12px;
+$radius-md: 18px;
+$radius-lg: 18px;
+$radius-full: 9999px;
+$shadow-sm: 0 6px 20px -10px rgba(6, 42, 70, 0.3);
+$shadow-md: 0 18px 50px -20px rgba(6, 42, 70, 0.35);
+$shadow-lg: 0 18px 50px -20px rgba(6, 42, 70, 0.35);
+$shadow-xl: 0 25px 50px -12px rgba(6, 42, 70, 0.35);
+$transition-fast: 150ms ease;
+$transition-base: 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+$transition-slow: 500ms ease;
+$breakpoints: (
+  sm: 640px,
+  md: 768px,
+  lg: 961px,
+  xl: 1200px
+);
+
+@function type-value($name, $index) {
+  @return list.nth(map.get($type-scale, $name), $index);
+}
+
+$css-colors: (
+  'primary': $color-primary,
+  'primary-dark': $color-primary-dark,
+  'primary-container': $color-primary-container,
+  'accent': $color-accent,
+  'secondary': $color-secondary,
+  'secondary-fixed': $color-secondary-fixed,
+  'industrial-gold': $color-industrial-gold,
+  'on-surface': $color-on-surface,
+  'on-surface-variant': $color-on-surface-variant,
+  'surface': $color-surface,
+  'surface-low': $color-surface-low,
+  'surface-high': $color-surface-high,
+  'slate-gray': $color-slate-gray,
+  'tertiary': $color-tertiary,
+  'white': $color-white
+);
+
+@mixin color-vars {
+  @each $name, $value in $css-colors {
+    --color-#{$name}: #{$value};
+  }
+}
+
+:root {
+  --blue: #0e73b9;
+  --blue-deep: #0a5a92;
+  --blue-dark: #073f68;
+  --navy: #062a46;
+  --navy-ink: #041d31;
+  --yellow: #ffe600;
+  --yellow-deep: #f2d500;
+  --logo-grey: #939597;
+  --ink: #12263a;
+  --muted: #526476;
+  --line: #dbe5ee;
+  --soft: #f2f7fb;
+  --soft-blue: #e6f1fa;
+  --white: #fff;
+  --font-display: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 18px 50px -20px rgba(6, 42, 70, 0.35);
+  --shadow-sm: 0 6px 20px -10px rgba(6, 42, 70, 0.3);
+  --header-h: 96px;
+  --topbar-h: 42px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

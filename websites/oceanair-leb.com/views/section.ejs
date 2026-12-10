@@ -1,0 +1,18 @@
+<%- include('partials/page-hero') %>
+<section class="section">
+	<div class="container">
+		<% if (page.content) { %><div class="prose reveal rte-content"><%- page.content %></div><% } %>
+		<div class="svc-grid">
+			<% page.children.forEach(function (child) { %>
+				<a class="svc-card reveal" href="<%= child.url %>">
+					<% if (child.heroImage) { %><img src="<%= thumbUrl(child.heroImage) %>" alt="" loading="lazy" /><% } %>
+					<% if (child.icon) { %><span class="service-icon"><svg class="ico"><use href="#<%= child.icon %>"/></svg></span><% } %>
+					<h3><%= child.title %></h3>
+					<% if (child.summary) { %><p><%= child.summary %></p><% } %>
+					<span class="more">Learn more<svg class="ico"><use href="#i-arrow"/></svg></span>
+				</a>
+			<% }) %>
+		</div>
+	</div>
+</section>
+<%- include('partials/cta-band') %>

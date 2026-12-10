@@ -1,0 +1,10 @@
+<section class="page-hero">
+	<% if (page.heroImage) { %>
+		<div class="page-hero-media" aria-hidden="true"><img src="<%= page.heroImage %>" alt="" fetchpriority="high" /></div>
+	<% } %>
+	<div class="container">
+		<%- include('breadcrumbs') %>
+		<h1><%= page.header || page.title %></h1>
+		<% if (page.summary) { %><p class="lead"><%= page.summary %></p><% } %>
+	</div>
+</section>

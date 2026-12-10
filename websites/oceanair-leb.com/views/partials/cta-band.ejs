@@ -1,0 +1,14 @@
+<section class="cta-band">
+	<div class="container cta-inner reveal">
+		<div>
+			<h2><%= settings.ctaBand.title || 'Ready to ship with Oceanair?' %></h2>
+			<% if (settings.ctaBand.text) { %><p><%= settings.ctaBand.text %></p><% } %>
+		</div>
+		<div class="cta-actions">
+			<a class="btn btn-yellow" href="mailto:<%= settings.contactEmail %>"><svg class="ico"><use href="#i-mail"/></svg><%= settings.contactEmail %></a>
+			<% if (settings.contactPhone) { %>
+				<a class="btn btn-ghost" href="tel:<%= settings.contactPhone.replace(/[^+\d]/g, '') %>"><svg class="ico"><use href="#i-phone"/></svg><%= settings.contactPhone %></a>
+			<% } %>
+		</div>
+	</div>
+</section>

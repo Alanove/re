@@ -1,0 +1,145 @@
+<%
+	const s = section;
+	const val = function (v) { return v === undefined || v === null ? '' : v; };
+	const fieldClass = function (name) { return errors[name] ? 'form-control is-invalid' : 'form-control'; };
+	const stats = s.stats || [];
+	const items = s.items || [];
+%>
+<form method="POST" action="/admin/home/<%= sectionKey %>/edit?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" novalidate>
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="row">
+		<div class="col-xl-8">
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title"><%= sectionLabel %></h4></div>
+				<div class="panel-body">
+					<div class="form-check form-switch mb-3">
+						<input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" <%= s.enabled ? 'checked' : '' %> />
+						<label class="form-check-label" for="enabled">Show this section on the home page</label>
+					</div>
+
+					<% if (sectionKey === 'hero') { %>
+						<div class="row g-2 mb-3">
+							<div class="col-md-6"><label class="form-label" for="badge">Badge</label><input type="text" class="<%= fieldClass('badge') %>" id="badge" name="badge" value="<%= val(s.badge) %>" maxlength="120" /></div>
+							<div class="col-md-6"><label class="form-label" for="band">Band line</label><input type="text" class="<%= fieldClass('band') %>" id="band" name="band" value="<%= val(s.band) %>" maxlength="120" /></div>
+						</div>
+						<div class="mb-3"><label class="form-label" for="title">Main title <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="200" /></div>
+						<div class="mb-3"><label class="form-label" for="lead">Lead</label><textarea class="<%= fieldClass('lead') %>" id="lead" name="lead" rows="3" maxlength="600"><%= val(s.lead) %></textarea></div>
+						<div class="row g-2 mb-3">
+							<div class="col-md-6"><label class="form-label" for="primaryLabel">Primary button</label><input type="text" class="<%= fieldClass('primaryLabel') %>" id="primaryLabel" name="primaryLabel" value="<%= val(s.primaryCta && s.primaryCta.label) %>" maxlength="80" /></div>
+							<div class="col-md-6"><label class="form-label" for="primaryUrl">Primary link</label><input type="text" class="<%= fieldClass('primaryUrl') %>" id="primaryUrl" name="primaryUrl" value="<%= val(s.primaryCta && s.primaryCta.url) %>" /></div>
+							<div class="col-md-6"><label class="form-label" for="secondaryLabel">Secondary button</label><input type="text" class="<%= fieldClass('secondaryLabel') %>" id="secondaryLabel" name="secondaryLabel" value="<%= val(s.secondaryCta && s.secondaryCta.label) %>" maxlength="80" /></div>
+							<div class="col-md-6"><label class="form-label" for="secondaryUrl">Secondary link</label><input type="text" class="<%= fieldClass('secondaryUrl') %>" id="secondaryUrl" name="secondaryUrl" value="<%= val(s.secondaryCta && s.secondaryCta.url) %>" /></div>
+						</div>
+						<p class="text-muted small">Up to <%= heroSlidesMax %> background slides (images only).</p>
+						<div data-repeater data-max="<%= heroSlidesMax %>" data-repeater-name="slides">
+							<div data-repeater-list>
+								<% (s.slides || []).forEach(function (slide, i) { %><%- include('slide', { slide: slide, i: i }) %><% }) %>
+							</div>
+							<template data-repeater-template><%- include('slide', { slide: { image: '' }, i: 99 }) %></template>
+							<button type="button" class="btn btn-default btn-sm" data-repeater-add><i class="fa fa-plus me-1"></i> Add slide</button>
+						</div>
+					<% } %>
+
+					<% if (sectionKey === 'video') { %>
+						<div class="mb-3"><label class="form-label" for="youtubeId">YouTube video ID</label><input type="text" class="<%= fieldClass('youtubeId') %>" id="youtubeId" name="youtubeId" value="<%= val(s.youtubeId) %>" placeholder="ioJ2m-B_T3s" maxlength="20" /></div>
+						<div class="mb-3"><label class="form-label" for="label">Button label</label><textarea class="<%= fieldClass('label') %>" id="label" name="label" rows="3" maxlength="300"><%= val(s.label) %></textarea></div>
+					<% } %>
+
+					<% if (sectionKey === 'about') { %>
+						<div class="mb-3"><label class="form-label" for="eyebrow">Eyebrow</label><input type="text" class="<%= fieldClass('eyebrow') %>" id="eyebrow" name="eyebrow" value="<%= val(s.eyebrow) %>" maxlength="80" /></div>
+						<div class="mb-3"><label class="form-label" for="title">Heading <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="160" /></div>
+						<div class="mb-3"><label class="form-label" for="text">Text</label><textarea class="form-control rich-text" id="text" name="text" rows="8" data-editor-height="320px"><%= val(s.text) %></textarea></div>
+						<h5>Statistics</h5>
+						<div data-repeater data-max="<%= homeStatsMax %>" data-repeater-name="stats">
+							<div data-repeater-list>
+								<% stats.forEach(function (stat, i) { %>
+									<div class="row g-2 mb-2" data-repeater-row>
+										<div class="col-md-4"><input type="text" class="form-control" name="stats[<%= i %>][value]" value="<%= val(stat.value) %>" placeholder="35+" maxlength="40" /></div>
+										<div class="col-md-7"><input type="text" class="form-control" name="stats[<%= i %>][label]" value="<%= val(stat.label) %>" placeholder="Label" maxlength="80" /></div>
+										<div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100" data-repeater-remove><i class="fa fa-trash"></i></button></div>
+									</div>
+								<% }) %>
+							</div>
+							<template data-repeater-template>
+								<div class="row g-2 mb-2" data-repeater-row>
+									<div class="col-md-4"><input type="text" class="form-control" name="stats[99][value]" placeholder="Value" maxlength="40" /></div>
+									<div class="col-md-7"><input type="text" class="form-control" name="stats[99][label]" placeholder="Label" maxlength="80" /></div>
+									<div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100" data-repeater-remove><i class="fa fa-trash"></i></button></div>
+								</div>
+							</template>
+							<button type="button" class="btn btn-default btn-sm" data-repeater-add>Add stat</button>
+						</div>
+						<div class="row g-2 my-3">
+							<div class="col-md-4"><label class="form-label" for="yearsBadgeValue">Years badge value</label><input type="text" class="form-control" id="yearsBadgeValue" name="yearsBadgeValue" value="<%= val(s.yearsBadgeValue) %>" maxlength="20" /></div>
+							<div class="col-md-8"><label class="form-label" for="yearsBadgeLabel">Years badge label</label><input type="text" class="form-control" id="yearsBadgeLabel" name="yearsBadgeLabel" value="<%= val(s.yearsBadgeLabel) %>" maxlength="80" /></div>
+						</div>
+						<div class="row g-2">
+							<div class="col-md-6"><label class="form-label" for="primaryLabel">Primary CTA label</label><input type="text" class="form-control" id="primaryLabel" name="primaryLabel" value="<%= val(s.primaryCta && s.primaryCta.label) %>" maxlength="80" /></div>
+							<div class="col-md-6"><label class="form-label" for="primaryUrl">Primary CTA URL</label><input type="text" class="form-control" id="primaryUrl" name="primaryUrl" value="<%= val(s.primaryCta && s.primaryCta.url) %>" /></div>
+							<div class="col-md-6"><label class="form-label" for="secondaryLabel">Secondary CTA label</label><input type="text" class="form-control" id="secondaryLabel" name="secondaryLabel" value="<%= val(s.secondaryCta && s.secondaryCta.label) %>" maxlength="80" /></div>
+							<div class="col-md-6"><label class="form-label" for="secondaryUrl">Secondary CTA URL</label><input type="text" class="form-control" id="secondaryUrl" name="secondaryUrl" value="<%= val(s.secondaryCta && s.secondaryCta.url) %>" /></div>
+						</div>
+					<% } %>
+
+					<% if (sectionKey === 'services') { %>
+						<div class="mb-3"><label class="form-label" for="eyebrow">Eyebrow</label><input type="text" class="<%= fieldClass('eyebrow') %>" id="eyebrow" name="eyebrow" value="<%= val(s.eyebrow) %>" maxlength="80" /></div>
+						<div class="mb-3"><label class="form-label" for="title">Heading <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="160" /></div>
+						<div class="mb-3"><label class="form-label" for="intro">Introduction</label><textarea class="<%= fieldClass('intro') %>" id="intro" name="intro" rows="3" maxlength="400"><%= val(s.intro) %></textarea></div>
+					<% } %>
+
+					<% if (sectionKey === 'memberships') { %>
+						<div class="mb-3"><label class="form-label" for="title">Heading <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="120" /></div>
+						<div data-repeater data-max="<%= membershipsMax %>" data-repeater-name="items">
+							<div data-repeater-list>
+								<% items.forEach(function (item, i) { %>
+									<div class="card mb-3" data-repeater-row>
+										<div class="card-body">
+											<%- include('../partials/media-picker', { id: 'membershipImageFile' + i, field: 'membershipImageFile' + i, kind: 'image', current: val(item.image), valueName: 'items[' + i + '][image]', label: 'logo', preset: 'logo' }) %>
+											<div class="row g-2 mt-2">
+												<div class="col-md-8"><label class="form-label">Link URL</label><input type="text" class="form-control" name="items[<%= i %>][url]" value="<%= val(item.url) %>" /></div>
+												<div class="col-md-4"><label class="form-label">Alt text</label><input type="text" class="form-control" name="items[<%= i %>][alt]" value="<%= val(item.alt) %>" maxlength="120" /></div>
+											</div>
+											<button type="button" class="btn btn-sm btn-outline-danger mt-2" data-repeater-remove>Remove</button>
+										</div>
+									</div>
+								<% }) %>
+							</div>
+							<template data-repeater-template>
+								<div class="card mb-3" data-repeater-row>
+									<div class="card-body">
+										<%- include('../partials/media-picker', { id: 'membershipImageFile99', field: 'membershipImageFile99', kind: 'image', current: '', valueName: 'items[99][image]', label: 'logo', preset: 'logo' }) %>
+										<div class="row g-2 mt-2">
+											<div class="col-md-8"><input type="text" class="form-control" name="items[99][url]" placeholder="https://" /></div>
+											<div class="col-md-4"><input type="text" class="form-control" name="items[99][alt]" placeholder="Alt text" maxlength="120" /></div>
+										</div>
+										<button type="button" class="btn btn-sm btn-outline-danger mt-2" data-repeater-remove>Remove</button>
+									</div>
+								</div>
+							</template>
+							<button type="button" class="btn btn-default btn-sm" data-repeater-add>Add logo</button>
+						</div>
+					<% } %>
+				</div>
+			</div>
+		</div>
+		<div class="col-xl-4">
+			<div class="panel panel-inverse admin-sticky">
+				<div class="panel-heading"><h4 class="panel-title">Save</h4></div>
+				<div class="panel-body">
+					<% if (hasImage) { %>
+						<%- include('../partials/media-picker', { id: 'imageFile', field: 'imageFile', kind: 'image', current: s.image || '', valueName: 'image', label: 'section image', preset: 'content' }) %>
+						<div class="mb-3"></div>
+					<% } %>
+					<div class="d-flex gap-2">
+						<button type="submit" class="btn btn-success flex-fill"><i class="fa fa-save me-1"></i> Save section</button>
+						<a href="/admin/home" class="btn btn-default">Back</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>
+<% if (sectionKey === 'about') { %>
+	<script src="/admin/editor/editor.js?v=<%= assetVersion %>" defer></script>
+	<script src="/admin/js/editor-mount.js?v=<%= assetVersion %>" defer></script>
+<% } %>

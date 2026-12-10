@@ -1,0 +1,61 @@
+<%
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const copyright = (settings.copyright || ('© {year} ' + settings.siteName + '. All rights reserved.')).replace('{year}', year);
+	const servicesMenu = mainMenu.find(function (item) { return item.url === '/services'; });
+	const companyLinks = footerMenu.length ? footerMenu : mainMenu.filter(function (item) { return item.url !== '/services'; });
+	const socials = [
+		{ key: 'facebook', icon: 'i-fb', label: 'Facebook' },
+		{ key: 'instagram', icon: 'i-ig', label: 'Instagram' },
+		{ key: 'youtube', icon: 'i-yt', label: 'YouTube' },
+		{ key: 'linkedin', icon: 'i-li', label: 'LinkedIn' }
+	].filter(function (s) { return settings.social[s.key]; });
+	const office = primaryOffice;
+%>
+<footer class="site-footer">
+	<div class="container footer-grid">
+		<div class="footer-brand">
+			<% if (settings.logo) { %><img src="<%= settings.logo %>" alt="<%= settings.siteName %>" width="208" height="68" loading="lazy" /><% } %>
+			<p><%= settings.footerText || settings.description %></p>
+			<% if (socials.length) { %>
+				<div class="social">
+					<% socials.forEach(function (social) { %>
+						<a href="<%= settings.social[social.key] %>" aria-label="<%= social.label %>" target="_blank" rel="noopener"><svg class="ico"><use href="#<%= social.icon %>"/></svg></a>
+					<% }) %>
+				</div>
+			<% } %>
+		</div>
+		<% if (servicesMenu && servicesMenu.children.length) { %>
+			<div>
+				<h4>Services</h4>
+				<ul>
+					<% servicesMenu.children.forEach(function (child) { %>
+						<li><a href="<%= child.url %>"><%= child.title %></a></li>
+					<% }) %>
+				</ul>
+			</div>
+		<% } %>
+		<div>
+			<h4>Company</h4>
+			<ul>
+				<% companyLinks.forEach(function (item) { %>
+					<% if (item.url !== '/') { %><li><a href="<%= item.url %>"><%= item.title %></a></li><% } %>
+				<% }) %>
+			</ul>
+		</div>
+		<div>
+			<h4>Get in touch</h4>
+			<ul>
+				<% if (settings.contactPhone) { %><li><a href="<%= telHref(settings.contactPhone) %>"><%= settings.contactPhone %></a></li><% } %>
+				<li><a href="mailto:<%= settings.contactEmail %>"><%= settings.contactEmail %></a></li>
+				<% if (office) { %>
+					<li><%= office.address %><% if (office.poBox) { %><br>P.O. Box <%= office.poBox %><% } %></li>
+				<% } %>
+			</ul>
+		</div>
+	</div>
+	<div class="container footer-bottom">
+		<p><%= copyright %></p>
+		<% if (settings.memberLine) { %><p><%= settings.memberLine %></p><% } %>
+		<p class="site-by">Site by <a href="https://www.liteweb.info" target="_blank" rel="noopener noreferrer">www.liteweb.info</a></p>
+	</div>
+</footer>

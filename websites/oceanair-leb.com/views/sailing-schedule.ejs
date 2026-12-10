@@ -1,0 +1,116 @@
+<%- include('partials/page-hero') %>
+<section class="section">
+	<div class="container">
+		<details class="wwa-card reveal" open>
+			<summary class="wwa-card-head">
+				<h2>Sailing Schedule Search</h2>
+				<svg class="ico"><use href="#i-chevron"/></svg>
+			</summary>
+			<div class="wwa-card-body">
+				<form data-schedule-form>
+					<div class="wwa-search-grid">
+						<label class="field">
+							<span>Cut-off Date<span class="req">*</span></span>
+							<input name="cutOffDateFrom" type="date" data-date-from required />
+						</label>
+						<label class="field">
+							<span>To</span>
+							<input name="cutOffDateTo" type="date" data-date-to required />
+						</label>
+						<div class="field">
+							<span>Origin<span class="req">*</span></span>
+							<div class="cfs-picker" data-cfs-picker="origin">
+								<input type="hidden" name="cfsOrigin" required />
+								<button type="button" class="cfs-trigger" aria-haspopup="listbox" aria-expanded="false" data-cfs-trigger>
+									<span class="cfs-trigger-text is-placeholder" data-cfs-label>Loading origins…</span>
+									<svg class="ico"><use href="#i-chevron"/></svg>
+								</button>
+								<div class="cfs-dropdown" data-cfs-dropdown hidden>
+									<div class="cfs-filters">
+										<select aria-label="Filter origin by country" data-cfs-country><option value="">All countries</option></select>
+										<input type="search" placeholder="Search city, country or code…" aria-label="Search origin" data-cfs-search />
+									</div>
+									<div class="cfs-list" role="listbox" data-cfs-list></div>
+								</div>
+							</div>
+						</div>
+						<div class="field">
+							<span>Destination<span class="req">*</span></span>
+							<div class="cfs-picker" data-cfs-picker="destination">
+								<input type="hidden" name="cfsDestination" required />
+								<button type="button" class="cfs-trigger" aria-haspopup="listbox" aria-expanded="false" data-cfs-trigger>
+									<span class="cfs-trigger-text is-placeholder" data-cfs-label>Loading destinations…</span>
+									<svg class="ico"><use href="#i-chevron"/></svg>
+								</button>
+								<div class="cfs-dropdown" data-cfs-dropdown hidden>
+									<div class="cfs-filters">
+										<select aria-label="Filter destination by country" data-cfs-country><option value="">All countries</option></select>
+										<input type="search" placeholder="Search city, country or code…" aria-label="Search destination" data-cfs-search />
+									</div>
+									<div class="cfs-list" role="listbox" data-cfs-list></div>
+								</div>
+							</div>
+						</div>
+						<div class="wwa-search-btns">
+							<button class="btn btn-blue btn-hover-yellow" type="submit"><svg class="ico"><use href="#i-search"/></svg>Search</button>
+							<button class="btn btn-outline" type="button" data-schedule-reset>Reset</button>
+						</div>
+					</div>
+					<p class="form-msg" role="status" aria-live="polite" data-schedule-msg></p>
+				</form>
+			</div>
+		</details>
+
+		<details class="wwa-card reveal" data-schedule-card open hidden>
+			<summary class="wwa-card-head">
+				<h2>Sailing Schedule Results</h2>
+				<svg class="ico"><use href="#i-chevron"/></svg>
+			</summary>
+			<div class="wwa-card-body">
+				<div class="wwa-summary-bar">
+					<div class="wwa-summary-lanes">
+						<div><span>Origin : </span><button type="button" class="wwa-wh-link" data-open-warehouse="origin" title="View Origin CFS Warehouse details">—</button></div>
+						<div><span>Destination : </span><button type="button" class="wwa-wh-link" data-open-warehouse="destination" title="View Destination CFS Warehouse details">—</button></div>
+					</div>
+					<div class="wwa-exports">
+						<button type="button" class="wwa-export-btn" data-export-pdf title="Download PDF with Oceanair logo"><span class="badge-tag tag-pdf">PDF</span></button>
+						<button type="button" class="wwa-export-btn" data-export-xls title="Download Excel (.xlsx) with Oceanair logo"><span class="badge-tag tag-xls">XLS</span></button>
+					</div>
+				</div>
+				<p class="wwa-caption" data-schedule-caption></p>
+				<div class="schedule-table-wrap">
+					<table class="schedule-table" data-schedule-table>
+						<thead>
+							<tr>
+								<th>Direct /<br>Transshipment</th>
+								<th>Vessel/Voyage</th>
+								<th>Cut-off<br>Date/Time</th>
+								<th>ETD POL</th>
+								<th>ETA CFS</th>
+								<th>Port of<br>Loading</th>
+								<th title="Transit Time Cut-Off Origin CFS to Port Of Discharge"><span class="tt-icon-head"><svg><use href="#i-tt-cfs-pod"/></svg><span>CFS → POD</span></span></th>
+								<th title="Transit Time Port of Loading to Port of Discharge"><span class="tt-icon-head"><svg><use href="#i-tt-pol-pod"/></svg><span>POL → POD</span></span></th>
+								<th title="Transit Time Port of Loading to CFS Destination"><span class="tt-icon-head"><svg><use href="#i-tt-pol-cfs"/></svg><span>POL → CFS</span></span></th>
+								<th title="Transit Time Cut-Off Origin CFS to CFS Destination"><span class="tt-icon-head"><svg><use href="#i-tt-cfs-cfs"/></svg><span>CFS → CFS</span></span></th>
+								<th>Details</th>
+							</tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</div>
+		</details>
+
+		<% if (page.content) { %>
+			<div class="coverage-grid reveal rte-content"><%- page.content %></div>
+		<% } else { %>
+			<div class="coverage-grid reveal">
+				<article class="panel"><h3>USA and Canada</h3><p>We accept LCL cargo from 20 CFS locations across the USA and from major Canadian cities including Vancouver, Montreal and Toronto.</p></article>
+				<article class="panel"><h3>Europe</h3><p>Weekly direct consolidation from Antwerp, Hamburg, Felixstowe, Genoa, Barcelona, Valencia and Piraeus, with extended coverage across the continent.</p></article>
+				<article class="panel"><h3>Asia</h3><p>Weekly import services from Shanghai, Ningbo and Hong Kong through our WorldWide Alliance partners.</p></article>
+				<article class="panel"><h3>Worldwide Export</h3><p>LCL export to more than 2,165 destinations with tracking until collection from our agents’ warehouses worldwide.</p></article>
+			</div>
+		<% } %>
+	</div>
+</section>
+<%- include('partials/cta-band') %>

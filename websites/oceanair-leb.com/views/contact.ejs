@@ -1,0 +1,32 @@
+<%
+	const office = primaryOffice;
+	const mapSrc = office && office.mapQuery
+		? 'https://www.google.com/maps?q=' + encodeURIComponent(office.mapQuery) + '&z=15&output=embed'
+		: 'https://www.google.com/maps?q=Beirut+Port+Logistics+Free+Zone,+Beirut,+Lebanon&z=15&output=embed';
+%>
+<%- include('partials/page-hero') %>
+<section class="section contact">
+	<div class="container contact-simple">
+		<div class="contact-info reveal">
+			<p class="eyebrow">Get in touch</p>
+			<h2><%= office ? (office.role || office.country) : 'Contact' %></h2>
+			<ul class="contact-list">
+				<% if (office && office.address) { %>
+					<li><svg class="ico"><use href="#i-pin"/></svg><span><b>Address</b><%= office.address %><% if (office.poBox) { %><br>P.O. Box <%= office.poBox %><% } %></span></li>
+				<% } %>
+				<% if (settings.contactPhone) { %><li><svg class="ico"><use href="#i-phone"/></svg><span><b>Telephone</b><a href="tel:<%= settings.contactPhone.replace(/[^+\d]/g, '') %>"><%= settings.contactPhone %></a></span></li><% } %>
+				<li><svg class="ico"><use href="#i-globe"/></svg><span><b>Website</b><a href="<%= baseUrl %>" target="_blank" rel="noopener"><%= baseUrl.replace(/^https?:\/\//, '') %></a></span></li>
+			</ul>
+			<div class="dept-grid dept-grid-3">
+				<a href="mailto:info@oceanair-leb.com"><b>Central Email &amp; Pre-alerts</b><span>info@oceanair-leb.com</span></a>
+				<a href="mailto:rfq@oceanair-leb.com"><b>Request for a Quote</b><span>rfq@oceanair-leb.com</span></a>
+				<a href="mailto:warehouse@oceanair-leb.com"><b>Cargo Status</b><span>warehouse@oceanair-leb.com</span></a>
+			</div>
+		</div>
+	</div>
+	<div class="container">
+		<div class="map reveal">
+			<iframe title="Map of Port of Beirut Free Zone" src="<%= mapSrc %>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+		</div>
+	</div>
+</section>

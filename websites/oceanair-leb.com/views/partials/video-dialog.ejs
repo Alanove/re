@@ -1,0 +1,9 @@
+<%
+	const videoId = home && home.video && home.video.youtubeId ? home.video.youtubeId : 'ioJ2m-B_T3s';
+%>
+<dialog class="video-dialog" id="video" aria-label="Introductory video about Oceanair">
+	<form method="dialog" class="inquiry-close-form"><button class="icon-btn" type="submit" aria-label="Close video"><svg class="ico"><use href="#i-close"/></svg></button></form>
+	<div class="video-frame">
+		<iframe title="Oceanair Consolidators SARL Beirut Lebanon" data-src="https://www.youtube.com/embed/<%= videoId %>?autoplay=1&rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+	</div>
+</dialog>

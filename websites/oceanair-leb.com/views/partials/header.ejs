@@ -1,0 +1,55 @@
+<%
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const office = primaryOffice;
+	const mapQuery = office && office.mapQuery ? office.mapQuery : 'Beirut+Port+Logistics+Free+Zone,+Beirut,+Lebanon';
+	const socials = [
+		{ key: 'facebook', label: 'Facebook' },
+		{ key: 'instagram', label: 'Instagram' },
+		{ key: 'youtube', label: 'YouTube' },
+		{ key: 'linkedin', label: 'LinkedIn' }
+	].filter(function (s) { return settings.social[s.key]; });
+	const servicesMenu = mainMenu.find(function (item) { return item.url === '/services' || item.title === 'Services'; }) || null;
+%>
+<div class="topbar">
+	<div class="container topbar-inner">
+		<ul class="topbar-info">
+			<li><a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(mapQuery.replace(/\+/g, ' ')) %>" target="_blank" rel="noopener"><svg class="ico"><use href="#i-pin"/></svg>Port of Beirut – Free Zone</a></li>
+			<% if (settings.contactPhone) { %><li><a href="<%= telHref(settings.contactPhone) %>"><svg class="ico"><use href="#i-phone"/></svg><%= settings.contactPhone %></a></li><% } %>
+			<li><a href="mailto:<%= settings.contactEmail %>"><svg class="ico"><use href="#i-mail"/></svg><%= settings.contactEmail %></a></li>
+		</ul>
+		<% if (socials.length) { %>
+			<div class="topbar-social">
+				<% socials.forEach(function (social) { %>
+					<a href="<%= settings.social[social.key] %>" aria-label="<%= social.label %>" target="_blank" rel="noopener"><svg class="ico"><use href="#i-<%= social.key === 'facebook' ? 'fb' : social.key === 'linkedin' ? 'li' : social.key === 'youtube' ? 'yt' : 'ig' %>"/></svg></a>
+				<% }) %>
+			</div>
+		<% } %>
+	</div>
+</div>
+<header class="site-header" data-header>
+	<div class="container header-inner">
+		<a class="brand" href="/" aria-label="<%= settings.siteName %> home">
+			<% if (settings.logo) { %><img src="<%= settings.logo %>" alt="<%= settings.siteName %>" width="246" height="81" /><% } else { %><span><%= settings.siteName %></span><% } %>
+		</a>
+		<nav class="nav" aria-label="Main">
+			<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+				<span class="sr-only">Menu</span><span class="bars" aria-hidden="true"></span>
+			</button>
+			<ul class="nav-menu" id="nav-menu" data-nav-menu>
+				<% mainMenu.forEach(function (item) { %>
+					<li<% if (item.children.length) { %> class="has-sub" data-sub<% } %>>
+						<a href="<%= item.url %>"<%= item.current ? ' class="is-active" aria-current="page"' : '' %>><%= item.title %></a>
+						<% if (item.children.length) { %>
+							<button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-<%= item.id %>" data-sub-toggle><span class="sr-only">Show <%= item.title %></span><svg class="ico"><use href="#i-chevron"/></svg></button>
+							<ul class="sub-menu" id="sub-<%= item.id %>">
+								<% item.children.forEach(function (child) { %>
+									<li><a href="<%= child.url %>"<%= child.current ? ' aria-current="page"' : '' %>><% if (child.icon) { %><svg class="ico"><use href="#<%= child.icon %>"/></svg><% } %><%= child.title %></a></li>
+								<% }) %>
+							</ul>
+						<% } %>
+					</li>
+				<% }) %>
+			</ul>
+		</nav>
+	</div>
+</header>

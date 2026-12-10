@@ -1,0 +1,111 @@
+<%
+	const hero = home.hero;
+	const video = home.video;
+	const about = home.about;
+	const services = home.services;
+	const memberships = home.memberships;
+	const thumb = thumbUrl;
+%>
+<% if (hero.enabled) { %>
+<section class="hero">
+	<% if (hero.slides.length) { %>
+		<div class="hero-media" aria-hidden="true" data-slides>
+			<% hero.slides.forEach(function (slide, i) { %>
+				<img class="slide<%= i === 0 ? ' is-active' : '' %>" src="<%= slide.image %>" alt="" loading="<%= i === 0 ? 'eager' : 'lazy' %>"<%= i === 0 ? ' fetchpriority="high"' : '' %> />
+			<% }) %>
+		</div>
+		<% if (hero.slides.length > 1) { %><div class="hero-dots" data-dots aria-label="Choose background photo"></div><% } %>
+	<% } %>
+	<div class="container hero-grid hero-grid-simple">
+		<div class="hero-copy">
+			<% if (hero.badge) { %><p class="badge"><%= hero.badge %></p><% } %>
+			<h1 class="hero-title hero-title-tagline"><%= hero.title %></h1>
+			<% if (hero.band) { %><p class="hero-band"><%= hero.band %></p><% } %>
+			<% if (hero.lead) { %><p class="hero-lead"><%= hero.lead %></p><% } %>
+			<div class="hero-actions">
+				<% if (hero.primaryCta.label && hero.primaryCta.url) { %><a class="btn btn-blue btn-hover-yellow" href="<%= hero.primaryCta.url %>"><svg class="ico"><use href="#i-calendar"/></svg><%= hero.primaryCta.label %></a><% } %>
+				<% if (hero.secondaryCta.label && hero.secondaryCta.url) { %><a class="btn btn-blue btn-hover-yellow" href="<%= hero.secondaryCta.url %>"><svg class="ico"><use href="#i-search"/></svg><%= hero.secondaryCta.label %></a><% } %>
+			</div>
+		</div>
+	</div>
+</section>
+<% } %>
+
+<% if (video.enabled) { %>
+<section class="video-cta" aria-label="Introductory video">
+	<div class="container">
+		<button type="button" class="video-cta-btn" data-open-video>
+			<span class="play"><svg class="ico"><use href="#i-play"/></svg></span>
+			<span><%= video.label %></span>
+		</button>
+	</div>
+</section>
+<% } %>
+
+<% if (about.enabled) { %>
+<section class="section">
+	<div class="container intro-grid">
+		<div class="reveal">
+			<% if (about.eyebrow) { %><p class="eyebrow"><%= about.eyebrow %></p><% } %>
+			<h2><%= about.title %></h2>
+			<div class="rte-content"><%- about.text %></div>
+			<div class="btn-row">
+				<% if (about.primaryCta.label && about.primaryCta.url) { %><a class="btn btn-blue" href="<%= about.primaryCta.url %>"><%= about.primaryCta.label %><svg class="ico"><use href="#i-arrow"/></svg></a><% } %>
+				<% if (about.secondaryCta.label && about.secondaryCta.url) { %><a class="btn btn-outline" href="<%= about.secondaryCta.url %>"><%= about.secondaryCta.label %></a><% } %>
+			</div>
+		</div>
+		<div class="intro-media reveal">
+			<% if (about.image) { %><img src="<%= about.image %>" alt="" loading="lazy" /><% } %>
+			<% if (about.yearsBadgeValue) { %>
+				<div class="years-badge"><strong><%= about.yearsBadgeValue %></strong><span><%- about.yearsBadgeLabel.replace(/\n/g, '<br>') %></span></div>
+			<% } %>
+		</div>
+	</div>
+	<% if (about.stats.length) { %>
+		<div class="container stats reveal">
+			<% about.stats.forEach(function (stat) {
+				var match = String(stat.value).match(/^([\d,]+)(.*)$/);
+			%>
+				<div class="stat"><strong<% if (match) { %> data-count="<%= match[1].replace(/,/g, '') %>" data-suffix="<%= match[2] %>"<% } %>><%= stat.value %></strong><span><%= stat.label %></span></div>
+			<% }) %>
+		</div>
+	<% } %>
+</section>
+<% } %>
+
+<% if (services.enabled && servicePages.length) { %>
+<section class="section services">
+	<div class="container">
+		<div class="section-head reveal">
+			<% if (services.eyebrow) { %><p class="eyebrow"><%= services.eyebrow %></p><% } %>
+			<h2><%= services.title %></h2>
+			<% if (services.intro) { %><p><%= services.intro %></p><% } %>
+		</div>
+		<div class="svc-grid">
+			<% servicePages.forEach(function (child) { %>
+				<a class="svc-card reveal" href="<%= child.url %>">
+					<% if (child.heroImage) { %><img src="<%= thumb(child.heroImage) %>" alt="" loading="lazy" /><% } %>
+					<% if (child.icon) { %><span class="service-icon"><svg class="ico"><use href="#<%= child.icon %>"/></svg></span><% } %>
+					<h3><%= child.title %></h3>
+					<% if (child.summary) { %><p><%= child.summary %></p><% } %>
+					<span class="more">Learn more<svg class="ico"><use href="#i-arrow"/></svg></span>
+				</a>
+			<% }) %>
+		</div>
+		<div class="section-foot reveal"><a class="btn btn-outline" href="/services">See all services<svg class="ico"><use href="#i-arrow"/></svg></a></div>
+	</div>
+</section>
+<% } %>
+
+<% if (memberships.enabled && memberships.items.length) { %>
+<section class="logos" aria-label="Memberships">
+	<div class="container logos-inner">
+		<p><%= memberships.title %></p>
+		<% memberships.items.forEach(function (item) { %>
+			<a href="<%= item.url %>" target="_blank" rel="noopener" aria-label="<%= item.alt %>"><img src="<%= item.image %>" alt="<%= item.alt %>" loading="lazy" /></a>
+		<% }) %>
+	</div>
+</section>
+<% } %>
+
+<%- include('partials/cta-band') %>

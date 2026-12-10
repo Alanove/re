@@ -1,0 +1,24 @@
+<%- include('partials/page-hero') %>
+<section class="section">
+	<div class="container content-grid">
+		<article class="prose reveal rte-content"><%- page.content %></article>
+		<% if (sectionRoot && sectionRoot.children && sectionRoot.children.length) { %>
+			<aside class="sidebar">
+				<div class="side-card">
+					<h3>Our services</h3>
+					<ul class="side-nav">
+						<% sectionRoot.children.forEach(function (child) { %>
+							<li><a href="<%= child.url %>"<%= child.id === page.id ? ' aria-current="page"' : '' %>><%= child.title %><svg class="ico"><use href="#i-arrow"/></svg></a></li>
+						<% }) %>
+					</ul>
+				</div>
+				<div class="side-card side-cta">
+					<h3>Need a quote?</h3>
+					<p>Tell us the origin, destination and volume. Our pricing team replies quickly.</p>
+					<a class="btn btn-yellow" href="mailto:rfq@oceanair-leb.com"><svg class="ico"><use href="#i-mail"/></svg>rfq@oceanair-leb.com</a>
+				</div>
+			</aside>
+		<% } %>
+	</div>
+</section>
+<%- include('partials/cta-band') %>

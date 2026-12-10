@@ -1,0 +1,25 @@
+<%- include('partials/page-hero') %>
+<section class="section">
+	<div class="container">
+		<form class="panel track-panel reveal" id="track" data-track-form>
+			<p class="eyebrow">Shipment tracking</p>
+			<h2>Track and Trace</h2>
+			<div class="track-row">
+				<label class="field"><span>Search By</span>
+					<select name="SearchBy" required>
+						<option value="WWAReferenceNumber">WWA Reference Number</option>
+						<option value="BookingNumber">Booking Number</option>
+						<option value="LotNumber">Lot Number</option>
+						<option value="BillofLadingNumber" selected>Bill of Lading Number</option>
+						<option value="ArrivalNoticeNumber">Arrival Notice Number</option>
+						<option value="CustomerReferenceNumber">Customer Reference Number</option>
+					</select>
+				</label>
+				<label class="field grow"><span>Reference Number</span><input name="ref" id="track-ref" type="text" placeholder="Ref. ###" required /></label>
+				<button class="btn btn-blue btn-hover-yellow" type="submit"><svg class="ico"><use href="#i-search"/></svg>Track &raquo;</button>
+			</div>
+			<p class="track-msg form-msg" role="status" aria-live="polite"></p>
+		</form>
+		<div class="shipments reveal" data-shipments></div>
+	</div>
+</section>
