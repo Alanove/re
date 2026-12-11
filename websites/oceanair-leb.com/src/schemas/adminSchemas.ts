@@ -52,6 +52,7 @@ export const pageFormSchema = z.object({
     .transform((value) => (value === undefined || value === '' ? null : Number.parseInt(value, 10)))
     .refine((value) => value === null || (Number.isInteger(value) && value > 0), { message: 'Choose a valid parent page' }),
   summary: optionalTrimmed(2000),
+  lead: optionalTrimmed(2000),
   content: z.string().max(500_000).optional().transform((value) => value ?? ''),
   published: checkbox,
   kind: pageKindSchema,

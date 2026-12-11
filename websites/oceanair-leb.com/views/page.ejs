@@ -17,6 +17,17 @@
 					<p>Tell us the origin, destination and volume. Our pricing team replies quickly.</p>
 					<a class="btn btn-yellow" href="mailto:rfq@oceanair-leb.com"><svg class="ico"><use href="#i-mail"/></svg>rfq@oceanair-leb.com</a>
 				</div>
+				<div class="side-card">
+					<h3>Talk to us</h3>
+					<ul class="side-contact">
+						<% if (settings.contactPhone) { %>
+							<li><a href="tel:<%= settings.contactPhone.replace(/[^+\d]/g, '') %>"><svg class="ico"><use href="#i-phone"/></svg><%= settings.contactPhone %></a></li>
+						<% } %>
+						<% if (settings.contactEmail) { %>
+							<li><a href="mailto:<%= settings.contactEmail %>"><svg class="ico"><use href="#i-mail"/></svg><%= settings.contactEmail %></a></li>
+						<% } %>
+					</ul>
+				</div>
 			</aside>
 		<% } %>
 	</div>

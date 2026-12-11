@@ -23,6 +23,12 @@
 						<%- include('../partials/field-error', { name: 'header' }) %>
 					</div>
 					<div class="mb-3">
+						<label class="form-label" for="lead">Introduction</label>
+						<textarea class="form-control <%= errors.lead ? 'is-invalid' : '' %>" id="lead" name="lead" rows="3" maxlength="2000"><%= page.lead || '' %></textarea>
+						<small class="text-muted">Shown under the page heading. Leave empty to use the summary.</small>
+						<%- include('../partials/field-error', { name: 'lead' }) %>
+					</div>
+					<div class="mb-3">
 						<label class="form-label" for="summary">Summary</label>
 						<textarea class="form-control <%= errors.summary ? 'is-invalid' : '' %>" id="summary" name="summary" rows="3" maxlength="2000"><%= page.summary %></textarea>
 						<small class="text-muted">Used on section landing cards and as the default meta description.</small>

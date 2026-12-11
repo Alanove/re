@@ -14,6 +14,7 @@ export const pageSchema = z.object({
   title: z.string().min(1).max(200),
   header: z.string().max(200),
   summary: z.string().max(2000),
+  lead: z.string().max(2000).default(''),
   content: z.string(),
   status: pageStatusSchema,
   kind: pageKindSchema,

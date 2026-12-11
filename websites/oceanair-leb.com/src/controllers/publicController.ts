@@ -143,6 +143,8 @@ export class PublicController {
       view = 'sailing-schedule';
     } else if (published.key === 'tracking') {
       view = 'tracking';
+    } else if (published.key === 'about') {
+      view = 'about';
     }
     if (published.key === 'sailing-schedule') {
       res.locals.loadScheduleScripts = true;
