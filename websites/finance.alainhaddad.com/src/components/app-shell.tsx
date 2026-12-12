@@ -245,13 +245,13 @@ export function AppShell({
             </Link>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(7rem+var(--safe-bottom,0px))] pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
             {children}
           </main>
 
           {/* Streamlined Mobile Bottom Navigation (5 clean slots) */}
-          <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur lg:hidden">
-            <div className="mx-auto flex w-full max-w-lg items-end justify-between gap-1 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
+          <nav className="ff-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur lg:hidden">
+            <div className="mx-auto flex w-full max-w-lg items-end justify-between gap-1 px-2 pt-1.5">
               <NavLink
                 href="/"
                 label="Home"

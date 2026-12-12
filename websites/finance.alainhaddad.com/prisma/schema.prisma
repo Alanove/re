@@ -91,6 +91,8 @@ model Household {
   moneyPlaces        MoneyPlace[]
   moneyTransfers     MoneyTransfer[]
   savingsMoves       SavingsMove[]
+  appPairingCodes    AppPairingCode[]
+  appDevices         AppDevice[]
 }
 
 model FxRate {
@@ -729,6 +731,35 @@ model SavingsMove {
   @@index([placeId])
   @@index([savingsAccountId])
   @@index([memberId])
+}
+
+/// One-time code shown as a QR code so a phone can call this site's API.
+model AppPairingCode {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String
+  codeHash    String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([householdId])
+}
+
+/// A phone that paired with this site and calls the API with a bearer token.
+model AppDevice {
+  id          String    @id @default(cuid())
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userId      String
+  tokenHash   String    @unique
+  label       String    @default("Phone")
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+
+  @@index([householdId])
 }
 
 model SavingsTxn {

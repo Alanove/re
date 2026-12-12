@@ -1,12 +1,14 @@
+import {
+  BUSINESS_CATEGORY_NAMES,
+  FAMILY_CATEGORY_NAMES,
+  SAVINGS_CATEGORY_NAME,
+} from "@/vendor/family-finance/index.js";
 import { prisma } from "@/lib/db";
 
-const FAMILY = ["Car", "Fuel", "Groceries", "Home", "Debt repayment"] as const;
-const BUSINESS = ["Server", "Domain", "Email", "Other business"] as const;
-
-export const SAVINGS_CATEGORY_NAME = "Savings";
+export { SAVINGS_CATEGORY_NAME };
 
 export async function seedHouseholdCategories(householdId: string) {
-  for (const name of FAMILY) {
+  for (const name of FAMILY_CATEGORY_NAMES) {
     await prisma.category.upsert({
       where: { householdId_name: { householdId, name } },
       create: {
@@ -18,7 +20,7 @@ export async function seedHouseholdCategories(householdId: string) {
       update: {},
     });
   }
-  for (const name of BUSINESS) {
+  for (const name of BUSINESS_CATEGORY_NAMES) {
     await prisma.category.upsert({
       where: { householdId_name: { householdId, name } },
       create: {

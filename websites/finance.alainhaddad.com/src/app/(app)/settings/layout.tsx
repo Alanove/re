@@ -18,6 +18,7 @@ export default async function SettingsLayout({
           { href: "/settings/money", label: "Money" },
           { href: "/settings/payslip", label: "Payslip" },
           { href: "/settings/invoices", label: "Invoices" },
+          { href: "/settings/app", label: "Connect an app" },
         ]
       : []),
   ];

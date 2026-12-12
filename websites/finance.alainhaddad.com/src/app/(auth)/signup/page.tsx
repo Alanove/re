@@ -21,7 +21,7 @@ export default async function SignupPage() {
       <div className="rounded-3xl border border-line bg-card p-6 shadow-card">
         <h1 className="text-2xl font-semibold">Create the household</h1>
         <p className="mt-1 text-sm text-muted">
-          First signup becomes the owner. Currency defaults to ILS.
+          First signup becomes the owner. Currency defaults to USD.
         </p>
         <AuthForm action={signUpAction} submitLabel="Create household">
           <Field

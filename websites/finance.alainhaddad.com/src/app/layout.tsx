@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AppFrame } from "@/vendor/family-finance/react/index.js";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -28,6 +29,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -36,7 +38,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-dvh bg-surface text-ink antialiased">{children}</body>
+      <body className="min-h-dvh bg-surface text-ink antialiased">
+        <AppFrame>{children}</AppFrame>
+      </body>
     </html>
   );
 }

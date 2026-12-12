@@ -30,7 +30,7 @@ export const auth = betterAuth({
             const household = await prisma.household.create({
               data: {
                 name: "Our household",
-                currency: "ILS",
+                currency: "USD",
                 invoiceTaxBps: 0,
                 invoiceBrandName: "Liteweb",
                 members: {
