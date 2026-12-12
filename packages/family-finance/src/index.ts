@@ -21,6 +21,8 @@ export {
 } from "./pairing.js";
 export type { PairingPayload } from "./pairing.js";
 export { setupInputSchema } from "./types.js";
+export { formatMoney } from "./home.js";
+export type { HomeView } from "./home.js";
 export type {
   HouseholdSnapshot,
   HouseholdStore,

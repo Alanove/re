@@ -3,3 +3,4 @@ export { BooksError, restoreSession, setupHousehold, unlockHousehold } from "./s
 export { hashPassword, verifyPassword } from "./password.js";
 export { PAIRING_TTL_MS, decodePairingPayload, encodePairingPayload, randomSecret, sha256Hex, } from "./pairing.js";
 export { setupInputSchema } from "./types.js";
+export { formatMoney } from "./home.js";

@@ -2,15 +2,16 @@ import { Capacitor } from "@capacitor/core";
 import { useEffect, useState } from "react";
 import {
   BooksError,
-  decodePairingPayload,
   restoreSession,
   setupHousehold,
   unlockHousehold,
+  type HomeView,
   type HouseholdSnapshot,
   type HouseholdStore,
 } from "@local/family-finance";
 import {
   AppFrame,
+  FinanceApp,
   HouseholdHome,
   OpenChoice,
   ScanForm,
@@ -19,7 +20,7 @@ import {
   UnlockForm,
 } from "@local/family-finance/react";
 import { openBooks } from "./db";
-import { clearRemote, connectWithCode, loadRemoteHousehold } from "./remote";
+import { clearRemote, connectWithCode, loadRemoteHome, loadRemoteHousehold } from "./remote";
 
 type Mode =
   | { kind: "loading" }
@@ -27,7 +28,8 @@ type Mode =
   | { kind: "setup" }
   | { kind: "unlock" }
   | { kind: "scan" }
-  | { kind: "home"; snapshot: HouseholdSnapshot; source: string; local: boolean };
+  | { kind: "home"; snapshot: HouseholdSnapshot; source: string; local: boolean }
+  | { kind: "books"; home: HomeView };
 
 const LOCAL_TOKEN = "family-finance.local-token";
 
@@ -54,7 +56,12 @@ export function App() {
       setBooks(opened);
       const remote = await loadRemoteHousehold();
       if (remote) {
-        setMode({ kind: "home", snapshot: remote.snapshot, source: remote.origin, local: false });
+        const home = await loadRemoteHome();
+        if (!cancelled && home) {
+          setMode({ kind: "books", home });
+          return;
+        }
+        if (!cancelled) setMode({ kind: "home", snapshot: remote.snapshot, source: remote.origin, local: false });
         return;
       }
       const token = localStorage.getItem(LOCAL_TOKEN);
@@ -121,13 +128,15 @@ export function App() {
     setPending(true);
     setError(null);
     try {
-      const snapshot = await connectWithCode(raw);
-      setMode({
-        kind: "home",
-        snapshot,
-        source: decodePairingPayload(raw)?.origin ?? "Connected site",
-        local: false,
-      });
+      await connectWithCode(raw);
+      const home = await loadRemoteHome();
+      if (home) {
+        setMode({ kind: "books", home });
+      } else {
+        const snapshot = await loadRemoteHousehold();
+        if (!snapshot) throw new Error("Could not connect to the site.");
+        setMode({ kind: "home", snapshot: snapshot.snapshot, source: snapshot.origin, local: false });
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not connect.");
     } finally {
@@ -177,6 +186,7 @@ export function App() {
       {mode.kind === "unlock" ? <UnlockForm pending={pending} error={error} onSubmit={(form) => void onUnlock(form)} /> : null}
       {mode.kind === "scan" ? <ScanForm pending={pending} error={error} onSubmit={(raw) => void onConnect(raw)} onScan={() => void scanCamera()} /> : null}
       {mode.kind === "home" ? <HouseholdHome snapshot={mode.snapshot} sourceLabel={mode.source} onLock={() => void lock()} /> : null}
+      {mode.kind === "books" ? <FinanceApp home={mode.home} onLock={() => void lock()} /> : null}
       {error && mode.kind === "loading" ? <p className="ff-error">{error}</p> : null}
     </AppFrame>
   );

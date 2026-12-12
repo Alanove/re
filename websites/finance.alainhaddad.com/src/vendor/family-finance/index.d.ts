@@ -5,4 +5,6 @@ export { hashPassword, verifyPassword } from "./password.js";
 export { PAIRING_TTL_MS, decodePairingPayload, encodePairingPayload, randomSecret, sha256Hex, } from "./pairing.js";
 export type { PairingPayload } from "./pairing.js";
 export { setupInputSchema } from "./types.js";
+export { formatMoney } from "./home.js";
+export type { HomeView } from "./home.js";
 export type { HouseholdSnapshot, HouseholdStore, ParsedSetup, SetupInput, StoredAccount, StoredSession, } from "./types.js";

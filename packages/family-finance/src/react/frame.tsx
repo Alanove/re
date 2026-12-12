@@ -23,6 +23,28 @@ const FRAME_CSS = `
 .ff-list li { padding: 0.35rem 0; border-bottom: 1px solid #e2e5eb; font-size: 0.95rem; }
 .ff-qr svg { width: min(100%, 240px); height: auto; }
 .ff-muted { color: #525866; font-size: 0.85rem; }
+.ff-app { box-sizing: border-box; min-height: var(--app-height); padding: calc(0.75rem + var(--safe-top)) 0.75rem calc(5.5rem + var(--keyboard-inset, 0px) + var(--safe-bottom, 0px)); font-family: ui-sans-serif, system-ui, sans-serif; color: #0f172a; background: #f5f6f8; }
+.ff-app-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.ff-app-bar h1 { margin: 0; font-size: 1.5rem; }
+.ff-app-bar .ff-btn { min-height: 40px; }
+.ff-kicker { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #525866; }
+.ff-stack { display: flex; flex-direction: column; gap: 0.9rem; }
+.ff-kpi { display: grid; gap: 0.6rem; }
+.ff-kpi article, .ff-panel { background: #fff; border: 1px solid #e2e5eb; border-radius: 1rem; padding: 0.9rem; }
+.ff-figure { margin: 0.2rem 0; font-size: 1.6rem; font-weight: 700; }
+.ff-figure.ok { color: #0f6b4c; }
+.ff-figure.bad, .bad { color: #b91c1c; }
+.ok { color: #0f6b4c; }
+.ff-rows, .ff-panel-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.ff-rows li, .ff-panel-list li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; border-top: 1px solid #e2e5eb; }
+.ff-app h2 { margin: 0 0 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #525866; }
+.ff-panel-list { background: #fff; border: 1px solid #e2e5eb; border-radius: 1rem; padding: 0 0.9rem; }
+.strong { font-weight: 650; }
+.tabular { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ff-tag { margin-left: 0.4rem; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 0.68rem; padding: 0.1rem 0.4rem; }
+.ff-tabs { position: fixed; left: 0; right: 0; display: flex; gap: 0.25rem; background: #fff; border-top: 1px solid #e2e5eb; z-index: 20; }
+.ff-tabs button { flex: 1; min-height: 48px; border: 0; background: transparent; font: inherit; font-size: 0.72rem; font-weight: 650; color: #525866; }
+.ff-tabs button.on { color: #0f172a; }
 `;
 
 function applyInsets() {

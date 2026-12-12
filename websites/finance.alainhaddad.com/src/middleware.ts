@@ -9,7 +9,7 @@ export async function middleware(request: NextRequest) {
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   );
   const isAuthApi = pathname.startsWith("/api/auth");
-  const isAppApi = pathname === "/api/app/pair" || pathname === "/api/app/household";
+  const isAppApi = pathname === "/api/app/pair" || pathname === "/api/app/household" || pathname === "/api/app/home";
 
   if (isAuthApi || isAppApi) {
     return NextResponse.next();

@@ -1,4 +1,4 @@
-import { decodePairingPayload, type HouseholdSnapshot } from "@local/family-finance";
+import { decodePairingPayload, type HomeView, type HouseholdSnapshot } from "@local/family-finance";
 
 const KEY = "family-finance.remote";
 
@@ -34,6 +34,21 @@ export async function connectWithCode(raw: string): Promise<HouseholdSnapshot> {
   }
   localStorage.setItem(KEY, JSON.stringify({ origin: payload.origin, token: body.token }));
   return body.snapshot;
+}
+
+export async function loadRemoteHome(): Promise<HomeView | null> {
+  const saved = readRemote();
+  if (!saved) return null;
+  const response = await fetch(`${saved.origin}/api/app/home`, {
+    headers: { Authorization: `Bearer ${saved.token}` },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    clearRemote();
+    return null;
+  }
+  const body = (await response.json()) as { home: HomeView };
+  return body.home ?? null;
 }
 
 export async function loadRemoteHousehold(): Promise<{ origin: string; snapshot: HouseholdSnapshot } | null> {
