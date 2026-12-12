@@ -50,6 +50,90 @@ export function invoiceRemainder(
   return Math.max(0, invoiceTotal(lines, taxBps) - paymentsTotal(payments));
 }
 
+/** How much more discount a line can take before its net is zero. */
+export function lineDiscountRoom(line: InvoiceLineLike): number {
+  return lineTotal(line);
+}
+
+/**
+ * Spread an extra discount across lines from the last line backward,
+ * filling each line's remaining room.
+ */
+export function applyExtraDiscount(
+  lines: InvoiceLineLike[],
+  extra: number
+): InvoiceLineLike[] {
+  const result = lines.map((line) => ({ ...line }));
+  let left = Math.max(0, Math.round(extra));
+  for (let i = result.length - 1; i >= 0 && left > 0; i--) {
+    const line = result[i]!;
+    const room = lineDiscountRoom(line);
+    if (room <= 0) continue;
+    const take = Math.min(room, left);
+    const gross = line.quantity * line.unitAmount;
+    const current = Math.max(0, Math.min(line.discountAmount, gross));
+    result[i] = { ...line, discountAmount: current + take };
+    left -= take;
+  }
+  return result;
+}
+
+/**
+ * Smallest extra discount that brings the invoice total down to (or just under)
+ * the amount already paid. Returns null when there is nothing left to waive.
+ */
+export function extraDiscountToMatchPaid(
+  lines: InvoiceLineLike[],
+  taxBps: number,
+  paid: number
+): number | null {
+  const total = invoiceTotal(lines, taxBps);
+  const target = Math.max(0, paid);
+  if (total <= target) {
+    return null;
+  }
+
+  const maxExtra = lines.reduce((sum, line) => sum + lineDiscountRoom(line), 0);
+  if (maxExtra <= 0) {
+    return null;
+  }
+
+  let lo = 0;
+  let hi = maxExtra;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const next = applyExtraDiscount(lines, mid);
+    if (invoiceTotal(next, taxBps) <= target) {
+      hi = mid;
+    } else {
+      lo = mid + 1;
+    }
+  }
+
+  const candidate = applyExtraDiscount(lines, lo);
+  if (invoiceTotal(candidate, taxBps) > target) {
+    return null;
+  }
+  return lo;
+}
+
+/**
+ * Lines with discounts raised so the invoice total matches (or falls just under)
+ * payments already received. Null when the invoice is already covered.
+ */
+export function linesWithRemainderDiscounted(
+  lines: InvoiceLineLike[],
+  taxBps: number,
+  payments: InvoicePaymentLike[]
+): InvoiceLineLike[] | null {
+  const paid = paymentsTotal(payments);
+  const extra = extraDiscountToMatchPaid(lines, taxBps, paid);
+  if (extra == null || extra <= 0) {
+    return null;
+  }
+  return applyExtraDiscount(lines, extra);
+}
+
 /** Stored status from payments and void flag. */
 export function deriveInvoiceStatus(
   status: string,

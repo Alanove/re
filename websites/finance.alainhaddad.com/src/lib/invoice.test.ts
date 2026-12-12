@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  applyExtraDiscount,
   customerBalance,
   deriveInvoiceStatus,
+  extraDiscountToMatchPaid,
   invoiceRemainder,
   invoiceTotal,
   lineTotal,
+  linesWithRemainderDiscounted,
   receiptCopy,
 } from "./invoice.js";
 
@@ -106,5 +109,62 @@ describe("invoice math", () => {
     assert.equal(full.stillToPay, 0);
     assert.match(full.summary, /Paid in full/);
     assert.doesNotMatch(full.summary, /Still to pay/);
+  });
+
+  it("spreads an extra discount from the last line backward", () => {
+    const lines = [
+      { quantity: 1, unitAmount: 100_00, discountAmount: 0 },
+      { quantity: 1, unitAmount: 200_00, discountAmount: 20_00 },
+      { quantity: 2, unitAmount: 50_00, discountAmount: 0 },
+    ];
+    const next = applyExtraDiscount(lines, 150_00);
+    assert.equal(next[2]!.discountAmount, 100_00);
+    assert.equal(next[1]!.discountAmount, 70_00);
+    assert.equal(next[0]!.discountAmount, 0);
+    assert.equal(invoiceTotal(next, 0), 230_00);
+  });
+
+  it("waives the unpaid remainder with no tax", () => {
+    const lines = [
+      { quantity: 1, unitAmount: 400_00, discountAmount: 0 },
+      { quantity: 1, unitAmount: 600_00, discountAmount: 0 },
+    ];
+    const payments = [{ id: "p1", amount: 400_00, date: "2026-11-01" }];
+    assert.equal(extraDiscountToMatchPaid(lines, 0, 400_00), 600_00);
+
+    const next = linesWithRemainderDiscounted(lines, 0, payments);
+    assert.ok(next);
+    assert.equal(invoiceTotal(next, 0), 400_00);
+    assert.equal(invoiceRemainder(next, 0, payments), 0);
+    assert.equal(deriveInvoiceStatus("PARTIAL", next, 0, payments), "PAID");
+    assert.equal(next[1]!.discountAmount, 600_00);
+    assert.equal(next[0]!.discountAmount, 0);
+  });
+
+  it("finds the smallest discount when tax shrinks with the subtotal", () => {
+    const lines = [{ quantity: 1, unitAmount: 1000_00, discountAmount: 0 }];
+    const taxBps = 1000; // 10%
+    assert.equal(invoiceTotal(lines, taxBps), 1100_00);
+
+    const paid = 550_00;
+    const extra = extraDiscountToMatchPaid(lines, taxBps, paid);
+    assert.ok(extra != null && extra > 0);
+
+    const next = applyExtraDiscount(lines, extra!);
+    const total = invoiceTotal(next, taxBps);
+    assert.ok(total <= paid);
+    assert.ok(total >= paid - 1);
+
+    const oneLess = applyExtraDiscount(lines, extra! - 1);
+    assert.ok(invoiceTotal(oneLess, taxBps) > paid);
+  });
+
+  it("returns null when the invoice is already covered", () => {
+    const lines = [{ quantity: 1, unitAmount: 100_00, discountAmount: 0 }];
+    assert.equal(extraDiscountToMatchPaid(lines, 0, 100_00), null);
+    assert.equal(
+      linesWithRemainderDiscounted(lines, 0, [{ amount: 100_00, date: "2026-11-01" }]),
+      null
+    );
   });
 });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BadgePercent,
   CheckCircle2,
   FileText,
   MessageCircle,
@@ -12,7 +13,10 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { voidInvoiceAction } from "@/app/actions/work";
+import {
+  discountInvoiceRemainderAction,
+  voidInvoiceAction,
+} from "@/app/actions/work";
 import { InvoiceBuilder } from "@/components/invoice-builder";
 import type { MoneyPlaceOption } from "@/components/money-place-select";
 import {
@@ -111,6 +115,9 @@ export function InvoicesBoard({
   const [settling, setSettling] = useState<SettleableInvoice | null>(null);
   const [confirmVoidId, setConfirmVoidId] = useState<string | null>(null);
   const [voidPending, startVoidTransition] = useTransition();
+  const [confirmDiscountId, setConfirmDiscountId] = useState<string | null>(null);
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [discountPending, startDiscountTransition] = useTransition();
 
   const totalOutstanding = useMemo(
     () => openInvoices.reduce((sum, inv) => sum + inv.remainderMinor, 0),
@@ -145,6 +152,21 @@ export function InvoicesBoard({
     startVoidTransition(async () => {
       await voidInvoiceAction(fd);
       setConfirmVoidId(null);
+      router.refresh();
+    });
+  }
+
+  function handleDiscountRemainder(invoiceId: string) {
+    const fd = new FormData();
+    fd.set("invoiceId", invoiceId);
+    setDiscountError(null);
+    startDiscountTransition(async () => {
+      const result = await discountInvoiceRemainderAction(fd);
+      if (!result.ok) {
+        setDiscountError(result.error);
+        return;
+      }
+      setConfirmDiscountId(null);
       router.refresh();
     });
   }
@@ -343,23 +365,74 @@ export function InvoicesBoard({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() =>
-                      setSettling({
-                        id: invoice.id,
-                        number: invoice.number,
-                        customerName: invoice.customerName,
-                        customerPhone: invoice.customerPhone,
-                        totalMinor: invoice.totalMinor,
-                        remainderMinor: invoice.remainderMinor,
-                      })
-                    }
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Settle
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        setSettling({
+                          id: invoice.id,
+                          number: invoice.number,
+                          customerName: invoice.customerName,
+                          customerPhone: invoice.customerPhone,
+                          totalMinor: invoice.totalMinor,
+                          remainderMinor: invoice.remainderMinor,
+                        })
+                      }
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Settle
+                    </Button>
+                    {invoice.remainderMinor > 0 &&
+                      invoice.payments.length > 0 &&
+                      (confirmDiscountId === invoice.id ? (
+                        <div className="flex max-w-xs flex-col gap-1">
+                          <p className="text-[11px] text-muted">
+                            Waive {formatMoney(invoice.remainderMinor, currency)}? Marks paid.
+                            No income recorded.
+                          </p>
+                          {discountError ? (
+                            <p className="text-[11px] text-short-text">{discountError}</p>
+                          ) : null}
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              disabled={discountPending}
+                              onClick={() => handleDiscountRemainder(invoice.id)}
+                            >
+                              {discountPending ? "Saving…" : "Confirm discount"}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setConfirmDiscountId(null);
+                                setDiscountError(null);
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setConfirmDiscountId(invoice.id);
+                            setConfirmVoidId(null);
+                            setDiscountError(null);
+                          }}
+                        >
+                          <BadgePercent className="h-4 w-4" />
+                          Discount the rest
+                        </Button>
+                      ))}
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button asChild size="sm" variant="secondary">
@@ -411,7 +484,11 @@ export function InvoicesBoard({
                           type="button"
                           size="sm"
                           variant="ghost"
-                          onClick={() => setConfirmVoidId(invoice.id)}
+                          onClick={() => {
+                            setConfirmVoidId(invoice.id);
+                            setConfirmDiscountId(null);
+                            setDiscountError(null);
+                          }}
                           aria-label={`Void ${invoice.number}`}
                         >
                           <Trash2 className="h-3.5 w-3.5 text-muted" />

@@ -7,6 +7,7 @@ import {
   deriveInvoiceStatus,
   invoiceRemainder,
   lineTotal,
+  linesWithRemainderDiscounted,
 } from "@/lib/invoice";
 import { parseRecurrence } from "@/lib/invoice-renewal";
 import {
@@ -592,6 +593,70 @@ export async function voidInvoiceAction(formData: FormData): Promise<void> {
     data: { status: "VOID" },
   });
   revalidateWork();
+}
+
+/**
+ * Waive the unpaid remainder by raising line discounts so the invoice total
+ * matches payments already received. Records no income.
+ */
+export async function discountInvoiceRemainderAction(
+  formData: FormData
+): Promise<ActionResult> {
+  const { member } = await requireAdult();
+  const invoiceId = String(formData.get("invoiceId") ?? "");
+  if (!invoiceId) {
+    return { ok: false, error: "Missing invoice." };
+  }
+
+  const invoice = await loadInvoiceForHousehold(invoiceId, member.householdId);
+  if (!invoice) {
+    return { ok: false, error: "Invoice not found." };
+  }
+  if (invoice.status === "VOID") {
+    return { ok: false, error: "Void invoices cannot be discounted." };
+  }
+
+  const remainder = invoiceRemainder(invoice.lines, invoice.taxBps, invoice.payments);
+  if (remainder <= 0) {
+    return { ok: false, error: "This invoice is already paid." };
+  }
+
+  const nextLines = linesWithRemainderDiscounted(
+    invoice.lines,
+    invoice.taxBps,
+    invoice.payments
+  );
+  if (!nextLines) {
+    return { ok: false, error: "Could not discount the remaining balance." };
+  }
+
+  const status = deriveInvoiceStatus(
+    invoice.status,
+    nextLines,
+    invoice.taxBps,
+    invoice.payments
+  );
+
+  await prisma.$transaction(async (tx) => {
+    for (let i = 0; i < invoice.lines.length; i++) {
+      const line = invoice.lines[i]!;
+      const next = nextLines[i]!;
+      if (next.discountAmount !== line.discountAmount) {
+        await tx.invoiceLine.update({
+          where: { id: line.id },
+          data: { discountAmount: next.discountAmount },
+        });
+      }
+    }
+    await tx.invoice.update({
+      where: { id: invoice.id },
+      data: { status },
+    });
+    await syncRenewalForInvoice(tx, invoice.id);
+  });
+
+  revalidateWork();
+  return { ok: true, id: invoice.id };
 }
 
 /** Stop repeating a yearly invoice: its pending reminder is dismissed and never recreated. */
