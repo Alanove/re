@@ -110,6 +110,17 @@ export class PublicController {
     const post = await blogService.getBySlug(slug);
     if (!post) throw new NotFoundError(`No blog post exists at ${req.path}.`);
     const file = await blogService.read();
+    const published = await blogService.listPublished();
+    const currentIndex = published.findIndex((item) => item.id === post.id);
+    const newer = currentIndex > 0 ? published[currentIndex - 1] : null;
+    const older = currentIndex >= 0 && currentIndex < published.length - 1 ? published[currentIndex + 1] : null;
+    const toNav = (item: (typeof published)[number] | null) =>
+      item
+        ? {
+            title: item.title,
+            href: localePath(`/blog/${blogPublicSlug(item.slug)}`, locale)
+          }
+        : null;
     const settings = res.locals.settings as Settings;
     const seo = (res.locals.seo ?? {}) as Record<string, string>;
     res.locals.seo = {
@@ -118,6 +129,14 @@ export class PublicController {
       description: pickLocalized(post.description, locale) || pickLocalized(post.excerpt, locale) || seo.description,
       image: post.heroImage || seo.image
     };
+    const recentPosts = published.slice(0, 8).map((item) => ({
+      title: item.title,
+      category: item.category,
+      date: item.date,
+      dateIso: item.dateIso,
+      href: localePath(`/blog/${blogPublicSlug(item.slug)}`, locale),
+      current: item.id === post.id
+    }));
     res.render('blog/post', {
       index: file.index,
       post: {
@@ -125,6 +144,9 @@ export class PublicController {
         publicSlug: blogPublicSlug(post.slug),
         href: localePath(`/blog/${blogPublicSlug(post.slug)}`, locale)
       },
+      previousStory: toNav(older),
+      nextStory: toNav(newer),
+      recentPosts,
       bodyClass: 'is-blog-post'
     });
   }

@@ -1,23 +1,84 @@
 <section class="section">
-  <div class="container max-w-3xl">
-    <p class="body-sm mb-md"><a href="<%= localePath('/blog') %>"><%= t(index.crumb) || 'Blog' %></a></p>
-    <p class="blog-featured__cat"><%= t(post.category) %></p>
-    <h1 class="headline-xl mb-md"><%= t(post.title) %></h1>
-    <p class="body-sm mb-xl">
-      <% if (post.readMinutes) { %><%= (t(index.minRead) || '{n} min read').replace('{n}', String(post.readMinutes)) %> · <% } %>
-      <%= t(index.published) || 'Published' %> <time datetime="<%= post.dateIso %>"><%= t(post.date) %></time>
-    </p>
-    <% if (post.heroImage) { %>
-      <img src="<%= post.heroImage %>" alt="<%= t(post.imageAlt) %>" style="width:100%;height:auto;border-radius:0.75rem;margin-bottom:2rem;">
-    <% } %>
-    <% if (t(post.intro)) { %><p class="body-lg mb-lg"><%- t(post.intro) %></p><% } %>
-    <div class="rte">
-      <%- t(post.content) %>
+  <div class="container">
+    <div class="blog-layout">
+      <aside class="blog-rail" aria-label="<%= t(index.recentStories) || 'Recent stories' %>">
+        <p class="blog-rail__heading"><%= t(index.recentStories) || 'Recent stories' %></p>
+        <ul class="blog-rail__list">
+          <% (recentPosts || []).forEach(function (item) { %>
+            <li class="blog-rail__item<%= item.current ? ' is-current' : '' %>">
+              <% if (item.current) { %>
+                <div class="blog-rail__link" aria-current="page">
+                  <span class="blog-rail__cat"><%= t(item.category) %></span>
+                  <span class="blog-rail__title"><%= t(item.title) %></span>
+                  <time class="blog-rail__date" datetime="<%= item.dateIso %>"><%= t(item.date) %></time>
+                </div>
+              <% } else { %>
+                <a class="blog-rail__link" href="<%= item.href %>">
+                  <span class="blog-rail__cat"><%= t(item.category) %></span>
+                  <span class="blog-rail__title"><%= t(item.title) %></span>
+                  <time class="blog-rail__date" datetime="<%= item.dateIso %>"><%= t(item.date) %></time>
+                </a>
+              <% } %>
+            </li>
+          <% }) %>
+        </ul>
+        <a class="blog-rail__all" href="<%= localePath('/blog') %>">
+          <%= t(index.allPosts) || 'All posts' %>
+          <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span>
+        </a>
+      </aside>
+
+      <article class="blog-post">
+        <p class="body-sm mb-md"><a href="<%= localePath('/blog') %>"><%= t(index.crumb) || 'Blog' %></a></p>
+        <p class="blog-featured__cat"><%= t(post.category) %></p>
+        <h1 class="headline-xl mb-md"><%= t(post.title) %></h1>
+        <p class="body-sm mb-xl">
+          <% if (post.readMinutes) { %><%= (t(index.minRead) || '{n} min read').replace('{n}', String(post.readMinutes)) %> · <% } %>
+          <%= t(index.published) || 'Published' %> <time datetime="<%= post.dateIso %>"><%= t(post.date) %></time>
+        </p>
+        <% if (post.heroImage) { %>
+          <img class="blog-post__hero" src="<%= post.heroImage %>" alt="<%= t(post.imageAlt) %>">
+        <% } %>
+        <% if (t(post.intro)) { %><p class="body-lg mb-lg"><%- t(post.intro) %></p><% } %>
+        <div class="rte">
+          <%- t(post.content) %>
+        </div>
+        <% if (post.visitUrl) { %>
+          <p class="mt-xl">
+            <a class="btn btn--primary" href="<%= post.visitUrl %>" target="_blank" rel="noopener noreferrer"><%= t(post.visitLabel) || t(index.visitSite) || 'Visit the site' %></a>
+          </p>
+        <% } %>
+
+        <% if (previousStory || nextStory) { %>
+          <nav class="blog-pager" aria-label="<%= t(index.moreStories) || 'More stories' %>">
+            <% if (previousStory) { %>
+              <a class="blog-pager__link blog-pager__link--prev" href="<%= previousStory.href %>">
+                <span class="blog-pager__label">
+                  <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_back</span>
+                  <%= t(index.previousStory) || 'Previous story' %>
+                </span>
+                <span class="blog-pager__title"><%= t(previousStory.title) %></span>
+              </a>
+            <% } %>
+            <% if (nextStory) { %>
+              <a class="blog-pager__link blog-pager__link--next" href="<%= nextStory.href %>">
+                <span class="blog-pager__label">
+                  <%= t(index.nextStory) || 'Next story' %>
+                  <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_forward</span>
+                </span>
+                <span class="blog-pager__title"><%= t(nextStory.title) %></span>
+              </a>
+            <% } %>
+          </nav>
+        <% } %>
+
+        <p class="mt-xl">
+          <a class="blog-pager__all" href="<%= localePath('/blog') %>">
+            <span class="material-symbols-outlined icon-dir" aria-hidden="true">arrow_back</span>
+            <%= t(index.allPosts) || 'All posts' %>
+          </a>
+        </p>
+      </article>
     </div>
-    <% if (post.visitUrl) { %>
-      <p class="mt-xl">
-        <a class="btn btn--primary" href="<%= post.visitUrl %>" target="_blank" rel="noopener noreferrer"><%= t(post.visitLabel) || t(index.visitSite) || 'Visit the site' %></a>
-      </p>
-    <% } %>
   </div>
 </section>
