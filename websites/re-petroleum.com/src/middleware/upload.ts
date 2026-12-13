@@ -20,6 +20,19 @@ const imageUpload = multer({
 
 const isVideoField = (fieldName: string): boolean => /video/i.test(fieldName);
 
+const DOCUMENT_MIME = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/octet-stream'
+]);
+
+const PAGE_DOCUMENT_FIELDS = new Set(['brochureFile']);
+
 const mediaUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_VIDEO_BYTES, files: 40, fields: 3000, fieldSize: 1024 * 1024, parts: 3100 },
@@ -32,6 +45,14 @@ const mediaUpload = multer({
       }
       return;
     }
+    if (PAGE_DOCUMENT_FIELDS.has(file.fieldname)) {
+      if (DOCUMENT_MIME.has(file.mimetype)) {
+        callback(null, true);
+      } else {
+        callback(new BadRequestError(`${file.originalname} is not a supported PDF, Word, Excel or PowerPoint file.`));
+      }
+      return;
+    }
     if (ALLOWED_MIME.has(file.mimetype)) {
       callback(null, true);
     } else {
@@ -39,17 +60,6 @@ const mediaUpload = multer({
     }
   }
 });
-
-const DOCUMENT_MIME = new Set([
-  'application/pdf',
-  'application/msword',
-  'application/vnd.ms-excel',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/octet-stream'
-]);
 
 const documentUpload = multer({
   storage: multer.memoryStorage(),

@@ -465,6 +465,7 @@ async function main(): Promise<void> {
       icon: input.icon,
       heroImage: '',
       heroVideo: '',
+      brochureUrl: '',
       seo: { title: '', description: '', keywords: '' },
       createdAt: now,
       updatedAt: now

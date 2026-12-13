@@ -12,6 +12,7 @@ import {
 } from '../domain/models.js';
 import {
   checkbox,
+  documentPath,
   emptyAsUndefined,
   httpsUrl,
   idList,
@@ -73,6 +74,8 @@ export const pageFormSchema = z.object({
   removeHeroImage: checkbox,
   heroVideo: videoPath,
   removeHeroVideo: checkbox,
+  brochureUrl: documentPath,
+  removeBrochure: checkbox,
   seoTitle: optionalTrimmed(200),
   seoDescription: optionalTrimmed(400),
   seoKeywords: optionalTrimmed(500),

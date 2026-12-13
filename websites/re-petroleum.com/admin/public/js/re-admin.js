@@ -203,15 +203,31 @@
     parent.addEventListener('change', schedule);
   }
 
+  function selectionLabel(input) {
+    var files = input.files || [];
+    if (files.length === 0) {
+      return '';
+    }
+    return files.length === 1 ? files[0].name : files.length + ' files selected';
+  }
+
   function initFileBrowse() {
     document.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-file-browse]');
-      if (!button) {
+      var browse = event.target.closest('[data-file-browse]');
+      if (browse) {
+        var input = document.getElementById(browse.getAttribute('data-file-browse'));
+        if (input) {
+          input.click();
+        }
         return;
       }
-      var input = document.getElementById(button.getAttribute('data-file-browse'));
-      if (input) {
-        input.click();
+      var clear = event.target.closest('[data-file-clear]');
+      if (clear) {
+        var target = document.getElementById(clear.getAttribute('data-file-clear'));
+        if (target) {
+          target.value = '';
+          target.dispatchEvent(new Event('change', { bubbles: true }));
+        }
       }
     });
     document.addEventListener('change', function (event) {
@@ -220,11 +236,45 @@
         return;
       }
       var label = document.getElementById(input.id + 'Label');
-      var file = input.files && input.files[0];
-      if (label && file) {
-        label.value = file.name;
+      var clear = document.querySelector('[data-file-clear="' + window.CSS.escape(input.id) + '"]');
+      var chosen = selectionLabel(input);
+      if (label) {
+        label.value = chosen || label.getAttribute('data-current-name') || '';
+      }
+      if (clear) {
+        clear.hidden = chosen === '';
       }
     });
+    document.addEventListener('change', function (event) {
+      var box = event.target;
+      if (!box || !box.matches || !box.matches('[data-media-remove]')) {
+        return;
+      }
+      var picker = box.closest('[data-media-picker]');
+      if (!picker) {
+        return;
+      }
+      var hidden = picker.querySelector('[data-media-value]');
+      if (hidden && !box.name) {
+        if (!hidden.hasAttribute('data-original-value')) {
+          hidden.setAttribute('data-original-value', hidden.value);
+        }
+        hidden.value = box.checked ? '' : hidden.getAttribute('data-original-value');
+      }
+      picker.classList.toggle('is-removing', box.checked);
+    });
+    document.addEventListener(
+      'error',
+      function (event) {
+        var img = event.target;
+        if (img && img.tagName === 'IMG' && img.hasAttribute('data-fallback-src')) {
+          var fallback = img.getAttribute('data-fallback-src');
+          img.removeAttribute('data-fallback-src');
+          img.src = fallback;
+        }
+      },
+      true
+    );
   }
 
   function initImagePreviews() {

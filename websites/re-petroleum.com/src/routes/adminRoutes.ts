@@ -21,7 +21,8 @@ import { uploadBranding, uploadDocument, uploadFields, uploadMediaFields } from 
 const pageUploads = uploadMediaFields([
   { name: 'heroImageFile', maxCount: 1 },
   { name: 'heroVideoFile', maxCount: 1 },
-  { name: 'galleryFiles', maxCount: 25 }
+  { name: 'galleryFiles', maxCount: 25 },
+  { name: 'brochureFile', maxCount: 1 }
 ]);
 const homeSectionFiles = uploadMediaFields([
   { name: 'imageFile', maxCount: 1 },

@@ -93,6 +93,20 @@ export const videoPath = z
     message: 'Videos must be uploaded MP4 or WebM files (paths starting with /uploads/)'
   });
 
+export const documentPath = z
+  .string()
+  .trim()
+  .max(2048)
+  .optional()
+  .transform((value) => value ?? '')
+  .refine(
+    (value) =>
+      value === '' || (value.startsWith('/uploads/') && /\.(pdf|docx?|xlsx?|pptx?)$/i.test(value)),
+    {
+      message: 'Brochures must be uploaded PDF, Word, Excel or PowerPoint files (paths starting with /uploads/)'
+    }
+  );
+
 export function lines(max: number, itemMax: number) {
   return z
     .string()

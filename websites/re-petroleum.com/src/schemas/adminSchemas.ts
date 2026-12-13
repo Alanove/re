@@ -3,6 +3,7 @@ import { HERO_SLIDES_MAX, menuItemSchema, pageKindSchema, userRoleSchema } from 
 import { captchaField } from './captchaSchemas.js';
 import {
   checkbox,
+  documentPath,
   imagePath,
   intField,
   lines,
@@ -65,6 +66,8 @@ export const pageFormSchema = z.object({
   removeHeroImage: checkbox,
   heroVideo: videoPath,
   removeHeroVideo: checkbox,
+  brochureUrl: documentPath,
+  removeBrochure: checkbox,
   seoTitle: optionalTrimmed(200),
   seoDescription: optionalTrimmed(400),
   seoKeywords: optionalTrimmed(500),

@@ -376,6 +376,7 @@ function buildPages(context: ImportContext, rows: LegacyPageRow[], imageRows: Le
       icon: seed.pageIcons[key] ?? '',
       heroImage,
       heroVideo: override.heroVideo ?? '',
+      brochureUrl: '',
       seo: {
         title: '',
         description: summary.slice(0, 400),

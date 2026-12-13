@@ -1,5 +1,7 @@
 <%
 	const media = locals.image || '';
+	const brochureUrl = typeof locals.brochureUrl === 'string' ? locals.brochureUrl : '';
+	const brochureBtn = media ? 'btn--outline-light' : 'btn--primary';
 %>
 <header class="page-hero<%= media ? ' page-hero--media' : '' %>">
 	<% if (media) { %>
@@ -9,5 +11,11 @@
 		<%- include('breadcrumbs') %>
 		<h1 class="page-hero__title"><%= title %></h1>
 		<% if (locals.lead) { %><p class="page-hero__lead"><%= lead %></p><% } %>
+		<% if (brochureUrl) { %>
+			<a class="btn <%= brochureBtn %> page-hero__brochure" href="<%= brochureUrl %>" download>
+				<span class="material-symbols-outlined" aria-hidden="true">download</span>
+				Download Brochure
+			</a>
+		<% } %>
 	</div>
 </header>

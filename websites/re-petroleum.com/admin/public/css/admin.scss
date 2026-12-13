@@ -66,8 +66,23 @@
   }
 }
 
-.admin-file-picker {
+.admin-file-picker,
+.admin-media-picker {
   position: relative;
+}
+
+.admin-media-picker {
+  .admin-image-preview {
+    margin-bottom: 0.5rem;
+  }
+
+  &.is-removing {
+    .admin-image-preview,
+    .admin-video-preview {
+      opacity: 0.35;
+      filter: grayscale(1);
+    }
+  }
 }
 
 .admin-file-input {

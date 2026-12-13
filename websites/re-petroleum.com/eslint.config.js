@@ -28,6 +28,12 @@ export default tseslint.config(
     }
   },
   {
+    files: ['tests/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'off'
+    }
+  },
+  {
     files: ['eslint.config.js'],
     languageOptions: { globals: { ...globals.node } }
   }

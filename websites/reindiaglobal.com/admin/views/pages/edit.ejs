@@ -159,6 +159,23 @@
 					<%- include('../partials/field-error', { name: 'heroVideo' }) %>
 				</div>
 			</div>
+
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Brochure</h4></div>
+				<div class="panel-body">
+					<%- include('../partials/media-picker', {
+						id: 'brochureFile',
+						field: 'brochureFile',
+						kind: 'document',
+						valueName: 'brochureUrl',
+						current: page.brochureUrl || '',
+						removeName: 'removeBrochure',
+						label: 'brochure',
+						hint: 'PDF, Word, Excel or PowerPoint up to 20 MB. Shown as a Download Brochure button on this page.'
+					}) %>
+					<%- include('../partials/field-error', { name: 'brochureUrl' }) %>
+				</div>
+			</div>
 		</div>
 	</div>
 </form>

@@ -21,6 +21,7 @@ export const pageSchema = z.object({
   icon: z.string().max(60),
   heroImage: localOrRemoteUrl,
   heroVideo: localOrRemoteUrl.default(''),
+  brochureUrl: localOrRemoteUrl.default(''),
   seo: z.object({
     title: z.string().max(200),
     description: z.string().max(400),

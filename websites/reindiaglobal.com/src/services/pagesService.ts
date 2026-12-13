@@ -23,10 +23,34 @@ export interface UploadedVideo {
   url: string;
 }
 
+export interface UploadedDocument {
+  url: string;
+}
+
 export interface PageUploads {
   hero: UploadedImage | null;
   heroVideo: UploadedVideo | null;
+  brochure: UploadedDocument | null;
   gallery: UploadedImage[];
+}
+
+export function resolveBrochureUrl(options: {
+  existing: string;
+  input: string;
+  remove: boolean;
+  uploaded: string | null;
+}): { brochureUrl: string; previousToRemove: string | null } {
+  let brochureUrl = options.remove ? '' : options.input || options.existing;
+  if (options.uploaded) {
+    brochureUrl = options.uploaded;
+  }
+  const previousToRemove =
+    options.existing && options.existing !== brochureUrl && isOwnedUpload(options.existing) ? options.existing : null;
+  return { brochureUrl, previousToRemove };
+}
+
+function isOwnedUpload(url: string): boolean {
+  return url.startsWith('/uploads/') && !url.startsWith('/uploads/legacy/') && !url.startsWith('/uploads/site/');
 }
 
 const ROUTABLE_KINDS = new Set<Page['kind']>(['page', 'section', 'contact', 'quote']);
@@ -203,6 +227,7 @@ export class PagesService {
       icon: input.icon,
       heroImage: uploads.hero?.url ?? input.heroImage,
       heroVideo: uploads.heroVideo?.url ?? input.heroVideo,
+      brochureUrl: uploads.brochure?.url ?? input.brochureUrl,
       seo: { title: input.seoTitle, description: input.seoDescription, keywords: input.seoKeywords },
       createdAt: now,
       updatedAt: now
@@ -235,6 +260,15 @@ export class PagesService {
     if (existing.heroVideo && existing.heroVideo !== heroVideo && this.isOwnedUpload(existing.heroVideo)) {
       await mediaRepository.remove(existing.heroVideo);
     }
+    const brochure = resolveBrochureUrl({
+      existing: existing.brochureUrl,
+      input: input.brochureUrl,
+      remove: input.removeBrochure,
+      uploaded: uploads.brochure?.url ?? null
+    });
+    if (brochure.previousToRemove) {
+      await mediaRepository.remove(brochure.previousToRemove);
+    }
 
     await pagesRepository.replace({
       ...existing,
@@ -250,6 +284,7 @@ export class PagesService {
       icon: input.icon,
       heroImage,
       heroVideo,
+      brochureUrl: brochure.brochureUrl,
       seo: { title: input.seoTitle, description: input.seoDescription, keywords: input.seoKeywords },
       updatedAt: new Date().toISOString()
     });
@@ -293,6 +328,9 @@ export class PagesService {
     if (target.heroVideo && this.isOwnedUpload(target.heroVideo)) {
       await mediaRepository.remove(target.heroVideo);
     }
+    if (target.brochureUrl && this.isOwnedUpload(target.brochureUrl)) {
+      await mediaRepository.remove(target.brochureUrl);
+    }
     await pagesRepository.remove(id);
   }
 
@@ -331,7 +369,7 @@ export class PagesService {
   }
 
   private isOwnedUpload(url: string): boolean {
-    return url.startsWith('/uploads/') && !url.startsWith('/uploads/legacy/') && !url.startsWith('/uploads/site/');
+    return isOwnedUpload(url);
   }
 
   private assertParent(pages: Page[], parentId: number | null, selfId: number | null): void {

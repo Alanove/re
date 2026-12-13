@@ -42,6 +42,7 @@ function blankPage(): Record<string, unknown> {
     icon: '',
     heroImage: '',
     heroVideo: '',
+    brochureUrl: '',
     seo: { title: '', description: '', keywords: '' },
     url: ''
   };
@@ -63,6 +64,7 @@ function valuesFromBody(body: Record<string, unknown>, base: Record<string, unkn
     icon: text('icon'),
     heroImage: text('heroImage'),
     heroVideo: text('heroVideo'),
+    brochureUrl: text('brochureUrl'),
     seo: { title: text('seoTitle'), description: text('seoDescription'), keywords: text('seoKeywords') }
   };
 }
@@ -85,16 +87,23 @@ function parentOptions(pages: PageNode[], excludeId: number | null): { id: numbe
 }
 
 function uploadedFiles(uploads: PageUploads): { url: string }[] {
-  return [...(uploads.hero ? [uploads.hero] : []), ...(uploads.heroVideo ? [uploads.heroVideo] : []), ...uploads.gallery];
+  return [
+    ...(uploads.hero ? [uploads.hero] : []),
+    ...(uploads.heroVideo ? [uploads.heroVideo] : []),
+    ...(uploads.brochure ? [uploads.brochure] : []),
+    ...uploads.gallery
+  ];
 }
 
 async function saveUploads(req: Request, folder: string): Promise<PageUploads> {
-  const uploads: PageUploads = { hero: null, heroVideo: null, gallery: [] };
+  const uploads: PageUploads = { hero: null, heroVideo: null, brochure: null, gallery: [] };
   try {
     const heroFile = firstFile(req, 'heroImageFile');
     uploads.hero = heroFile ? await mediaService.saveImage(heroFile, folder) : null;
     const videoFile = firstFile(req, 'heroVideoFile');
     uploads.heroVideo = videoFile ? await mediaService.saveVideo(videoFile, folder) : null;
+    const brochureFile = firstFile(req, 'brochureFile');
+    uploads.brochure = brochureFile ? await mediaService.saveDocument(brochureFile, folder) : null;
     for (const file of filesFor(req, 'galleryFiles')) {
       uploads.gallery.push(await mediaService.saveImage(file, folder));
     }
