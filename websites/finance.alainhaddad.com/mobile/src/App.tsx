@@ -1,40 +1,41 @@
 import { Capacitor } from "@capacitor/core";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BooksError,
+  DEFAULT_TENANT_ORIGIN,
+  createApiBooks,
+  createSqliteBooks,
   restoreSession,
   setupHousehold,
   unlockHousehold,
-  type HomeView,
-  type HouseholdSnapshot,
+  type BooksWithActions,
   type HouseholdStore,
+  type Role,
 } from "@local/family-finance";
 import {
+  AccountGate,
   AppFrame,
-  FinanceApp,
-  HouseholdHome,
-  OpenChoice,
+  FinanceWorkspace,
   ScanForm,
   setNativeSafeArea,
   SetupForm,
   UnlockForm,
 } from "@local/family-finance/react";
 import { openBooks } from "./db";
-import { clearRemote, connectWithCode, loadRemoteHome, loadRemoteHousehold } from "./remote";
+import { clearRemote, connectWithCode, loadRemoteHome, readRemote, signInOnline, signUpOnline } from "./remote";
 
 type Mode =
   | { kind: "loading" }
-  | { kind: "choice" }
+  | { kind: "welcome" }
   | { kind: "setup" }
   | { kind: "unlock" }
   | { kind: "scan" }
-  | { kind: "home"; snapshot: HouseholdSnapshot; source: string; local: boolean }
-  | { kind: "books"; home: HomeView };
+  | { kind: "workspace"; connector: BooksWithActions; displayName: string; role: Role };
 
 const LOCAL_TOKEN = "family-finance.local-token";
 
 export function App() {
-  const [books, setBooks] = useState<{ store: HouseholdStore; save: () => Promise<void> } | null>(null);
+  const [storeBooks, setStoreBooks] = useState<{ store: HouseholdStore; save: () => Promise<void> } | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "loading" });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -53,27 +54,36 @@ export function App() {
       }
       const opened = await openBooks();
       if (cancelled) return;
-      setBooks(opened);
-      const remote = await loadRemoteHousehold();
+      setStoreBooks(opened);
+      const remote = readRemote();
       if (remote) {
         const home = await loadRemoteHome();
         if (!cancelled && home) {
-          setMode({ kind: "books", home });
+          setMode({
+            kind: "workspace",
+            connector: createApiBooks(remote),
+            displayName: home.householdName,
+            role: "OWNER",
+          });
           return;
         }
-        if (!cancelled) setMode({ kind: "home", snapshot: remote.snapshot, source: remote.origin, local: false });
-        return;
+        clearRemote();
       }
       const token = localStorage.getItem(LOCAL_TOKEN);
       if (token) {
         const snapshot = await restoreSession(opened.store, token);
         if (snapshot) {
-          setMode({ kind: "home", snapshot, source: "On this phone", local: true });
+          setMode({
+            kind: "workspace",
+            connector: createSqliteBooks(opened.store, opened.save),
+            displayName: snapshot.owner.name,
+            role: (snapshot.owner.role as Role) || "OWNER",
+          });
           return;
         }
         localStorage.removeItem(LOCAL_TOKEN);
       }
-      setMode((await opened.store.hasHousehold()) ? { kind: "unlock" } : { kind: "choice" });
+      setMode({ kind: "welcome" });
     })().catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : "Could not open the books.");
     });
@@ -82,12 +92,65 @@ export function App() {
     };
   }, []);
 
-  async function onSetup(form: FormData) {
-    if (!books) return;
+  async function openRemoteWorkspace() {
+    const remote = readRemote();
+    if (!remote) throw new Error("Could not open the books.");
+    const home = await loadRemoteHome();
+    if (!home) throw new Error("Could not open the books.");
+    setMode({
+      kind: "workspace",
+      connector: createApiBooks(remote),
+      displayName: home.householdName,
+      role: "OWNER",
+    });
+  }
+
+  async function onSignUp(form: FormData) {
     setPending(true);
     setError(null);
     try {
-      const snapshot = await setupHousehold(books.store, {
+      await signUpOnline(DEFAULT_TENANT_ORIGIN, {
+        householdName: String(form.get("householdName") ?? ""),
+        name: String(form.get("name") ?? ""),
+        email: String(form.get("email") ?? ""),
+        password: String(form.get("password") ?? ""),
+      });
+      await openRemoteWorkspace();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create the account.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onLogin(form: FormData) {
+    setPending(true);
+    setError(null);
+    try {
+      await signInOnline(DEFAULT_TENANT_ORIGIN, {
+        email: String(form.get("email") ?? ""),
+        password: String(form.get("password") ?? ""),
+      });
+      await openRemoteWorkspace();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not log in.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function useThisPhone() {
+    if (!storeBooks) return;
+    setError(null);
+    setMode((await storeBooks.store.hasHousehold()) ? { kind: "unlock" } : { kind: "setup" });
+  }
+
+  async function onSetup(form: FormData) {
+    if (!storeBooks) return;
+    setPending(true);
+    setError(null);
+    try {
+      await setupHousehold(storeBooks.store, {
         householdName: String(form.get("householdName") ?? ""),
         name: String(form.get("name") ?? ""),
         email: String(form.get("email") ?? ""),
@@ -97,10 +160,19 @@ export function App() {
         entryCurrency: String(form.get("entryCurrency") ?? ""),
         invoiceBrandName: String(form.get("invoiceBrandName") ?? ""),
       });
-      const opened = await unlockHousehold(books.store, String(form.get("email") ?? ""), String(form.get("password") ?? ""));
+      const opened = await unlockHousehold(
+        storeBooks.store,
+        String(form.get("email") ?? ""),
+        String(form.get("password") ?? "")
+      );
       localStorage.setItem(LOCAL_TOKEN, opened.token);
-      await books.save();
-      setMode({ kind: "home", snapshot, source: "On this phone", local: true });
+      await storeBooks.save();
+      setMode({
+        kind: "workspace",
+        connector: createSqliteBooks(storeBooks.store, storeBooks.save),
+        displayName: opened.snapshot.owner.name,
+        role: (opened.snapshot.owner.role as Role) || "OWNER",
+      });
     } catch (reason) {
       setError(reason instanceof BooksError ? reason.message : "Could not create the household.");
     } finally {
@@ -109,14 +181,23 @@ export function App() {
   }
 
   async function onUnlock(form: FormData) {
-    if (!books) return;
+    if (!storeBooks) return;
     setPending(true);
     setError(null);
     try {
-      const opened = await unlockHousehold(books.store, String(form.get("email") ?? ""), String(form.get("password") ?? ""));
+      const opened = await unlockHousehold(
+        storeBooks.store,
+        String(form.get("email") ?? ""),
+        String(form.get("password") ?? "")
+      );
       localStorage.setItem(LOCAL_TOKEN, opened.token);
-      await books.save();
-      setMode({ kind: "home", snapshot: opened.snapshot, source: "On this phone", local: true });
+      await storeBooks.save();
+      setMode({
+        kind: "workspace",
+        connector: createSqliteBooks(storeBooks.store, storeBooks.save),
+        displayName: opened.snapshot.owner.name,
+        role: (opened.snapshot.owner.role as Role) || "OWNER",
+      });
     } catch (reason) {
       setError(reason instanceof BooksError ? reason.message : "Could not open the books.");
     } finally {
@@ -129,14 +210,7 @@ export function App() {
     setError(null);
     try {
       await connectWithCode(raw);
-      const home = await loadRemoteHome();
-      if (home) {
-        setMode({ kind: "books", home });
-      } else {
-        const snapshot = await loadRemoteHousehold();
-        if (!snapshot) throw new Error("Could not connect to the site.");
-        setMode({ kind: "home", snapshot: snapshot.snapshot, source: snapshot.origin, local: false });
-      }
+      await openRemoteWorkspace();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not connect.");
     } finally {
@@ -146,7 +220,13 @@ export function App() {
 
   async function scanCamera() {
     setError(null);
-    const Detector = (window as Window & { BarcodeDetector?: new (options: { formats: string[] }) => { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector;
+    const Detector = (
+      window as Window & {
+        BarcodeDetector?: new (options: { formats: string[] }) => {
+          detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
+        };
+      }
+    ).BarcodeDetector;
     if (!Detector || !navigator.mediaDevices?.getUserMedia) {
       setError("Paste the code from the site. This view has no camera scanner.");
       return;
@@ -171,22 +251,49 @@ export function App() {
     await onConnect(found);
   }
 
-  async function lock() {
+  function lock() {
     localStorage.removeItem(LOCAL_TOKEN);
     clearRemote();
-    if (books && (await books.store.hasHousehold())) setMode({ kind: "unlock" });
-    else setMode({ kind: "choice" });
+    setMode({ kind: "welcome" });
   }
+
+  const workspace = useMemo(() => (mode.kind === "workspace" ? mode : null), [mode]);
 
   return (
     <AppFrame>
-      {mode.kind === "loading" ? <div className="ff-screen"><div className="ff-card"><h1>Opening…</h1></div></div> : null}
-      {mode.kind === "choice" ? <OpenChoice onLocal={() => setMode({ kind: "setup" })} onScan={() => { setError(null); setMode({ kind: "scan" }); }} /> : null}
+      {mode.kind === "loading" ? (
+        <div className="ff-screen">
+          <div className="ff-card">
+            <h1>Opening…</h1>
+          </div>
+        </div>
+      ) : null}
+      {mode.kind === "welcome" ? (
+        <AccountGate
+          pending={pending}
+          error={error}
+          onSignUp={(form) => void onSignUp(form)}
+          onLogin={(form) => void onLogin(form)}
+          onLocal={() => void useThisPhone()}
+          onScan={() => {
+            setError(null);
+            setMode({ kind: "scan" });
+          }}
+        />
+      ) : null}
       {mode.kind === "setup" ? <SetupForm pending={pending} error={error} onSubmit={(form) => void onSetup(form)} /> : null}
       {mode.kind === "unlock" ? <UnlockForm pending={pending} error={error} onSubmit={(form) => void onUnlock(form)} /> : null}
-      {mode.kind === "scan" ? <ScanForm pending={pending} error={error} onSubmit={(raw) => void onConnect(raw)} onScan={() => void scanCamera()} /> : null}
-      {mode.kind === "home" ? <HouseholdHome snapshot={mode.snapshot} sourceLabel={mode.source} onLock={() => void lock()} /> : null}
-      {mode.kind === "books" ? <FinanceApp home={mode.home} onLock={() => void lock()} /> : null}
+      {mode.kind === "scan" ? (
+        <ScanForm pending={pending} error={error} onSubmit={(raw) => void onConnect(raw)} onScan={() => void scanCamera()} />
+      ) : null}
+      {workspace ? (
+        <FinanceWorkspace
+          books={workspace.connector}
+          displayName={workspace.displayName}
+          role={workspace.role}
+          onLock={lock}
+        />
+      ) : null}
       {error && mode.kind === "loading" ? <p className="ff-error">{error}</p> : null}
     </AppFrame>
   );

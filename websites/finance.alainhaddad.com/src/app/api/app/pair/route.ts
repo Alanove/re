@@ -34,5 +34,5 @@ export async function POST(request: NextRequest) {
   if (!snapshot) {
     return withCors(NextResponse.json({ error: "The household is missing." }, { status: 404 }));
   }
-  return withCors(NextResponse.json({ token: redeemed.token, origin: appOrigin(), snapshot }));
+  return withCors(NextResponse.json({ token: redeemed.token, origin: appOrigin(), kind: "family", snapshot }));
 }

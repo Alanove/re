@@ -16,6 +16,8 @@ export type HomeView = {
   comingUp: Array<{ id: string; label: string; when: string; amount: number }>;
   forecast: { name: string; sentence: string } | null;
   debts: Array<{ id: string; person: string; borrowed: number; left: number }>;
+  /** Present when the connector already knows spending labels. */
+  categories?: Array<{ id: string; name: string }>;
 };
 
 export function formatMoney(amount: number, currency: string): string {

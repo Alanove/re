@@ -19,6 +19,96 @@ function Field({
   );
 }
 
+export function AccountGate({
+  pending,
+  error,
+  onSignUp,
+  onLogin,
+  onLocal,
+  onScan,
+}: {
+  pending: boolean;
+  error: string | null;
+  onSignUp: (form: FormData) => void;
+  onLogin: (form: FormData) => void;
+  onLocal: () => void;
+  onScan: () => void;
+}) {
+  const [panel, setPanel] = useState<"signup" | "login">("signup");
+  return (
+    <div className="ff-screen">
+      <div className="ff-card">
+        <h1>Family Finance</h1>
+        <p className="lead">Create an account or sign in. The books are kept online for that account.</p>
+        <div className="ff-actions" style={{ flexDirection: "row" }}>
+          <button type="button" className={panel === "signup" ? "ff-btn" : "ff-btn secondary"} onClick={() => setPanel("signup")}>
+            Sign up
+          </button>
+          <button type="button" className={panel === "login" ? "ff-btn" : "ff-btn secondary"} onClick={() => setPanel("login")}>
+            Log in
+          </button>
+        </div>
+        {error ? <p className="ff-error">{error}</p> : null}
+        {panel === "signup" ? (
+          <form
+            key="signup"
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              onSignUp(new FormData(event.currentTarget));
+            }}
+          >
+            <Field label="Household name">
+              <input name="householdName" defaultValue={DEFAULT_HOUSEHOLD_NAME} required maxLength={80} />
+            </Field>
+            <Field label="Your name">
+              <input name="name" required maxLength={80} autoComplete="name" />
+            </Field>
+            <Field label="Email">
+              <input name="email" type="email" required autoComplete="username" />
+            </Field>
+            <Field label="Password">
+              <input name="password" type="password" required minLength={8} autoComplete="new-password" />
+            </Field>
+            <div className="ff-actions">
+              <button className="ff-btn" type="submit" disabled={pending}>
+                {pending ? "Creating…" : "Create account"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form
+            key="login"
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              onLogin(new FormData(event.currentTarget));
+            }}
+          >
+            <Field label="Email">
+              <input name="email" type="email" required autoComplete="username" />
+            </Field>
+            <Field label="Password">
+              <input name="password" type="password" required autoComplete="current-password" />
+            </Field>
+            <div className="ff-actions">
+              <button className="ff-btn" type="submit" disabled={pending}>
+                {pending ? "Checking…" : "Log in"}
+              </button>
+            </div>
+          </form>
+        )}
+        <div className="ff-actions">
+          <button type="button" className="ff-btn secondary" onClick={onLocal}>
+            Use this phone
+          </button>
+          <button type="button" className="ff-btn secondary" onClick={onScan}>
+            Scan a code
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function OpenChoice({
   onLocal,
   onScan,

@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface: #f5f6f8;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --on-ink: #ffffff;
+  --muted: #525866;
+  --line: #e2e5eb;
+  --ok: #0f6b4c;
+  --ok-text: #0f6b4c;
+  --short: #b91c1c;
+  --short-text: #b91c1c;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+  color-scheme: light;
+}
+
+.dark {
+  --surface: #0b0b0e;
+  --card: #16161b;
+  --ink: #f5f5f7;
+  --on-ink: #0b0b0e;
+  --muted: #9ca3af;
+  --line: #2d2d37;
+  --ok: #0f6b4c;
+  --ok-text: #34d399;
+  --short: #9b1c1c;
+  --short-text: #f87171;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

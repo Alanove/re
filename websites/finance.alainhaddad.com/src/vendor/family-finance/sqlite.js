@@ -98,6 +98,18 @@ async function readSnapshot(db) {
 }
 export function createSqliteHouseholdStore(db) {
     return {
+        async exec(sql) {
+            await db.exec(sql);
+        },
+        async run(sql, params) {
+            await db.run(sql, params);
+        },
+        async all(sql, params) {
+            return db.all(sql, params);
+        },
+        async transaction(fn) {
+            return db.transaction(fn);
+        },
         async hasHousehold() {
             const rows = await db.all("SELECT COUNT(*) as count FROM Household");
             return Number(rows[0]?.count ?? 0) > 0;

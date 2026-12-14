@@ -1,0 +1,10 @@
+export declare const ROLES: readonly ["OWNER", "ADULT", "CHILD"];
+export type Role = (typeof ROLES)[number];
+export declare function isAdultRole(role: Role): boolean;
+export declare function canManageInvites(role: Role): boolean;
+export declare function canAccessWork(role: Role): boolean;
+export declare function canAccessPlan(role: Role): boolean;
+export declare function canAccessSavings(role: Role): boolean;
+export declare function canAccessReports(role: Role): boolean;
+export declare function canAddIncome(role: Role): boolean;
+export declare function canManageDebts(role: Role): boolean;

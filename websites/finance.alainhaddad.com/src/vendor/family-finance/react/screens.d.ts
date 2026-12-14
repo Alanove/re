@@ -1,4 +1,12 @@
 import type { HouseholdSnapshot } from "../types.js";
+export declare function AccountGate({ pending, error, onSignUp, onLogin, onLocal, onScan, }: {
+    pending: boolean;
+    error: string | null;
+    onSignUp: (form: FormData) => void;
+    onLogin: (form: FormData) => void;
+    onLocal: () => void;
+    onScan: () => void;
+}): import("react").JSX.Element;
 export declare function OpenChoice({ onLocal, onScan, }: {
     onLocal: () => void;
     onScan: () => void;

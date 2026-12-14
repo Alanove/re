@@ -56,5 +56,10 @@ export type HomeView = {
         borrowed: number;
         left: number;
     }>;
+    /** Present when the connector already knows spending labels. */
+    categories?: Array<{
+        id: string;
+        name: string;
+    }>;
 };
 export declare function formatMoney(amount: number, currency: string): string;

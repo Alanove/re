@@ -19,5 +19,5 @@ export type SqlJsLike = {
 };
 export declare function createSqlJsExecutor(db: SqlJsLike): SqlExecutor;
 export declare function ensureSqliteSchema(db: SqlExecutor): Promise<void>;
-export declare function createSqliteHouseholdStore(db: SqlExecutor): HouseholdStore;
+export declare function createSqliteHouseholdStore(db: SqlExecutor): HouseholdStore & SqlExecutor;
 export {};

@@ -158,8 +158,24 @@ async function readSnapshot(db: SqlExecutor): Promise<HouseholdSnapshot | null> 
   };
 }
 
-export function createSqliteHouseholdStore(db: SqlExecutor): HouseholdStore {
+export function createSqliteHouseholdStore(db: SqlExecutor): HouseholdStore & SqlExecutor {
   return {
+    async exec(sql) {
+      await db.exec(sql);
+    },
+
+    async run(sql, params) {
+      await db.run(sql, params);
+    },
+
+    async all<T extends Record<string, unknown>>(sql: string, params?: SqlValue[]) {
+      return db.all<T>(sql, params);
+    },
+
+    async transaction<T>(fn: () => Promise<T>) {
+      return db.transaction(fn);
+    },
+
     async hasHousehold() {
       const rows = await db.all<{ count: number }>("SELECT COUNT(*) as count FROM Household");
       return Number(rows[0]?.count ?? 0) > 0;
