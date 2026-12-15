@@ -4,6 +4,7 @@
   "healthPath": "/",
   "nodeBin": null,
   "aapanelProject": "financeliteweb",
+  "domain": "finance.liteweb.info",
   "restartCommand": "PIDFILE=/www/server/nodejs/vhost/pids/financeliteweb.pid; if [ -f \"$PIDFILE\" ]; then kill \"$(tr -dc 0-9 < \"$PIDFILE\")\" 2>/dev/null || true; fi; fuser -k 3101/tcp 2>/dev/null || true; sleep 1; nohup /www/server/nodejs/v22.20.0/bin/npm run start >>/www/wwwlogs/nodejs/financeliteweb.log 2>&1 & echo $! > \"$PIDFILE\"",
   "protect": ["data/receipts"],
   "migrations": {
