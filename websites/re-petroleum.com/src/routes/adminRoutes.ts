@@ -3,6 +3,7 @@ import { devLoginCredentials } from '../config/env.js';
 import { AuthController } from '../controllers/admin/authController.js';
 import { DashboardController } from '../controllers/admin/dashboardController.js';
 import { HomeAdminController } from '../controllers/admin/homeAdminController.js';
+import { ApplicationsAdminController } from '../controllers/admin/applicationsAdminController.js';
 import { InquiriesAdminController } from '../controllers/admin/inquiriesAdminController.js';
 import { MediaApiController } from '../controllers/admin/mediaApiController.js';
 import { MenusAdminController } from '../controllers/admin/menusAdminController.js';
@@ -87,6 +88,11 @@ export function createAdminRouter(): Router {
   router.get('/inquiries', asyncHandler(InquiriesAdminController.list));
   router.get('/inquiries/:id', asyncHandler(InquiriesAdminController.show));
   router.delete('/inquiries/:id', asyncHandler(InquiriesAdminController.remove));
+
+  router.get('/applications', asyncHandler(ApplicationsAdminController.list));
+  router.get('/applications/:id', asyncHandler(ApplicationsAdminController.show));
+  router.get('/applications/:id/cv', asyncHandler(ApplicationsAdminController.downloadCv));
+  router.delete('/applications/:id', asyncHandler(ApplicationsAdminController.remove));
 
   router.get('/profile', asyncHandler(UsersAdminController.profileForm));
   router.post('/profile', asyncHandler(UsersAdminController.updateProfile));

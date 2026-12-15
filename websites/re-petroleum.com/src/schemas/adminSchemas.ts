@@ -324,6 +324,10 @@ export const inquiriesListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).optional().default(1).catch(1)
 });
 
+export const applicationsListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).optional().default(1).catch(1)
+});
+
 export const pageImagesQuerySchema = z.object({
   pageKey: z
     .string()

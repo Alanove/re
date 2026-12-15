@@ -38,6 +38,10 @@
   flex-direction: column;
   gap: t.$space-sm;
 
+  &[hidden] {
+    display: none !important;
+  }
+
   &--full {
     @include m.up(sm) {
       grid-column: 1 / -1;
@@ -122,4 +126,37 @@ textarea.form-control {
 
 .form-honeypot {
   @include m.visually-hidden;
+}
+
+.form-hint {
+  @include m.type(body-sm);
+  color: t.$color-outline;
+  margin: 0;
+}
+
+.form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: t.$space-sm;
+  @include m.type(body-md);
+  color: t.$color-on-surface;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.25em;
+    flex-shrink: 0;
+  }
+}
+
+.form-field--consent {
+  .form-check {
+    padding: t.$space-md;
+    background: t.$color-surface-lowest;
+    border: 1px solid t.$color-outline-variant;
+    border-radius: t.$radius-md;
+  }
+
+  &.is-invalid .form-check {
+    border-color: t.$color-error;
+  }
 }

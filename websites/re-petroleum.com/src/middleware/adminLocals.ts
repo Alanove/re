@@ -1,3 +1,4 @@
+import { applicationsService } from '../services/applicationsService.js';
 import { contactService } from '../services/contactService.js';
 import { settingsService } from '../services/settingsService.js';
 import { asyncHandler } from './asyncHandler.js';
@@ -17,6 +18,7 @@ const ADMIN_MENU: AdminMenuEntry[] = [
   { id: 'menus', text: 'Menus', icon: 'fa fa-bars', url: '/admin/menus', adminOnly: false },
   { id: 'offices', text: 'Offices', icon: 'fa fa-map-marker-alt', url: '/admin/offices', adminOnly: false },
   { id: 'inquiries', text: 'Inquiries', icon: 'fa fa-envelope', url: '/admin/inquiries', adminOnly: false },
+  { id: 'applications', text: 'Applications', icon: 'fa fa-briefcase', url: '/admin/applications', adminOnly: false },
   { id: 'users', text: 'Users', icon: 'fa fa-users', url: '/admin/users', adminOnly: true },
   { id: 'site-settings', text: 'Site Settings', icon: 'fa fa-cog', url: '/admin/site-settings', adminOnly: true }
 ];
@@ -28,11 +30,19 @@ export const adminLocals = asyncHandler(async (req, res, next) => {
   res.locals.flash = req.session.flash ?? null;
   delete req.session.flash;
   if (req.currentUser) {
-    const unread = await contactService.countUnread();
+    const [unreadInquiries, unreadApplications] = await Promise.all([
+      contactService.countUnread(),
+      applicationsService.countUnread()
+    ]);
     const path = req.originalUrl.split('?')[0] ?? '';
     res.locals.adminMenu = ADMIN_MENU.filter((entry) => !entry.adminOnly || req.currentUser?.role === 'admin').map((entry) => ({
       ...entry,
-      badge: entry.id === 'inquiries' && unread > 0 ? unread : null,
+      badge:
+        entry.id === 'inquiries' && unreadInquiries > 0
+          ? unreadInquiries
+          : entry.id === 'applications' && unreadApplications > 0
+            ? unreadApplications
+            : null,
       active: path === entry.url || path.startsWith(`${entry.url}/`)
     }));
   } else {

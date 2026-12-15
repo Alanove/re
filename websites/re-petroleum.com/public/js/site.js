@@ -573,12 +573,172 @@
     show(0);
   }
 
+  function initJobApply() {
+    var root = document.querySelector('[data-job-listings]');
+    if (!root) {
+      return;
+    }
+    var host = root.querySelector('[data-job-apply-host]');
+    var form = root.querySelector('[data-job-apply-form]');
+    if (!host || !form) {
+      return;
+    }
+    var panel = form.closest('.form-panel') || form;
+    var titleField = form.querySelector('[data-job-title-field]');
+    var titleSelect = form.querySelector('#ja-jobTitle');
+    var openByDefault = host.classList.contains('is-open');
+
+    function findCardByTitle(title) {
+      var cards = root.querySelectorAll('[data-job-card]');
+      for (var i = 0; i < cards.length; i += 1) {
+        if (cards[i].getAttribute('data-job-title') === title) {
+          return cards[i];
+        }
+      }
+      return null;
+    }
+
+    function setJobTitleMode(selectedTitle) {
+      if (!titleSelect || !titleField) {
+        return;
+      }
+      if (selectedTitle) {
+        titleSelect.value = selectedTitle;
+        titleSelect.setAttribute('aria-hidden', 'true');
+        titleSelect.tabIndex = -1;
+        titleField.hidden = true;
+      } else {
+        titleSelect.removeAttribute('aria-hidden');
+        titleSelect.tabIndex = 0;
+        titleField.hidden = false;
+      }
+    }
+
+    function placeForm(card) {
+      var slot = card ? card.querySelector('[data-job-form-slot]') : null;
+      root.querySelectorAll('[data-job-card]').forEach(function (node) {
+        node.classList.remove('is-active');
+        var emptySlot = node.querySelector('[data-job-form-slot]');
+        if (emptySlot) {
+          emptySlot.hidden = true;
+        }
+      });
+      host.hidden = false;
+      host.classList.add('is-open');
+      if (card && slot) {
+        card.classList.add('is-active');
+        slot.hidden = false;
+        slot.appendChild(panel);
+        setJobTitleMode(card.getAttribute('data-job-title') || '');
+      } else {
+        host.appendChild(panel);
+        setJobTitleMode('');
+      }
+    }
+
+    if (openByDefault) {
+      var selectedTitle = titleSelect ? titleSelect.value : '';
+      placeForm(selectedTitle ? findCardByTitle(selectedTitle) : null);
+    } else {
+      host.hidden = true;
+      if (titleField) {
+        titleField.hidden = true;
+      }
+    }
+
+    root.querySelectorAll('[data-job-apply]').forEach(function (button) {
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        var card = button.closest('[data-job-card]');
+        placeForm(card);
+        form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        var focusTarget = form.querySelector('#ja-name') || form.querySelector('input, textarea, select');
+        if (focusTarget) {
+          focusTarget.focus();
+        }
+      });
+    });
+
+    if (!window.fetch) {
+      return;
+    }
+
+    var status = form.querySelector('[data-form-status]');
+    var submit = form.querySelector('[type="submit"]');
+    var names = [
+      'jobTitle',
+      'name',
+      'email',
+      'phone',
+      'yearsExperience',
+      'expertise',
+      'certifications',
+      'coverLetter',
+      'cv',
+      'consent',
+      'captcha'
+    ];
+
+    function showStatus(kind, message) {
+      status.hidden = false;
+      status.className = 'form-status is-' + kind;
+      status.textContent = message;
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      names.forEach(function (name) {
+        setFieldError(form, name, '');
+      });
+      submit.disabled = true;
+      submit.setAttribute('aria-busy', 'true');
+      submit.textContent = 'Sending…';
+
+      fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new FormData(form),
+        credentials: 'same-origin'
+      })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (result.ok && result.data.success) {
+            form.reset();
+            showStatus('success', result.data.message);
+            return;
+          }
+          var fields = result.data.fields || {};
+          Object.keys(fields).forEach(function (name) {
+            setFieldError(form, name, fields[name]);
+          });
+          showStatus('error', result.data.message || 'Your application could not be sent. Please try again.');
+          var firstInvalid = form.querySelector('[aria-invalid="true"]');
+          if (firstInvalid) {
+            firstInvalid.focus();
+          }
+        })
+        .catch(function () {
+          showStatus('error', 'Your application could not be sent. Check your connection and try again.');
+        })
+        .finally(function () {
+          submit.disabled = false;
+          submit.removeAttribute('aria-busy');
+          submit.textContent = submit.getAttribute('data-submit-label') || 'Submit application';
+        });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initHeroSlider();
     initPageHeroVideo();
     initContactMap();
     initNavigation();
     initContactForm();
+    initJobApply();
     initLightbox();
     initPageBar();
   });

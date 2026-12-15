@@ -3,11 +3,14 @@ import { loadTransformConfig } from '../config/transform.js';
 import type { Settings } from '../domain/models.js';
 import { HttpError, NotFoundError } from '../errors/httpError.js';
 import { resolveBaseUrl } from '../middleware/siteLocals.js';
+import { firstFile } from '../middleware/upload.js';
 import { safeParseFields } from '../middleware/validate.js';
-import { contactFormSchema } from '../schemas/publicSchemas.js';
+import { contactFormSchema, jobApplicationSchema } from '../schemas/publicSchemas.js';
+import { applicationsService } from '../services/applicationsService.js';
 import { captchaService } from '../services/captchaService.js';
 import { contactService } from '../services/contactService.js';
 import { homeService } from '../services/homeService.js';
+import { jobTitlesFromContent, parseJobListings } from '../services/jobListingsService.js';
 import { pagesService, type PageNode } from '../services/pagesService.js';
 import { excerpt } from '../services/sanitizeService.js';
 
@@ -18,7 +21,20 @@ interface ContactFormState {
   message: string;
 }
 
+interface JobApplyFormState {
+  values: Record<string, string>;
+  errors: Record<string, string>;
+  sent: boolean;
+  message: string;
+}
+
+const JOB_PAGE_SLUG = 'job-oportunities';
+
 function emptyForm(sent = false): ContactFormState {
+  return { values: {}, errors: {}, sent, message: '' };
+}
+
+function emptyJobForm(sent = false): JobApplyFormState {
   return { values: {}, errors: {}, sent, message: '' };
 }
 
@@ -58,7 +74,9 @@ export class PublicController {
       }
       throw new NotFoundError(`No page exists at ${req.path}.`);
     }
-    await PublicController.renderPage(res, page, emptyForm(req.query.sent === '1'));
+    const jobForm =
+      page.slug === JOB_PAGE_SLUG && req.query.applied === '1' ? emptyJobForm(true) : emptyJobForm();
+    await PublicController.renderPage(res, page, emptyForm(req.query.sent === '1'), jobForm);
   }
 
   public static async submitContact(req: Request, res: Response): Promise<void> {
@@ -84,6 +102,37 @@ export class PublicController {
     }
     const contactPage = await PublicController.contactPage();
     res.redirect(303, `${contactPage?.url ?? '/'}?sent=1#contact-form`);
+  }
+
+  public static async submitJobApplication(req: Request, res: Response): Promise<void> {
+    const page = await pagesService.findPublishedByPath(`/${JOB_PAGE_SLUG}`);
+    if (!page) {
+      throw new NotFoundError('Job Opportunities page is not available.');
+    }
+    const parsed = safeParseFields(jobApplicationSchema, req.body);
+    if (!parsed.ok) {
+      await PublicController.respondJobErrors(req, res, page, parsed.fields);
+      return;
+    }
+    try {
+      captchaService.verify(parsed.data.captcha, 'job-apply', req.ip ?? '');
+      await applicationsService.submit(parsed.data, firstFile(req, 'cv'), jobTitlesFromContent(page.content), {
+        ip: req.ip ?? '',
+        userAgent: req.get('user-agent') ?? ''
+      });
+    } catch (error) {
+      if (error instanceof HttpError && error.fields) {
+        await PublicController.respondJobErrors(req, res, page, error.fields);
+        return;
+      }
+      throw error;
+    }
+    const thanks = 'Thank you. Your application has been received. We will review it and contact you if there is a match.';
+    if (wantsJson(req)) {
+      res.json({ success: true, message: thanks });
+      return;
+    }
+    res.redirect(303, `/${JOB_PAGE_SLUG}?applied=1#job-apply`);
   }
 
   public static async sitemap(req: Request, res: Response): Promise<void> {
@@ -119,11 +168,47 @@ export class PublicController {
     const state = { values, errors: fields, sent: false, message };
     const page = await PublicController.contactPage();
     if (page) {
-      await PublicController.renderPage(res, page, state);
+      await PublicController.renderPage(res, page, state, emptyJobForm());
       return;
     }
     const home = await homeService.get();
     res.render('home', { home, bodyClass: 'is-home', contactForm: state });
+  }
+
+  private static async respondJobErrors(
+    req: Request,
+    res: Response,
+    page: PageNode,
+    fields: Record<string, string>
+  ): Promise<void> {
+    const message = 'Please correct the highlighted fields.';
+    if (wantsJson(req)) {
+      res.status(422).json({ success: false, message, fields });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const values: Record<string, string> = {};
+    for (const key of [
+      'jobTitle',
+      'name',
+      'email',
+      'phone',
+      'yearsExperience',
+      'expertise',
+      'certifications',
+      'coverLetter',
+      'consent'
+    ]) {
+      const value = body[key];
+      values[key] = typeof value === 'string' ? value : Array.isArray(value) ? String(value[0] ?? '') : '';
+    }
+    res.status(422);
+    await PublicController.renderPage(res, page, emptyForm(), {
+      values,
+      errors: fields,
+      sent: false,
+      message
+    });
   }
 
   private static async contactPage(): Promise<PageNode | null> {
@@ -131,18 +216,26 @@ export class PublicController {
     return pagesService.findPublishedByKey(config.legacy.contactPageKey);
   }
 
-  private static async renderPage(res: Response, page: PageNode, contactForm: ContactFormState): Promise<void> {
+  private static async renderPage(
+    res: Response,
+    page: PageNode,
+    contactForm: ContactFormState,
+    jobApplyForm: JobApplyFormState = emptyJobForm()
+  ): Promise<void> {
     const published = await pagesService.inheritHeroForPublish(page);
     pageSeo(res, published);
     const [sectionRoot, gallery] = await Promise.all([pagesService.getSectionRoot(published), pagesService.getPageImages(published.id)]);
     const breadcrumbs = [{ title: 'Home', url: '/' }, ...published.ancestors, { id: published.id, title: published.title, url: published.url }];
     const view = published.kind === 'contact' ? 'contact' : published.kind === 'section' || (published.content.trim() === '' && published.children.length > 0) ? 'section' : 'page';
+    const jobs = published.slug === JOB_PAGE_SLUG ? parseJobListings(published.content) : [];
     res.render(view, {
       page: published,
       sectionRoot,
       gallery,
       breadcrumbs,
       contactForm,
+      jobApplyForm,
+      jobs,
       bodyClass: `is-${view}`
     });
   }

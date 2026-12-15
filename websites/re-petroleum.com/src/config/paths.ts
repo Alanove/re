@@ -38,5 +38,7 @@ export const DATA_FILES = {
   settings: path.join(PATHS.data, 'settings.json'),
   users: path.join(PATHS.data, 'users.json'),
   submissions: path.join(PATHS.data, 'submissions.json'),
+  applicationsIndex: path.join(PATHS.data, 'applications', 'index.json'),
+  applicationsDir: path.join(PATHS.data, 'applications'),
   assetManifest: path.join(PATHS.data, 'asset-manifest.json')
 } as const;

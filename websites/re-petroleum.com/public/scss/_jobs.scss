@@ -1,0 +1,95 @@
+@use 'tokens' as t;
+@use 'mixins' as m;
+
+.job-listings {
+  display: flex;
+  flex-direction: column;
+  gap: t.$gutter;
+}
+
+.job-listings__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-md;
+}
+
+.job-card {
+  background: t.$color-surface-lowest;
+  border: 1px solid t.$color-outline-variant;
+  border-radius: t.$radius-lg;
+  padding: t.$space-md;
+
+  @include m.up(md) {
+    padding: t.$gutter;
+  }
+
+  &.is-active {
+    border-color: t.$color-primary;
+    box-shadow: 0 0 0 1px rgba(t.$color-primary, 0.15);
+  }
+}
+
+.job-card__row {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-md;
+
+  @include m.up(md) {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: t.$gutter;
+  }
+}
+
+.job-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.job-card__title {
+  @include m.type(headline-md);
+  color: t.$color-primary;
+  margin: 0 0 t.$space-sm;
+}
+
+.job-card__copy {
+  color: t.$color-slate-gray;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.job-card__apply {
+  width: 100%;
+  flex-shrink: 0;
+
+  @include m.up(md) {
+    width: auto;
+    min-width: 8.5rem;
+  }
+}
+
+.job-card__form-slot {
+  margin-top: t.$gutter;
+
+  &[hidden] {
+    display: none !important;
+  }
+}
+
+.job-apply {
+  scroll-margin-top: calc(t.$header-height + t.$page-bar-height + t.$space-md);
+
+  &[hidden] {
+    display: none !important;
+  }
+
+  &.is-open:not([hidden]) {
+    display: block;
+  }
+}

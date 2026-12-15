@@ -238,3 +238,35 @@ export const submissionSchema = z.object({
 });
 export type Submission = z.infer<typeof submissionSchema>;
 export const submissionsFileSchema = z.array(submissionSchema);
+
+/** Public index row for a job application. Personal data lives in an encrypted file. */
+export const applicationIndexEntrySchema = z.object({
+  id: z.string().uuid(),
+  jobTitle: z.string().min(1).max(200),
+  createdAt: isoDate,
+  expiresAt: isoDate,
+  read: z.boolean(),
+  emailed: z.boolean()
+});
+export type ApplicationIndexEntry = z.infer<typeof applicationIndexEntrySchema>;
+export const applicationsIndexFileSchema = z.array(applicationIndexEntrySchema);
+
+export interface ApplicationCv {
+  originalName: string;
+  mimeType: string;
+  dataBase64: string;
+}
+
+export interface ApplicationPayload {
+  name: string;
+  email: string;
+  phone: string;
+  yearsExperience: string;
+  expertise: string;
+  certifications: string;
+  coverLetter: string;
+  consent: true;
+  ip: string;
+  userAgent: string;
+  cv: ApplicationCv;
+}

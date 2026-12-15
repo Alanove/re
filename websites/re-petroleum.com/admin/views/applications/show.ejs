@@ -1,0 +1,45 @@
+<%
+	const entry = application.entry;
+	const payload = application.payload;
+%>
+<div class="row">
+	<div class="col-xl-8">
+		<div class="panel panel-inverse">
+			<div class="panel-heading"><h4 class="panel-title"><%= entry.jobTitle %></h4></div>
+			<div class="panel-body">
+				<h5 class="mb-2">Cover letter</h5>
+				<p class="admin-message"><%= payload.coverLetter %></p>
+				<h5 class="mb-2 mt-4">Expertise</h5>
+				<p><%= payload.expertise %></p>
+				<% if (payload.certifications) { %>
+					<h5 class="mb-2 mt-4">Certifications</h5>
+					<p><%= payload.certifications %></p>
+				<% } %>
+				<h5 class="mb-2 mt-4">Years of experience</h5>
+				<p><%= payload.yearsExperience %></p>
+				<a href="/admin/applications/<%= entry.id %>/cv" class="btn btn-primary"><i class="fa fa-download me-1"></i> Download CV</a>
+				<a href="mailto:<%= payload.email %>?subject=<%= encodeURIComponent('Re: ' + entry.jobTitle) %>" class="btn btn-default ms-2"><i class="fa fa-reply me-1"></i> Reply by email</a>
+				<button type="button" class="btn btn-danger ms-2" data-delete-url="/admin/applications/<%= entry.id %>" data-delete-title="Delete application" data-delete-message="Delete this application?" data-delete-redirect="/admin/applications"><i class="fa fa-trash me-1"></i> Delete</button>
+			</div>
+		</div>
+	</div>
+	<div class="col-xl-4">
+		<div class="panel panel-inverse">
+			<div class="panel-heading"><h4 class="panel-title">Applicant</h4></div>
+			<div class="panel-body">
+				<dl class="mb-0">
+					<dt>Name</dt><dd><%= payload.name %></dd>
+					<dt>Email</dt><dd><a href="mailto:<%= payload.email %>"><%= payload.email %></a></dd>
+					<% if (payload.phone) { %><dt>Phone</dt><dd><a href="tel:<%= payload.phone.replace(/[^+\d]/g, '') %>"><%= payload.phone %></a></dd><% } %>
+					<dt>CV file</dt><dd><%= payload.cv.originalName %></dd>
+					<dt>Received</dt><dd><%= new Date(entry.createdAt).toLocaleString('en-GB') %></dd>
+					<dt>Deletes on</dt><dd><%= new Date(entry.expiresAt).toLocaleString('en-GB') %></dd>
+					<dt>Email notification</dt><dd><%= entry.emailed ? 'Sent' : 'Not sent (SMTP not configured or failed)' %></dd>
+					<dt>Consent</dt><dd>Stored encrypted for 30 days</dd>
+					<dt>IP address</dt><dd class="small text-muted"><%= payload.ip %></dd>
+				</dl>
+			</div>
+		</div>
+		<a href="/admin/applications" class="btn btn-default"><i class="fa fa-arrow-left me-1"></i> All applications</a>
+	</div>
+</div>

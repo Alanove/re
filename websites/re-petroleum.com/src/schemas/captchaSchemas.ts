@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CAPTCHA_SCOPES = ['admin-login', 'contact'] as const;
+export const CAPTCHA_SCOPES = ['admin-login', 'contact', 'job-apply'] as const;
 
 export type CaptchaScope = (typeof CAPTCHA_SCOPES)[number];
 

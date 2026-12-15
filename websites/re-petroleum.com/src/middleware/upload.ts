@@ -96,9 +96,29 @@ const brandingUpload = multer({
   }
 });
 
+const CV_MIME = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/octet-stream'
+]);
+
+const cvUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 40, fieldSize: 20 * 1024 },
+  fileFilter: (_req, file, callback) => {
+    if (CV_MIME.has(file.mimetype)) {
+      callback(null, true);
+    } else {
+      callback(new BadRequestError(`${file.originalname} is not a PDF, DOC or DOCX file.`));
+    }
+  }
+});
+
 export const uploadFields = (fields: { name: string; maxCount: number }[]) => imageUpload.fields(fields);
 export const uploadMediaFields = (fields: { name: string; maxCount: number }[]) => mediaUpload.fields(fields);
 export const uploadDocument = (name: string) => documentUpload.fields([{ name, maxCount: 1 }]);
+export const uploadCv = (name: string) => cvUpload.fields([{ name, maxCount: 1 }]);
 export const uploadBranding = brandingUpload.fields([
   { name: 'logoFile', maxCount: 1 },
   { name: 'faviconFile', maxCount: 1 },

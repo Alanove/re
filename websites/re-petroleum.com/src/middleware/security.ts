@@ -67,6 +67,12 @@ export const contactRateLimit = limiter({
   message: 'Too many messages from this connection. Please wait a few minutes and try again.'
 });
 
+export const jobApplyRateLimit = limiter({
+  windowMs: 15 * 60_000,
+  limit: 5,
+  message: 'Too many applications from this connection. Please wait a few minutes and try again.'
+});
+
 export const captchaChallengeRateLimit = limiter({
   windowMs: 60_000,
   limit: 30,

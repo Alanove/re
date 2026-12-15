@@ -2,7 +2,9 @@
 <div class="inner-layout">
 	<%- include('partials/sidebar') %>
 	<article class="inner-article">
-		<% if (page.content) { %>
+		<% if (locals.jobs && jobs.length) { %>
+			<%- include('partials/job-listings') %>
+		<% } else if (page.content) { %>
 			<div class="prose">
 				<%- page.content %>
 			</div>

@@ -1,0 +1,83 @@
+<%
+	const form = locals.jobApplyForm || { values: {}, errors: {}, sent: false, message: '' };
+	const v = form.values || {};
+	const e = form.errors || {};
+	const jobs = locals.jobs || [];
+	const invalid = function (name) { return e[name] ? ' is-invalid' : ''; };
+	const described = function (name) { return e[name] ? ' aria-invalid="true" aria-describedby="ja-' + name + '-error"' : ''; };
+	const selectedJob = v.jobTitle || '';
+%>
+<form class="job-apply-form contact-form" id="job-apply-form" method="POST" action="/job-oportunities/apply" enctype="multipart/form-data" novalidate data-job-apply-form data-captcha="job-apply">
+	<div class="form-status<%= form.sent ? ' is-success' : (form.message ? ' is-error' : '') %>" role="status" aria-live="polite" data-form-status<%= form.sent || form.message ? '' : ' hidden' %>>
+		<%= form.sent ? 'Thank you. Your application has been received. We will review it and contact you if there is a match.' : form.message %>
+	</div>
+
+	<div class="form-grid">
+		<div class="form-field form-field--full<%= invalid('jobTitle') %>" data-job-title-field>
+			<label class="form-label" for="ja-jobTitle">Role</label>
+			<select class="form-control" id="ja-jobTitle" name="jobTitle" required<%- described('jobTitle') %>>
+				<option value="">Choose a role</option>
+				<% jobs.forEach(function (job) { %>
+					<option value="<%= job.title %>"<%= selectedJob === job.title ? ' selected' : '' %>><%= job.title %></option>
+				<% }) %>
+			</select>
+			<p class="form-error" id="ja-jobTitle-error" data-error-for="jobTitle"><%= e.jobTitle || '' %></p>
+		</div>
+
+		<div class="form-field<%= invalid('name') %>">
+			<label class="form-label" for="ja-name">Full name</label>
+			<input class="form-control" id="ja-name" name="name" type="text" autocomplete="name" maxlength="120" required value="<%= v.name || '' %>"<%- described('name') %> />
+			<p class="form-error" id="ja-name-error" data-error-for="name"><%= e.name || '' %></p>
+		</div>
+		<div class="form-field<%= invalid('email') %>">
+			<label class="form-label" for="ja-email">Email</label>
+			<input class="form-control" id="ja-email" name="email" type="email" autocomplete="email" maxlength="254" required value="<%= v.email || '' %>"<%- described('email') %> />
+			<p class="form-error" id="ja-email-error" data-error-for="email"><%= e.email || '' %></p>
+		</div>
+		<div class="form-field<%= invalid('phone') %>">
+			<label class="form-label" for="ja-phone">Phone <span class="form-optional">(optional)</span></label>
+			<input class="form-control" id="ja-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" value="<%= v.phone || '' %>"<%- described('phone') %> />
+			<p class="form-error" id="ja-phone-error" data-error-for="phone"><%= e.phone || '' %></p>
+		</div>
+		<div class="form-field<%= invalid('yearsExperience') %>">
+			<label class="form-label" for="ja-yearsExperience">Years of experience</label>
+			<input class="form-control" id="ja-yearsExperience" name="yearsExperience" type="text" maxlength="40" required placeholder="e.g. 5" value="<%= v.yearsExperience || '' %>"<%- described('yearsExperience') %> />
+			<p class="form-error" id="ja-yearsExperience-error" data-error-for="yearsExperience"><%= e.yearsExperience || '' %></p>
+		</div>
+		<div class="form-field form-field--full<%= invalid('expertise') %>">
+			<label class="form-label" for="ja-expertise">Area of expertise</label>
+			<input class="form-control" id="ja-expertise" name="expertise" type="text" maxlength="300" required placeholder="e.g. Procurement, rotating equipment, fire fighting systems" value="<%= v.expertise || '' %>"<%- described('expertise') %> />
+			<p class="form-error" id="ja-expertise-error" data-error-for="expertise"><%= e.expertise || '' %></p>
+		</div>
+		<div class="form-field form-field--full<%= invalid('certifications') %>">
+			<label class="form-label" for="ja-certifications">Certifications <span class="form-optional">(optional)</span></label>
+			<textarea class="form-control" id="ja-certifications" name="certifications" rows="2" maxlength="500" placeholder="List relevant certifications"<%- described('certifications') %>><%= v.certifications || '' %></textarea>
+			<p class="form-error" id="ja-certifications-error" data-error-for="certifications"><%= e.certifications || '' %></p>
+		</div>
+		<div class="form-field form-field--full<%= invalid('coverLetter') %>">
+			<label class="form-label" for="ja-coverLetter">Cover letter</label>
+			<textarea class="form-control" id="ja-coverLetter" name="coverLetter" rows="5" minlength="20" maxlength="8000" required<%- described('coverLetter') %>><%= v.coverLetter || '' %></textarea>
+			<p class="form-error" id="ja-coverLetter-error" data-error-for="coverLetter"><%= e.coverLetter || '' %></p>
+		</div>
+		<div class="form-field form-field--full<%= invalid('cv') %>">
+			<label class="form-label" for="ja-cv">CV / résumé</label>
+			<input class="form-control" id="ja-cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required<%- described('cv') %> />
+			<p class="form-hint">PDF, DOC or DOCX, up to 8 MB.</p>
+			<p class="form-error" id="ja-cv-error" data-error-for="cv"><%= e.cv || '' %></p>
+		</div>
+		<div class="form-field form-field--full form-field--consent<%= invalid('consent') %>">
+			<label class="form-check">
+				<input type="checkbox" name="consent" value="1" required<%= v.consent === '1' || v.consent === 'on' || v.consent === true ? ' checked' : '' %><%- described('consent') %> />
+				<span>I consent to R&amp;E storing my application details and CV in encrypted form. This data will be deleted automatically after 30 days.</span>
+			</label>
+			<p class="form-error" id="ja-consent-error" data-error-for="consent"><%= e.consent || '' %></p>
+		</div>
+		<div class="form-honeypot" aria-hidden="true">
+			<label for="ja-website">Leave this field empty</label>
+			<input id="ja-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+		</div>
+	</div>
+
+	<%- include('captcha', { captchaId: 'ja-captcha', captchaError: e.captcha || '' }) %>
+	<button class="btn btn--primary btn--block btn--caps" type="submit" data-submit-label="Submit application">Submit application</button>
+</form>

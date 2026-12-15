@@ -1,0 +1,59 @@
+<%
+	const pageUrl = function (pageNum) {
+		return pageNum > 1 ? '/admin/applications?page=' + pageNum : '/admin/applications';
+	};
+	const showingFrom = total === 0 ? 0 : (page - 1) * pageSize + 1;
+	const showingTo = Math.min(page * pageSize, total);
+%>
+<div class="panel panel-inverse">
+	<div class="panel-heading"><h4 class="panel-title">Job applications</h4></div>
+	<div class="panel-body border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+		<div class="small text-muted">
+			<% if (total === 0) { %>
+				No applications yet. Encrypted applications are deleted automatically after 30 days.
+			<% } else { %>
+				Showing <%= showingFrom %>–<%= showingTo %> of <%= total %>. Records are deleted 30 days after submission.
+			<% } %>
+		</div>
+		<% if (pages > 1) { %>
+			<nav aria-label="Applications pages">
+				<ul class="pagination pagination-sm mb-0">
+					<li class="page-item<%= page <= 1 ? ' disabled' : '' %>">
+						<% if (page <= 1) { %><span class="page-link">Previous</span><% } else { %><a class="page-link" href="<%= pageUrl(page - 1) %>" rel="prev">Previous</a><% } %>
+					</li>
+					<% for (let n = 1; n <= pages; n += 1) { %>
+						<li class="page-item<%= n === page ? ' active' : '' %>">
+							<% if (n === page) { %><span class="page-link" aria-current="page"><%= n %></span><% } else { %><a class="page-link" href="<%= pageUrl(n) %>"><%= n %></a><% } %>
+						</li>
+					<% } %>
+					<li class="page-item<%= page >= pages ? ' disabled' : '' %>">
+						<% if (page >= pages) { %><span class="page-link">Next</span><% } else { %><a class="page-link" href="<%= pageUrl(page + 1) %>" rel="next">Next</a><% } %>
+					</li>
+				</ul>
+			</nav>
+		<% } %>
+	</div>
+	<div class="panel-body p-0">
+		<table class="table table-hover align-middle mb-0">
+			<thead><tr><th>Applicant</th><th>Role</th><th>Received</th><th>Deletes on</th><th style="width:1%"></th></tr></thead>
+			<tbody>
+				<% applications.forEach(function (item) { %>
+					<tr class="<%= item.entry.read ? '' : 'fw-bold' %>">
+						<td>
+							<a href="/admin/applications/<%= item.entry.id %>"><%= item.payload.name %></a>
+							<div class="small text-muted fw-normal"><%= item.payload.email %></div>
+						</td>
+						<td><%= item.entry.jobTitle %></td>
+						<td class="text-nowrap small"><%= new Date(item.entry.createdAt).toLocaleString('en-GB') %></td>
+						<td class="text-nowrap small"><%= new Date(item.entry.expiresAt).toLocaleDateString('en-GB') %></td>
+						<td class="text-nowrap">
+							<a href="/admin/applications/<%= item.entry.id %>" class="btn btn-sm btn-primary" title="Open"><i class="fa fa-eye"></i></a>
+							<button type="button" class="btn btn-sm btn-danger" title="Delete" data-delete-url="/admin/applications/<%= item.entry.id %>" data-delete-title="Delete application" data-delete-message="Delete the application from <%= item.payload.name %>?"><i class="fa fa-trash"></i></button>
+						</td>
+					</tr>
+				<% }) %>
+				<% if (applications.length === 0) { %><tr><td colspan="5" class="text-center text-muted py-4">No applications yet.</td></tr><% } %>
+			</tbody>
+		</table>
+	</div>
+</div>
