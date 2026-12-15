@@ -65,7 +65,7 @@
 								<div class="menu-item <%= item.active ? 'active' : '' %>">
 									<a href="<%= item.url %>" class="menu-link">
 										<div class="menu-icon"><i class="<%= item.icon %>"></i></div>
-										<div class="menu-text"><%= item.text %></div>
+										<div class="menu-text"><%= item.text %><% if (item.id === 'inquiries' && typeof unreadInquiries !== 'undefined' && unreadInquiries > 0) { %> <span class="badge bg-danger"><%= unreadInquiries %></span><% } %></div>
 									</a>
 								</div>
 							<% }) %>

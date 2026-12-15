@@ -3,11 +3,13 @@ import { AdminMenuService } from '../services/adminMenuService';
 import { SiteSettingsService } from '../services/siteSettingsService';
 import { PagesService } from '../services/pagesService';
 import { MenuService } from '../services/menuService';
+import { InquiriesService } from '../services/inquiriesService';
 
 const menuService = AdminMenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
 const pagesService = PagesService.getInstance();
 const menuDataService = MenuService.getInstance();
+const inquiriesService = InquiriesService.getInstance();
 
 export class DashboardController {
   /**
@@ -56,7 +58,9 @@ export class DashboardController {
         statistics: {
           totalPages,
           publishedPages,
-          draftPages
+          draftPages,
+          inquiries: inquiriesService.list().length,
+          unreadInquiries: inquiriesService.countUnread()
         }
       });
     } catch (error) {
@@ -97,7 +101,9 @@ export class DashboardController {
         statistics: {
           totalPages,
           publishedPages,
-          draftPages
+          draftPages,
+          inquiries: inquiriesService.list().length,
+          unreadInquiries: inquiriesService.countUnread()
         }
       });
     } catch (error) {

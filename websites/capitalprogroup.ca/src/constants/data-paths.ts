@@ -37,6 +37,7 @@ export const DATA_PATHS = {
   NEWS_FILE: path.resolve(BASE_DIR, 'data/news.json'),
   TESTIMONIALS_FILE: path.resolve(BASE_DIR, 'data/testimonials.json'),
   TEAM_FILE: path.resolve(BASE_DIR, 'data/team.json'),
+  INQUIRIES_FILE: path.resolve(BASE_DIR, 'data/inquiries.json'),
   
   // Public directories (absolute paths)
   PUBLIC_DIR: path.resolve(BASE_DIR, 'public'),

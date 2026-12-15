@@ -17,6 +17,7 @@ import { createRateLimit } from './middleware/rateLimit';
 
 import adminRoutes from '../admin/routes';
 import { AdminMenuService } from '../admin/services/adminMenuService';
+import { InquiriesService } from '../admin/services/inquiriesService';
 import { themeService } from '../admin/services/themeService';
 import { SiteSettingsService } from '../admin/services/siteSettingsService';
 
@@ -194,6 +195,7 @@ app.use('/admin', (req: Request, res: Response, next: NextFunction) => {
     const adminMenuService = AdminMenuService.getInstance();
     adminMenuService.setActiveMenuItem(req.originalUrl);
     (res.locals as any).adminMenu = adminMenuService.getMenuItems();
+    (res.locals as any).unreadInquiries = InquiriesService.getInstance().countUnread();
     const themeClasses = themeService.getThemeClasses();
     (res.locals as any).themeClasses = themeClasses.join(' ');
     (res.locals as any).currentTheme = themeService.getCurrentTheme();

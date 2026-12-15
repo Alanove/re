@@ -1,12 +1,14 @@
 import { Request, Response } from 'express';
 import * as fs from 'fs';
+import { InquiriesService, NewInquiry } from '../../admin/services/inquiriesService';
 import { SiteSettingsService } from '../../admin/services/siteSettingsService';
 import { CAPTCHA_FAILED_MESSAGE, CaptchaService } from '../services/captchaService';
-import { EmailService } from '../services/emailService';
+import { EmailService, SendEmailOptions } from '../services/emailService';
 
 const siteSettingsService = SiteSettingsService.getInstance();
 const emailService = EmailService.getInstance();
 const captchaService = CaptchaService.getInstance();
+const inquiriesService = InquiriesService.getInstance();
 
 function trimField(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -16,15 +18,27 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function resolveContactRecipients(concern?: string): string[] {
-  const settings: any = siteSettingsService.getAllSettings();
-  const mapped = concern && settings.concernEmails ? String(settings.concernEmails[concern] || '').trim() : '';
-  if (mapped) {
-    return [mapped];
+function uniqueEmails(emails: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const email of emails) {
+    const value = email.trim();
+    const key = value.toLowerCase();
+    if (!value || seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    result.push(value);
   }
-  const email = siteSettingsService.getContactEmail().trim();
-  if (email) {
-    return [email];
+  return result;
+}
+
+function resolveContactRecipients(concern?: string): string[] {
+  const settings = siteSettingsService.getAllSettings();
+  const mapped = concern && settings.concernEmails ? String(settings.concernEmails[concern] || '').trim() : '';
+  const recipients = uniqueEmails([siteSettingsService.getContactEmail(), mapped]);
+  if (recipients.length > 0) {
+    return recipients;
   }
   return ['info@capitalpro.ca'];
 }
@@ -41,6 +55,19 @@ function resolveCareersRecipients(): string[] {
 
 function jsonError(res: Response, status: number, message: string): void {
   res.status(status).json({ success: false, message });
+}
+
+async function storeAndSend(inquiry: NewInquiry, mail: SendEmailOptions): Promise<void> {
+  const saved = inquiriesService.create(inquiry);
+  try {
+    const result = await emailService.sendMail(mail);
+    if (result.delivered) {
+      inquiriesService.markEmailed(saved.id, Array.isArray(mail.to) ? mail.to : [mail.to]);
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'unknown error';
+    console.error('[Forms] Inquiry stored but email failed:', saved.id, reason);
+  }
 }
 
 export class FormsController {
@@ -92,21 +119,27 @@ export class FormsController {
         .filter(Boolean)
         .join('\n');
 
-      const mailResult = await emailService.sendMail({
-        to: resolveContactRecipients(concern),
-        subject,
-        text,
-        replyTo: email
-      });
-
-      if (!mailResult.delivered) {
-        const contact = resolveContactRecipients()[0];
-        return jsonError(
-          res,
-          503,
-          `Email is not configured on this server. Please email us directly at ${contact}.`
-        );
-      }
+      const recipients = resolveContactRecipients(concern);
+      await storeAndSend(
+        {
+          type: 'contact',
+          name,
+          email,
+          phone,
+          concern,
+          bestway,
+          besttime,
+          message,
+          source,
+          recipients
+        },
+        {
+          to: recipients,
+          subject,
+          text,
+          replyTo: email
+        }
+      );
 
       res.json({
         success: true,
@@ -160,27 +193,33 @@ export class FormsController {
         `CV attached: ${file.originalname}`
       ].join('\n');
 
-      const mailResult = await emailService.sendMail({
-        to: resolveCareersRecipients(),
-        subject,
-        text,
-        replyTo: email,
-        attachments: [
-          {
-            filename: file.originalname,
-            path: file.path
-          }
-        ]
-      });
-
-      if (!mailResult.delivered) {
-        const contact = resolveCareersRecipients()[0];
-        return jsonError(
-          res,
-          503,
-          `Email is not configured on this server. Please email us directly at ${contact}.`
-        );
-      }
+      const recipients = resolveCareersRecipients();
+      await storeAndSend(
+        {
+          type: 'careers',
+          name,
+          email,
+          phone: '',
+          concern: '',
+          bestway: '',
+          besttime: '',
+          message: `CV attached: ${file.originalname}`,
+          source: 'careers form',
+          recipients
+        },
+        {
+          to: recipients,
+          subject,
+          text,
+          replyTo: email,
+          attachments: [
+            {
+              filename: file.originalname,
+              path: file.path
+            }
+          ]
+        }
+      );
 
       res.json({
         success: true,

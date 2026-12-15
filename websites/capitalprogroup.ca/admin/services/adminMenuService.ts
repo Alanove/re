@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import { writeJsonFileSync } from '../../src/vendor/json-backup/writeJsonFileSync';
 import { DATA_PATHS } from '../../src/constants';
 
 // Admin menu item interface
@@ -40,6 +41,9 @@ export class AdminMenuService {
       const menuPath = DATA_PATHS.ADMIN_MENU_FILE;
       const menuContent = fs.readFileSync(menuPath, 'utf8');
       this.menuData = JSON.parse(menuContent);
+      if (this.ensureInquiriesItem(this.menuData)) {
+        writeJsonFileSync(menuPath, `${JSON.stringify(this.menuData, null, 2)}\n`);
+      }
       return this.menuData;
     } catch (error) {
       console.error('Error loading admin menu:', error);
@@ -58,6 +62,24 @@ export class AdminMenuService {
       this.menuData = defaultMenu;
       return defaultMenu;
     }
+  }
+
+  /**
+   * Live menu data is not replaced on deploy, so add Inquiries when an older file lacks it.
+   */
+  private ensureInquiriesItem(menu: AdminMenu): boolean {
+    if (menu.menu.some((item) => item.url === '/admin/inquiries')) {
+      return false;
+    }
+    const inquiries: AdminMenuItem = {
+      id: 'inquiries',
+      text: 'Inquiries',
+      icon: 'fa fa-envelope',
+      url: '/admin/inquiries'
+    };
+    const dashboardIndex = menu.menu.findIndex((item) => item.id === 'dashboard');
+    menu.menu.splice(dashboardIndex >= 0 ? dashboardIndex + 1 : 0, 0, inquiries);
+    return true;
   }
 
   /**

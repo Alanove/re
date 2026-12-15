@@ -2,8 +2,10 @@
 
 Public forms submit to the addresses in **Admin → Site Settings**:
 
-- **Contact / Submit Inquiry** → `contactEmail` (currently `info@capitalpro.ca`), or the concern inbox when one is set
+- **Contact** → `contactEmail`, plus the concern inbox when that concern has its own address
 - **Careers (with CV)** → `careersEmail` if set, otherwise `contactEmail`
+
+Every submission is also stored under **Admin → Inquiries**, including when email delivery fails.
 
 Sending goes through `packages/email-sender`, built into `src/vendor/email-sender/` with `npm run email-sender:build`. The site only maps environment variables. Mail stays off until `SMTP_HOST` and `MAIL_FROM` are both set. The same keys turn mail on for any other site that installs the package.
 
@@ -27,7 +29,7 @@ Two ways to fill them:
 - **This website server**, after the site has been given its own login: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` set to that login, `MAIL_FROM` set to an address on a domain we control.
 - **Any other SMTP host** (the client's mailbox, or a provider account in the client's name): set `SMTP_HOST` to that server and `MAIL_FROM` to an address that server may use.
 
-If `SMTP_HOST` is empty, the API returns an error and the form shows a failure message. A success response is returned only after the mailer accepts the message.
+If `SMTP_HOST` is empty, the form still saves the inquiry and the visitor sees a success message. Admin shows the email as not sent.
 
 ## Endpoints
 

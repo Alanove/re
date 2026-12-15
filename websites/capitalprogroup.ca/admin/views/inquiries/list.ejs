@@ -1,0 +1,62 @@
+<div class="row">
+	<div class="col-xl-12">
+		<div class="panel panel-inverse">
+			<div class="panel-heading">
+				<h4 class="panel-title">Inquiries<% if (unread > 0) { %> <span class="badge bg-danger ms-1"><%= unread %> unread</span><% } %></h4>
+			</div>
+			<div class="panel-body">
+				<div class="table-responsive">
+					<table class="table table-striped align-middle">
+						<thead>
+							<tr>
+								<th>From</th>
+								<th>Form</th>
+								<th>Concern</th>
+								<th>Received</th>
+								<th>Email</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							<% if (!items.length) { %>
+							<tr>
+								<td colspan="6" class="text-center text-muted py-4">No inquiries yet. Messages from the contact and careers forms will appear here.</td>
+							</tr>
+							<% } %>
+							<% items.forEach(function(item) { %>
+							<tr class="<%= item.read ? '' : 'fw-bold' %>">
+								<td>
+									<a href="/admin/inquiries/<%= item.id %>"><%= item.name %></a>
+									<div class="small text-muted fw-normal"><%= item.email %></div>
+								</td>
+								<td><%= item.type === 'careers' ? 'Careers' : 'Contact' %></td>
+								<td><%= item.concern || '—' %></td>
+								<td class="text-nowrap small"><%= new Date(item.createdAt).toLocaleString('en-GB') %></td>
+								<td>
+									<% if (item.emailed) { %>
+										<span class="badge bg-success">Sent</span>
+									<% } else { %>
+										<span class="badge bg-warning text-dark">Not sent</span>
+									<% } %>
+								</td>
+								<td class="text-nowrap">
+									<a class="btn btn-sm btn-primary" href="/admin/inquiries/<%= item.id %>">Open</a>
+									<button class="btn btn-sm btn-danger" type="button" onclick="deleteInquiry('<%= item.id %>')">Delete</button>
+								</td>
+							</tr>
+							<% }); %>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<script>
+	function deleteInquiry(id) {
+		if (!confirm('Delete this inquiry?')) return;
+		fetch('/admin/inquiries/' + id, { method: 'DELETE' }).then(function () {
+			window.location.reload();
+		});
+	}
+</script>

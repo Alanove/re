@@ -15,6 +15,7 @@ import { MenuController } from '../controllers/menuController';
 import { ContactInfoController } from '../controllers/contactInfoController';
 import { TestimonialsController } from '../controllers/testimonialsController';
 import { TeamController } from '../controllers/teamController';
+import { InquiriesController } from '../controllers/inquiriesController';
 import { StorageService } from '../services/storageService';
 
 // Initialize storage service for multer configurations
@@ -105,6 +106,10 @@ router.post('/team/:id/edit', AdminController.requireAuth, TeamController.editPo
 router.delete('/team/:id', AdminController.requireAuth, TeamController.delete);
 
 // Site settings management
+router.get('/inquiries', AdminController.requireAuth, InquiriesController.list);
+router.get('/inquiries/:id', AdminController.requireAuth, InquiriesController.show);
+router.delete('/inquiries/:id', AdminController.requireAuth, InquiriesController.remove);
+
 router.get('/site-settings', AdminController.requireAuth, SiteSettingsController.siteSettings);
 router.post('/site-settings/update', AdminController.requireAuth, SiteSettingsController.updateSettings);
 router.post('/site-settings/test-upload', AdminController.requireAuth, SiteSettingsController.testUpload);
