@@ -6,6 +6,7 @@ import { isAdultRole, type Role } from "@/lib/roles";
 export type AppActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 export type AppDeviceContext = {
+  tenantId: string;
   householdId: string;
   userId: string;
   memberId: string;
@@ -30,9 +31,12 @@ export async function deviceContextForToken(token: string): Promise<AppDeviceCon
     where: { householdId: device.householdId, userId: device.userId },
   });
   if (!member) return null;
+  const household = await prisma.household.findUnique({ where: { id: device.householdId } });
+  if (!household) return null;
   await prisma.appDevice.update({ where: { id: device.id }, data: { lastUsedAt: new Date() } });
   const role: Role = member.role === "CHILD" || member.role === "ADULT" ? member.role : "OWNER";
   return {
+    tenantId: household.tenantId,
     householdId: device.householdId,
     userId: device.userId,
     memberId: member.id,
@@ -220,6 +224,7 @@ async function addExpense(ctx: AppDeviceContext, fields: Record<string, string>)
   await prisma.expense.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       memberId: ctx.memberId,
       categoryId: category.id,
       moneyPlaceId: placeId,
@@ -243,6 +248,7 @@ async function addIncome(ctx: AppDeviceContext, fields: Record<string, string>):
   await prisma.income.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       memberId: ctx.memberId,
       moneyPlaceId: placeId,
       amount,
@@ -294,11 +300,12 @@ async function settleBill(
   const amount = Number(bill.amount);
   await prisma.$transaction(async (tx) => {
     const payment = await tx.billPayment.create({
-      data: { billId, month, outcome: "CHARGED" },
+      data: { billId, month, outcome: "CHARGED", tenantId: ctx.tenantId },
     });
     await tx.expense.create({
       data: {
         householdId: ctx.householdId,
+        tenantId: ctx.tenantId,
         memberId: ctx.memberId,
         categoryId: category.id,
         moneyPlaceId: placeId,
@@ -335,11 +342,12 @@ async function settleLoan(
   const amount = Number(loan.monthlyAmount);
   await prisma.$transaction(async (tx) => {
     const payment = await tx.loanPayment.create({
-      data: { loanId, month },
+      data: { loanId, month, tenantId: ctx.tenantId },
     });
     await tx.expense.create({
       data: {
         householdId: ctx.householdId,
+        tenantId: ctx.tenantId,
         memberId: ctx.memberId,
         categoryId: category.id,
         moneyPlaceId: placeId,
@@ -396,6 +404,7 @@ async function settleCard(
     await tx.expense.create({
       data: {
         householdId: ctx.householdId,
+        tenantId: ctx.tenantId,
         memberId: ctx.memberId,
         categoryId: category.id,
         moneyPlaceId: placeId,
@@ -469,6 +478,7 @@ async function createBill(ctx: AppDeviceContext, fields: Record<string, string>)
   await prisma.bill.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       name: name.name,
       amount,
       dueDay,
@@ -491,6 +501,7 @@ async function createLoan(ctx: AppDeviceContext, fields: Record<string, string>)
   await prisma.loan.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       name: name.name,
       monthlyAmount,
       startMonth,
@@ -509,6 +520,7 @@ async function createCategory(ctx: AppDeviceContext, fields: Record<string, stri
     await prisma.category.create({
       data: {
         householdId: ctx.householdId,
+        tenantId: ctx.tenantId,
         name: name.name,
         kind,
         requiresBusiness: kind === "BUSINESS",
@@ -525,7 +537,7 @@ async function createBusiness(ctx: AppDeviceContext, fields: Record<string, stri
   const name = requiredName(fields.name, 80);
   if (!name.ok) return name;
   await prisma.business.create({
-    data: { householdId: ctx.householdId, name: name.name },
+    data: { householdId: ctx.householdId, tenantId: ctx.tenantId, name: name.name },
   });
   return { ok: true, message: "Business saved." };
 }
@@ -536,7 +548,7 @@ async function createCard(ctx: AppDeviceContext, fields: Record<string, string>)
   const payoffDay = readDayValue(fields.payoffDay);
   if (payoffDay == null) return { ok: false, error: "Use a payoff day from 1 to 31." };
   await prisma.creditCard.create({
-    data: { householdId: ctx.householdId, name: name.name, payoffDay },
+    data: { householdId: ctx.householdId, tenantId: ctx.tenantId, name: name.name, payoffDay },
   });
   return { ok: true, message: "Card saved." };
 }
@@ -559,6 +571,7 @@ async function createForecast(ctx: AppDeviceContext, fields: Record<string, stri
   await prisma.forecast.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       name: name.name,
       amount,
       month,
@@ -612,7 +625,7 @@ async function createCustomer(ctx: AppDeviceContext, fields: Record<string, stri
   if (email.length > 320) return { ok: false, error: "That email is too long." };
   if (note.length > 500) return { ok: false, error: "That note is too long." };
   await prisma.customer.create({
-    data: { householdId: ctx.householdId, name: name.name, phone, email, note },
+    data: { householdId: ctx.householdId, tenantId: ctx.tenantId, name: name.name, phone, email, note },
   });
   return { ok: true, message: "Customer saved." };
 }
@@ -624,7 +637,7 @@ async function createPrice(ctx: AppDeviceContext, fields: Record<string, string>
   if (defaultPrice == null) return { ok: false, error: "Enter an amount." };
   await prisma.billableCategory.upsert({
     where: { householdId_name: { householdId: ctx.householdId, name: name.name } },
-    create: { householdId: ctx.householdId, name: name.name, defaultPrice },
+    create: { householdId: ctx.householdId, tenantId: ctx.tenantId, name: name.name, defaultPrice },
     update: { defaultPrice },
   });
   return { ok: true, message: "Price saved." };
@@ -650,6 +663,7 @@ async function createTransfer(ctx: AppDeviceContext, fields: Record<string, stri
   await prisma.moneyTransfer.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       memberId: ctx.memberId,
       fromPlaceId,
       toPlaceId,
@@ -675,6 +689,7 @@ async function createAccount(ctx: AppDeviceContext, fields: Record<string, strin
   await prisma.moneyPlace.create({
     data: {
       householdId: ctx.householdId,
+      tenantId: ctx.tenantId,
       name: name.name,
       kind,
       note,
@@ -693,7 +708,7 @@ async function createSavings(ctx: AppDeviceContext, fields: Record<string, strin
   const currency = (fields.currency || household?.booksCurrency || "USD").trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, error: "Use a 3-letter currency code." };
   await prisma.savingsAccount.create({
-    data: { householdId: ctx.householdId, name: name.name, kind, currency },
+    data: { householdId: ctx.householdId, tenantId: ctx.tenantId, name: name.name, kind, currency },
   });
   return { ok: true, message: "Savings saved." };
 }
