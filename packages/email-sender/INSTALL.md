@@ -26,23 +26,23 @@ Add `nodemailer` and `zod` to the site's dependencies if they are not already th
 Keep env parsing in the site. Map SMTP fields into `createMailer`:
 
 ```ts
-import { createMailer } from '../vendor/email-sender/createMailer.js';
+import { createMailer, mailerConfigFromEnv } from '../vendor/email-sender/createMailer.js';
 import { env } from '../config/env.js';
 
 export const mailService = createMailer(
-  env.SMTP_HOST.trim()
-    ? {
-        host: env.SMTP_HOST,
-        port: env.SMTP_PORT,
-        secure: env.SMTP_SECURE,
-        user: env.SMTP_USER,
-        password: env.SMTP_PASS,
-        from: env.MAIL_FROM || env.SMTP_USER,
-        defaultTo: env.MAIL_TO || undefined
-      }
-    : null
+  mailerConfigFromEnv({
+    SMTP_HOST: env.SMTP_HOST,
+    SMTP_PORT: env.SMTP_PORT,
+    SMTP_SECURE: env.SMTP_SECURE,
+    SMTP_USER: env.SMTP_USER,
+    SMTP_PASS: env.SMTP_PASS,
+    MAIL_FROM: env.MAIL_FROM,
+    MAIL_TO: env.MAIL_TO
+  })
 );
 ```
+
+`mailerConfigFromEnv` returns null when `SMTP_HOST` or `MAIL_FROM` is missing, so the site stays up and the form reports that email is off. `send` accepts one recipient or a short list, plus optional attachment buffers of at most 5 MB.
 
 Call `mailService.isConfigured()` before `send`. Catch `MailerError` (or any throw from `send`) in the contact service and return a clear error to the visitor. Do not log the message body or the SMTP password.
 

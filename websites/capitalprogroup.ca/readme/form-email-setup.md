@@ -1,24 +1,33 @@
 # Contact and careers form email
 
-Public forms submit to the site email configured in **Admin → Site Settings**:
+Public forms submit to the addresses in **Admin → Site Settings**:
 
-- **Contact / Submit Inquiry** → `contactEmail` (`beirut.office@bluefieldco.com` by default)
+- **Contact / Submit Inquiry** → `contactEmail` (currently `info@capitalpro.ca`), or the concern inbox when one is set
 - **Careers (with CV)** → `careersEmail` if set, otherwise `contactEmail`
 
-## SMTP environment variables
+Sending goes through `packages/email-sender`, built into `src/vendor/email-sender/` with `npm run email-sender:build`. The site only maps environment variables. Mail stays off until `SMTP_HOST` and `MAIL_FROM` are both set. The same keys turn mail on for any other site that installs the package.
 
-Set these on the server (see `.env.production`). For local dev, use **`.env.development`** (or `.env`):
+`MAIL_FROM` must be an address the chosen SMTP server is allowed to send. Leave `capitalprogroup.com` and `capitalpro.ca` on Microsoft 365: do not change their MX, SPF, or DMARC, and do not send as those domains.
+
+## Environment variables
+
+Set these in `.env.production` on the server. For local dev, use `.env.development` (template in `.env.example`). `npm run dev` loads `.env`, then `.env.development`, then `.env.local`. The first file that sets a key wins.
 
 | Variable | Description |
 |----------|-------------|
-| `SMTP_HOST` | Mail server hostname |
+| `SMTP_HOST` | Mail server hostname. Empty turns sending off. |
 | `SMTP_PORT` | Usually `587` (TLS) or `465` (SSL) |
-| `SMTP_SECURE` | `true` for port 465 |
-| `SMTP_USER` | SMTP username (if required) |
+| `SMTP_SECURE` | `true` for port 465. Port 465 is treated as secure either way. |
+| `SMTP_USER` | SMTP username, when the server requires a login |
 | `SMTP_PASS` | SMTP password |
-| `SMTP_FROM` | From address (defaults to `SMTP_USER`) |
+| `MAIL_FROM` | From address. Required when `SMTP_HOST` is set. `SMTP_FROM` is accepted as an alias. |
 
-If `SMTP_HOST` is not set, the API returns an error and the form shows a failure message (no “success” without delivery). For local dev, fill in SMTP in `.env.development` (template in `.env.example`) and restart `npm run dev`.
+Two ways to fill them:
+
+- **This website server**, after the site has been given its own login: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` set to that login, `MAIL_FROM` set to an address on a domain we control.
+- **Any other SMTP host** (the client's mailbox, or a provider account in the client's name): set `SMTP_HOST` to that server and `MAIL_FROM` to an address that server may use.
+
+If `SMTP_HOST` is empty, the API returns an error and the form shows a failure message. A success response is returned only after the mailer accepts the message.
 
 ## Endpoints
 

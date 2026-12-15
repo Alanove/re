@@ -90,6 +90,47 @@ test('send rejects a subject with a newline', async () => {
   );
 });
 
+test('mailerConfigFromEnv stays off without a host', async () => {
+  const { mailerConfigFromEnv } = await compileAndImport();
+  assert.equal(mailerConfigFromEnv({ MAIL_FROM: 'forms@example.com' }), null);
+});
+
+test('mailerConfigFromEnv uses MAIL_FROM and keeps a non-email login', async () => {
+  const { mailerConfigFromEnv } = await compileAndImport();
+  const config = mailerConfigFromEnv({
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: '587',
+    SMTP_USER: 'capitalprogroup',
+    SMTP_PASS: 'secret',
+    MAIL_FROM: 'forms@example.com'
+  });
+  assert.equal(config.host, '127.0.0.1');
+  assert.equal(config.user, 'capitalprogroup');
+  assert.equal(config.from, 'forms@example.com');
+  assert.equal(config.secure, false);
+});
+
+test('send rejects an attachment filename that includes a path', async () => {
+  const { createMailer, MailerError } = await compileAndImport();
+  const mailer = createMailer({
+    host: 'smtp.example.com',
+    port: 587,
+    secure: false,
+    from: 'noreply@example.com',
+    defaultTo: 'inbox@example.com'
+  });
+  await assert.rejects(
+    () =>
+      mailer.send({
+        replyTo: 'visitor@example.com',
+        subject: 'Hello',
+        text: 'A real message body.',
+        attachments: [{ filename: '../cv.pdf', content: Buffer.from('cv') }]
+      }),
+    (error) => error instanceof MailerError && error.message === 'Invalid outgoing mail.'
+  );
+});
+
 test('send rejects a bad reply-to address', async () => {
   const { createMailer, MailerError } = await compileAndImport();
   const mailer = createMailer({
