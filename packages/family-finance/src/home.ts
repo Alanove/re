@@ -1,3 +1,19 @@
+/** Payslip lines waiting to be marked received. Amounts are minor units in salaryCurrency. */
+export type PayslipPrompt = {
+  templateId: string;
+  month: string;
+  salaryCurrency: string;
+  lines: Array<{
+    section: string;
+    code: string;
+    label: string;
+    amount: number;
+    startMonth?: string | null;
+    endMonth?: string | null;
+    active?: boolean;
+  }>;
+};
+
 /** Read-only home screen shared by the website and the phone. Amounts are minor units. */
 export type HomeView = {
   monthLabel: string;
@@ -10,7 +26,7 @@ export type HomeView = {
   safeRows: Array<{ label: string; amount: number; subtract: boolean }>;
   owed: number;
   position: number;
-  settle: Array<{ id: string; label: string; detail: string; amount: number | null }>;
+  settle: Array<{ id: string; label: string; detail: string; amount: number | null; payslip?: PayslipPrompt }>;
   invoices: Array<{ id: string; customer: string; number: string; dueDate: string; overdue: boolean; remainder: number }>;
   activity: Array<{ id: string; label: string; detail: string; amount: number; positive: boolean }>;
   comingUp: Array<{ id: string; label: string; when: string; amount: number }>;

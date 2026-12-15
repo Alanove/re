@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Family Finance</title>
-    <script type="module" crossorigin src="/assets/index-B3TgOkma.js"></script>
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem("ff-theme");
+          if (p !== "light" && p !== "dark" && p !== "system") p = "system";
+          var d = p === "dark" || (p === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", d);
+          document.documentElement.style.colorScheme = d ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-DSl3fdTE.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DsPiwnC6.css">
   </head>
   <body>
     <div id="root"></div>

@@ -9,7 +9,8 @@ export function SharedHome({ home }: { home: HomeView }) {
 
   function onAction(action: string, id?: string) {
     if (action === "record-payslip" || action === "mark-payslip") {
-      router.push("/settings/payslip");
+      const month = id?.match(/(\d{4}-\d{2})$/)?.[1];
+      router.push(month ? `/settings/payslip?month=${month}` : "/settings/payslip");
       return;
     }
     if (action === "pay-card") {

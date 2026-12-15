@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sha256Hex } from "@/vendor/family-finance/index.js";
 import { prisma } from "@/lib/db";
+import { lineAmountsFromFields, payslipTarget, recordPayslipReceived } from "@/lib/payslip-record";
 import { isAdultRole, type Role } from "@/lib/roles";
 
 export type AppActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -106,10 +107,19 @@ export async function runAppAction(
   const id = fields.id || payload || "";
 
   if (action === "mark-payslip" || (action === "record-payslip" && id.startsWith("payslip-"))) {
-    return {
-      ok: false,
-      error: "Open Mark received on the site to enter salary and rates, or send salaryCurrency and moneyPlaceId in the payload.",
-    };
+    const target = payslipTarget(fields, id);
+    if (!target) return { ok: false, error: "Choose the month this salary covers." };
+    const result = await recordPayslipReceived({
+      householdId: ctx.householdId,
+      memberId: ctx.memberId,
+      displayName: ctx.displayName,
+      templateId: target.templateId,
+      month: target.month,
+      lineAmounts: lineAmountsFromFields(fields),
+      moneyPlaceId: fields.moneyPlaceId,
+    });
+    if (!result.ok) return result;
+    return { ok: true, message: "Salary marked received." };
   }
 
   if (action === "pay-bill" || (id.startsWith("bill-") && (action === "settle" || action === "pay"))) {

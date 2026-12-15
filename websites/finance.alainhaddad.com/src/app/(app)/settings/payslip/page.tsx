@@ -1,3 +1,4 @@
+import { MarkPayslipSheet } from "@/components/mark-payslip-sheet";
 import {
   EnsurePayslipButton,
   PayslipLineForm,
@@ -5,13 +6,21 @@ import {
 } from "@/components/savings-forms";
 import { prisma } from "@/lib/db";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
+import { salaryCoveredMonth, settlementMonthsToShow } from "@/lib/payslip";
 import { requireAdult } from "@/lib/session";
+import { currentMonth, todayIsoDate } from "@/lib/utils";
 
-export default async function SettingsPayslipPage() {
+export default async function SettingsPayslipPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ month?: string }>;
+}) {
   const { member } = await requireAdult();
+  const params = searchParams ? await searchParams : {};
   const books = member.household.booksCurrency || member.household.currency;
+  const requestedMonth = /^\d{4}-\d{2}$/.test(params.month ?? "") ? params.month! : "";
 
-  const [templates, accounts] = await Promise.all([
+  const [templates, accounts, rates] = await Promise.all([
     prisma.payslipTemplate.findMany({
       where: { householdId: member.householdId },
       include: {
@@ -23,16 +32,59 @@ export default async function SettingsPayslipPage() {
       where: { householdId: member.householdId },
       orderBy: { name: "asc" },
     }),
+    prisma.fxRate.findMany({ where: { householdId: member.householdId } }),
   ]);
 
   const template = templates[0] ?? null;
+  const asOf = currentMonth();
+  const dayOfMonth = Number(todayIsoDate().slice(8, 10));
+  const paidMonths = new Set(template?.receipts.map((receipt) => receipt.month) ?? []);
+  const openMonth =
+    requestedMonth ||
+    (template
+      ? settlementMonthsToShow(asOf, dayOfMonth, template.appearFromDay).find((month) => !paidMonths.has(month))
+      : "") ||
+    salaryCoveredMonth(asOf);
+  const fxRate = template
+    ? template.salaryCurrency.toUpperCase() === books.toUpperCase()
+      ? "1"
+      : (rates.find(
+          (row) =>
+            row.fromCurrency.toUpperCase() === template.salaryCurrency.toUpperCase() &&
+            row.toCurrency.toUpperCase() === books.toUpperCase()
+        )?.rate ?? null)
+    : null;
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-semibold">Payslip</h1>
-        <p className="text-sm text-muted">Salary lines, pension rates, and recent receipts.</p>
-      </header>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <header>
+          <h1 className="text-2xl font-semibold">Payslip</h1>
+          <p className="text-sm text-muted">Salary lines, pension rates, and recent receipts.</p>
+        </header>
+        {template ? (
+          <MarkPayslipSheet
+            key={`${template.id}-${openMonth}-${requestedMonth ? "open" : "closed"}`}
+            templateId={template.id}
+            month={openMonth}
+            salaryCurrency={template.salaryCurrency}
+            booksCurrency={books}
+            fxRate={fxRate}
+            srspBps={template.srspBps}
+            companyBps={template.companyBps}
+            defaultOpen={Boolean(requestedMonth)}
+            lines={template.lines.map((line) => ({
+              code: line.code,
+              label: line.label,
+              section: line.section,
+              amount: String(fromMinorUnits(Number(line.amount))),
+              startMonth: line.startMonth,
+              endMonth: line.endMonth,
+              active: line.active,
+            }))}
+          />
+        ) : null}
+      </div>
 
       <section className="space-y-3">
         {!template ? (

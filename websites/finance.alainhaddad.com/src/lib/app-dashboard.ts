@@ -156,7 +156,10 @@ export async function buildHomeView(input: {
 
   const payslipTemplates = await prisma.payslipTemplate.findMany({
     where: { householdId: input.householdId },
-    include: { receipts: { where: { month: { in: settleMonths } }, select: { month: true } } },
+    include: {
+      lines: { orderBy: { sortOrder: "asc" } },
+      receipts: { where: { month: { in: settleMonths } }, select: { month: true } },
+    },
   });
   const settle = [
     ...payslipTemplates.flatMap((template) => {
@@ -169,6 +172,20 @@ export async function buildHomeView(input: {
           label: `${template.name} · ${promptMonth}`,
           detail: template.salaryCurrency,
           amount: null,
+          payslip: {
+            templateId: template.id,
+            month: promptMonth,
+            salaryCurrency: template.salaryCurrency,
+            lines: template.lines.map((line) => ({
+              section: line.section,
+              code: line.code,
+              label: line.label,
+              amount: Number(line.amount),
+              startMonth: line.startMonth,
+              endMonth: line.endMonth,
+              active: line.active,
+            })),
+          },
         }));
     }),
     ...unpaidBills.map((bill) => ({

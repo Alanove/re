@@ -3,20 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { convertMinor, roundMinorToWholeMajor } from "@/lib/fx";
 import { toMinorUnits } from "@/lib/money";
 import {
   getMoneyPlaceBalance,
   resolveMoneyPlaceId,
 } from "@/lib/money-places";
-import {
-  DEFAULT_PAYSLIP_LINES,
-  companyMatchFromBasic,
-  companyMatchFromSrsp,
-  lineAmount,
-  netPaid,
-  srspFromBasic,
-} from "@/lib/payslip";
+import { DEFAULT_PAYSLIP_LINES, srspFromBasic } from "@/lib/payslip";
+import { recordPayslipReceived } from "@/lib/payslip-record";
 import {
   gramsToMg,
   potBalance,
@@ -327,201 +320,21 @@ export async function recalcSrspAction(formData: FormData): Promise<ActionResult
 
 export async function markPayslipReceivedAction(formData: FormData): Promise<ActionResult> {
   const { member } = await requireAdult();
-  const templateId = String(formData.get("templateId") ?? "");
-  const month = String(formData.get("month") ?? "");
-  if (!/^\d{4}-\d{2}$/.test(month)) {
-    return { ok: false, error: "Choose the month this salary covers." };
+  const lineAmounts: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === "string" && key.startsWith("line_")) lineAmounts[key.slice(5)] = value;
   }
-
-  const template = await prisma.payslipTemplate.findFirst({
-    where: { id: templateId, householdId: member.householdId },
-    include: { lines: { orderBy: { sortOrder: "asc" } } },
-  });
-  if (!template) {
-    return { ok: false, error: "Template not found." };
-  }
-
-  const existing = await prisma.payslipReceipt.findUnique({
-    where: { templateId_month: { templateId, month } },
-  });
-  if (existing) {
-    return { ok: false, error: "This month is already marked received." };
-  }
-
-  const household = await prisma.household.findUniqueOrThrow({
-    where: { id: member.householdId },
-  });
-  const booksCurrency = household.booksCurrency || household.currency || "USD";
-
-  const confirmedLines = template.lines.map((line) => {
-    const raw = formData.get(`line_${line.code}`);
-    let amount = line.amount;
-    if (raw !== null && String(raw).trim() !== "") {
-      try {
-        amount = BigInt(toMinorUnits(String(raw)));
-      } catch {
-        amount = line.amount;
-      }
-    }
-    return {
-      section: line.section,
-      code: line.code,
-      label: line.label,
-      amount,
-      startMonth: line.startMonth,
-      endMonth: line.endMonth,
-      active: line.active,
-    };
-  });
-
-  const netSalary = netPaid(confirmedLines, month);
-  const srspSalary = lineAmount(confirmedLines, "SRSP", month);
-  const basic = lineAmount(confirmedLines, "BASIC", month);
-  // Prefer matching the confirmed SRSP line (may differ from BASIC*bps).
-  // Fall back to BASIC when there is no employee SRSP rate to scale from.
-  const companySalary =
-    template.srspBps > 0
-      ? companyMatchFromSrsp(srspSalary, template.companyBps, template.srspBps)
-      : companyMatchFromBasic(basic, template.companyBps);
-
-  const rates = await prisma.fxRate.findMany({ where: { householdId: member.householdId } });
-  const fxQuotes = rates.map((row) => ({
-    fromCurrency: row.fromCurrency,
-    toCurrency: row.toCurrency,
-    rate: row.rate,
-  }));
-
-  let netBooks: number;
-  let srspBooks: number;
-  let companyBooks: number;
-  let fxRateUsed = "1";
-  try {
-    if (template.salaryCurrency.toUpperCase() === booksCurrency.toUpperCase()) {
-      netBooks = Number(netSalary);
-      srspBooks = Number(srspSalary);
-      companyBooks = Number(companySalary);
-    } else {
-      const quote = rates.find(
-        (row) =>
-          row.fromCurrency.toUpperCase() === template.salaryCurrency.toUpperCase() &&
-          row.toCurrency.toUpperCase() === booksCurrency.toUpperCase()
-      );
-      fxRateUsed = quote?.rate ?? "1";
-      netBooks = roundMinorToWholeMajor(
-        convertMinor(netSalary, template.salaryCurrency, booksCurrency, fxQuotes)
-      );
-      srspBooks = roundMinorToWholeMajor(
-        convertMinor(srspSalary, template.salaryCurrency, booksCurrency, fxQuotes)
-      );
-      companyBooks = roundMinorToWholeMajor(
-        convertMinor(companySalary, template.salaryCurrency, booksCurrency, fxQuotes)
-      );
-    }
-  } catch {
-    return {
-      ok: false,
-      error: `Set an FX rate from ${template.salaryCurrency} to ${booksCurrency} first.`,
-    };
-  }
-
-  if (netBooks < 0) {
-    return { ok: false, error: "Net paid cannot be negative." };
-  }
-
-  let pensionId = template.savingsAccountId;
-  if (!pensionId) {
-    const pension = await prisma.savingsAccount.findFirst({
-      where: { householdId: member.householdId, kind: "PENSION" },
-    });
-    pensionId = pension?.id ?? null;
-  }
-  if (!pensionId && (srspBooks > 0 || companyBooks > 0)) {
-    const pension = await prisma.savingsAccount.create({
-      data: {
-        householdId: member.householdId,
-        name: "SRSP / Pension",
-        kind: "PENSION",
-      },
-    });
-    pensionId = pension.id;
-  }
-
-  // Date cash when it arrives (often ~26th), not the 1st of the settlement month.
-  const payDate = todayIsoDate();
-
-  const place = await resolveMoneyPlaceId({
+  const result = await recordPayslipReceived({
     householdId: member.householdId,
     memberId: member.id,
     displayName: member.displayName,
+    templateId: String(formData.get("templateId") ?? ""),
+    month: String(formData.get("month") ?? ""),
+    lineAmounts,
     moneyPlaceId: String(formData.get("moneyPlaceId") ?? ""),
   });
-  if (!place.ok) return place;
-
-  await prisma.$transaction(async (tx) => {
-    const income = await tx.income.create({
-      data: {
-        householdId: member.householdId,
-        memberId: template.memberId,
-        moneyPlaceId: place.placeId,
-        kind: "SALARY",
-        amount: netBooks,
-        date: payDate,
-        description: `${template.name} ${month}`,
-      },
-    });
-
-    const receipt = await tx.payslipReceipt.create({
-      data: {
-        templateId: template.id,
-        month,
-        fxFromCurrency: template.salaryCurrency,
-        fxToCurrency: booksCurrency,
-        fxRateUsed,
-        netPaidSalary: netSalary,
-        netPaidBooks: netBooks,
-        srspSalary,
-        srspBooks,
-        companyBooks,
-        incomeId: income.id,
-        lines: {
-          create: confirmedLines.map((line) => ({
-            section: line.section,
-            code: line.code,
-            label: line.label,
-            amount: line.amount,
-          })),
-        },
-      },
-    });
-
-    if (pensionId && srspBooks > 0) {
-      await tx.savingsTxn.create({
-        data: {
-          accountId: pensionId,
-          date: payDate,
-          amount: srspBooks,
-          kind: "EMPLOYEE_CONTRIB",
-          note: `SRSP ${month}`,
-          receiptId: receipt.id,
-        },
-      });
-    }
-    if (pensionId && companyBooks > 0) {
-      await tx.savingsTxn.create({
-        data: {
-          accountId: pensionId,
-          date: payDate,
-          amount: companyBooks,
-          kind: "COMPANY_CONTRIB",
-          note: `Company match ${month}`,
-          receiptId: receipt.id,
-        },
-      });
-    }
-  });
-
-  revalidateAll();
-  return { ok: true };
+  if (result.ok) revalidateAll();
+  return result;
 }
 
 export async function createSavingsAccountAction(formData: FormData): Promise<ActionResult> {

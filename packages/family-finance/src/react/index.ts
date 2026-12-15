@@ -38,4 +38,5 @@ export {
 export type { ScreenHandlers } from "./section-screens.js";
 export { FinanceWorkspace } from "./app-router.js";
 export { AddSheet } from "./add-sheet.js";
+export { MarkPayslipSheet } from "./mark-payslip-sheet.js";
 export type { AddSheetProps } from "./add-sheet.js";

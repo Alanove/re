@@ -60,6 +60,7 @@ export function MarkPayslipSheet({
   srspBps,
   companyBps,
   lines,
+  defaultOpen = false,
 }: {
   templateId: string;
   month: string;
@@ -69,8 +70,9 @@ export function MarkPayslipSheet({
   srspBps: number;
   companyBps: number;
   lines: Line[];
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [coveredMonth, setCoveredMonth] = useState(month);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(lines.map((line) => [line.code, formatAmountInput(line.amount)]))

@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-DMBbr8br.js","assets/index-DSl3fdTE.js","assets/index-DsPiwnC6.css"])))=>i.map(i=>d[i]);
+import{r as a,_ as t}from"./index-DSl3fdTE.js";var r;(function(e){e.Light="light",e.Dark="dark"})(r||(r={}));const o=a("SafeArea",{web:()=>t(()=>import("./web-DMBbr8br.js"),__vite__mapDeps([0,1,2])).then(e=>new e.SafeAreaWeb)});export{o as SafeArea,r as StatusbarStyle};

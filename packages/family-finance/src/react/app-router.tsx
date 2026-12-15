@@ -5,6 +5,7 @@ import type { BooksWithActions } from "../connectors.js";
 import type { HomeView } from "../home.js";
 import { canAddIncome, canManageDebts, type Role } from "../roles.js";
 import { AddSheet } from "./add-sheet.js";
+import { MarkPayslipSheet } from "./mark-payslip-sheet.js";
 import { HomeScreen } from "./home-screen.js";
 import { AppShell } from "./shell.js";
 import {
@@ -54,6 +55,7 @@ export function FinanceWorkspace({
   const [addOpen, setAddOpen] = useState(false);
   const [addKey, setAddKey] = useState(0);
   const [opened, setOpened] = useState(0);
+  const [payslipId, setPayslipId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +127,16 @@ export function FinanceWorkspace({
       openAddSheet();
       return;
     }
+    if (action === "record-payslip" || action === "mark-payslip") {
+      const item = home?.settle.find((row) => row.id === id);
+      if (!item?.payslip) {
+        setError("This salary is not ready to record. Refresh and try again.");
+        return;
+      }
+      setError(null);
+      setPayslipId(item.id);
+      return;
+    }
     setNotice(null);
     const result = await books.runAction(action, id);
     if (!result.ok) {
@@ -181,6 +193,27 @@ export function FinanceWorkspace({
           Opening the books…
         </p>
       )}
+      <MarkPayslipSheet
+        key={payslipId ?? "payslip"}
+        open={Boolean(payslipId)}
+        settleId={payslipId ?? ""}
+        prompt={home?.settle.find((row) => row.id === payslipId)?.payslip ?? null}
+        onClose={() => setPayslipId(null)}
+        onSubmit={async (payload) => {
+          const result = await books.runAction("mark-payslip", payload);
+          if (!result.ok) return result;
+          setPayslipId(null);
+          setError(null);
+          if (result.message) setNotice(result.message);
+          try {
+            setHome(await books.refreshHome());
+            setAttempt((value) => value + 1);
+          } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Could not refresh the books.");
+          }
+          return result;
+        }}
+      />
       <AddSheet
         key={addKey}
         open={addOpen}
