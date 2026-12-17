@@ -15,7 +15,7 @@ export const HOME_SECTION_LABELS: Record<HomeSectionKey, string> = {
   hero: 'Hero Slider',
   about: 'Who We Are',
   values: 'Values & Beliefs',
-  solar: 'Solar & Energy',
+  solar: 'Energy Saving Solutions',
   activities: 'Fields of Activity',
   presence: 'Regional Presence',
   contact: 'Contact'
