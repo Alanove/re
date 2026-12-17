@@ -732,8 +732,305 @@
     });
   }
 
+  function initActivityCarousel() {
+    var root = document.querySelector('[data-activity-carousel]');
+    if (!root) {
+      return;
+    }
+    var viewport = root.querySelector('.activity-carousel__viewport');
+    var track = root.querySelector('[data-activity-track]');
+    var prev = root.querySelector('[data-activity-prev]');
+    var next = root.querySelector('[data-activity-next]');
+    if (!viewport || !track) {
+      return;
+    }
+
+    var originals = Array.prototype.slice.call(track.querySelectorAll('[data-activity-slide]'));
+    if (originals.length < 2) {
+      root.classList.add('is-static');
+      return;
+    }
+
+    var index = 0;
+    var visible = 1;
+    var looping = false;
+    var animating = false;
+    var pointerId = null;
+    var startX = 0;
+    var startY = 0;
+    var deltaX = 0;
+    var dragging = false;
+    var axisLocked = false;
+    var suppressClick = false;
+    var jumpTimer = null;
+
+    function visibleCount() {
+      if (window.matchMedia('(min-width: 1024px)').matches) {
+        return 4;
+      }
+      if (window.matchMedia('(min-width: 640px)').matches) {
+        return 2;
+      }
+      return 1;
+    }
+
+    function gapSize() {
+      var styles = window.getComputedStyle(track);
+      return parseFloat(styles.columnGap || styles.gap) || 0;
+    }
+
+    function slideWidth() {
+      var slide = track.querySelector('[data-activity-slide]');
+      return slide ? slide.getBoundingClientRect().width : 0;
+    }
+
+    function stepSize() {
+      return slideWidth() + gapSize();
+    }
+
+    function maxIndex() {
+      return Math.max(0, originals.length - visible);
+    }
+
+    function slides() {
+      return Array.prototype.slice.call(track.children);
+    }
+
+    function clearClones() {
+      track.querySelectorAll('[data-activity-clone]').forEach(function (clone) {
+        clone.remove();
+      });
+    }
+
+    function makeClone(slide) {
+      var clone = slide.cloneNode(true);
+      clone.setAttribute('data-activity-clone', '');
+      clone.setAttribute('aria-hidden', 'true');
+      clone.inert = true;
+      clone.querySelectorAll('a').forEach(function (link) {
+        link.setAttribute('tabindex', '-1');
+      });
+      return clone;
+    }
+
+    function rebuild() {
+      var previousVisible = visible;
+      var realIndex = looping ? Math.max(0, index - previousVisible) : index;
+      clearClones();
+      visible = visibleCount();
+      looping = originals.length > visible;
+      root.classList.toggle('is-static', !looping);
+      if (!looping) {
+        index = 0;
+        apply(false);
+        syncSlides();
+        return;
+      }
+      var head = document.createDocumentFragment();
+      var tail = document.createDocumentFragment();
+      originals.slice(-visible).forEach(function (slide) {
+        head.appendChild(makeClone(slide));
+      });
+      originals.slice(0, visible).forEach(function (slide) {
+        tail.appendChild(makeClone(slide));
+      });
+      track.insertBefore(head, track.firstChild);
+      track.appendChild(tail);
+      index = visible + Math.min(realIndex, maxIndex());
+      apply(false);
+      syncSlides();
+    }
+
+    function apply(animate) {
+      var offset = index * stepSize() - (dragging ? deltaX : 0);
+      var instant = !animate || reducedMotion.matches || dragging;
+      root.classList.toggle('is-jumping', instant && !dragging);
+      track.style.transform = 'translateX(' + -offset + 'px)';
+      if (instant && !dragging) {
+        window.requestAnimationFrame(function () {
+          root.classList.remove('is-jumping');
+        });
+      }
+    }
+
+    function syncSlides() {
+      slides().forEach(function (slide, position) {
+        var clone = slide.hasAttribute('data-activity-clone');
+        var shown = position >= index && position < index + visible;
+        slide.inert = clone || !shown;
+        if (clone || !shown) {
+          slide.setAttribute('aria-hidden', 'true');
+        } else {
+          slide.removeAttribute('aria-hidden');
+        }
+      });
+    }
+
+    function normalize() {
+      if (!looping) {
+        index = Math.min(Math.max(index, 0), maxIndex());
+        return;
+      }
+      if (index >= originals.length + visible) {
+        index -= originals.length;
+        apply(false);
+      } else if (index < visible) {
+        index += originals.length;
+        apply(false);
+      }
+    }
+
+    function finishMove() {
+      animating = false;
+      normalize();
+      syncSlides();
+    }
+
+    function go(target) {
+      if (!looping) {
+        return;
+      }
+      window.clearTimeout(jumpTimer);
+      index = target;
+      apply(true);
+      syncSlides();
+      if (reducedMotion.matches) {
+        finishMove();
+        return;
+      }
+      animating = true;
+      jumpTimer = window.setTimeout(finishMove, 250);
+    }
+
+    function goNext() {
+      go(index + 1);
+    }
+
+    function goPrev() {
+      go(index - 1);
+    }
+
+    function onPointerDown(event) {
+      if (!looping || (event.pointerType === 'mouse' && event.button !== 0)) {
+        return;
+      }
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      deltaX = 0;
+      dragging = false;
+      axisLocked = false;
+      suppressClick = false;
+    }
+
+    function onPointerMove(event) {
+      if (pointerId !== event.pointerId) {
+        return;
+      }
+      var moveX = event.clientX - startX;
+      var moveY = event.clientY - startY;
+      if (!axisLocked) {
+        if (Math.abs(moveX) < 8 && Math.abs(moveY) < 8) {
+          return;
+        }
+        axisLocked = true;
+        if (Math.abs(moveY) > Math.abs(moveX)) {
+          pointerId = null;
+          return;
+        }
+        dragging = true;
+        root.classList.add('is-dragging');
+        if (viewport.setPointerCapture) {
+          viewport.setPointerCapture(event.pointerId);
+        }
+      }
+      if (!dragging) {
+        return;
+      }
+      event.preventDefault();
+      deltaX = moveX;
+      apply(false);
+    }
+
+    function onPointerUp(event) {
+      if (pointerId !== event.pointerId) {
+        return;
+      }
+      var swiped = dragging && Math.abs(deltaX) > 40;
+      pointerId = null;
+      root.classList.remove('is-dragging');
+      if (dragging && viewport.releasePointerCapture) {
+        try {
+          viewport.releasePointerCapture(event.pointerId);
+        } catch (error) {
+          // The pointer may already have been released.
+        }
+      }
+      dragging = false;
+      if (swiped) {
+        suppressClick = true;
+        if (deltaX < 0) {
+          goNext();
+        } else {
+          goPrev();
+        }
+      } else {
+        apply(true);
+      }
+      deltaX = 0;
+    }
+
+    if (prev) {
+      prev.addEventListener('click', goPrev);
+    }
+    if (next) {
+      next.addEventListener('click', goNext);
+    }
+
+    root.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goPrev();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goNext();
+      }
+    });
+
+    track.addEventListener(
+      'click',
+      function (event) {
+        if (!suppressClick) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick = false;
+      },
+      true
+    );
+
+    viewport.addEventListener('pointerdown', onPointerDown);
+    viewport.addEventListener('pointermove', onPointerMove);
+    viewport.addEventListener('pointerup', onPointerUp);
+    viewport.addEventListener('pointercancel', onPointerUp);
+    viewport.addEventListener('dragstart', function (event) {
+      event.preventDefault();
+    });
+
+    window.addEventListener('resize', function () {
+      rebuild();
+    });
+    reducedMotion.addEventListener('change', function () {
+      apply(false);
+    });
+
+    rebuild();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initHeroSlider();
+    initActivityCarousel();
     initPageHeroVideo();
     initContactMap();
     initNavigation();

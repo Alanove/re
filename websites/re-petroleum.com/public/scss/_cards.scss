@@ -1,7 +1,6 @@
 @use 'tokens' as t;
 @use 'mixins' as m;
 
-.activity-grid,
 .section-cards {
   list-style: none;
   display: grid;
@@ -11,17 +10,101 @@
   @include m.up(sm) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-.activity-grid {
   @include m.up(lg) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-.section-cards {
+.activity-carousel {
+  --activity-visible: 1;
+  --activity-gap: #{t.$gutter};
+
+  @include m.up(sm) {
+    --activity-visible: 2;
+  }
+
   @include m.up(lg) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --activity-visible: 4;
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: t.$radius-md;
+  }
+
+  &__viewport {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  &__track {
+    list-style: none;
+    display: flex;
+    gap: var(--activity-gap);
+    margin: 0;
+    padding: 0;
+    transition: transform t.$transition-base;
+  }
+
+  &.is-dragging &__track,
+  &.is-jumping &__track {
+    transition: none;
+  }
+
+  &__slide {
+    flex: 0 0 calc((100% - (var(--activity-visible) - 1) * var(--activity-gap)) / var(--activity-visible));
+    min-width: 0;
+  }
+
+  &__controls {
+    display: flex;
+    justify-content: center;
+    gap: t.$space-sm;
+    margin-top: t.$space-lg;
+  }
+
+  &.is-static &__controls {
+    display: none;
+  }
+
+  &__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1.5px solid t.$color-primary;
+    border-radius: t.$radius-full;
+    background: t.$color-surface-lowest;
+    color: t.$color-primary;
+    cursor: pointer;
+    transition: background-color t.$transition-base, color t.$transition-base, border-color t.$transition-base;
+
+    &:hover {
+      background: t.$color-primary;
+      color: t.$color-white;
+      border-color: t.$color-primary;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__track {
+      transition: none;
+    }
   }
 }
 
