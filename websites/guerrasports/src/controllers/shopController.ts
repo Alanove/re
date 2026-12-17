@@ -1078,13 +1078,27 @@ export class ShopController {
         if (rates.length === 0) ratesError = available.ratesError;
       }
 
-      const t = i18nService.getTranslations(req);
+      const freeShippingKey = 'ecommerce.checkout.freeShipping';
+      const freeShippingFallbacks: Record<string, string> = {
+        en: 'Free Shipping',
+        fr: 'Livraison gratuite',
+        ar: 'شحن مجاني',
+        ru: 'Бесплатная доставка'
+      };
+      const language = String((res.locals as any).currentLanguage || 'en');
+      const translate = typeof (res.locals as any).t === 'function'
+        ? (res.locals as any).t as (key: string) => string
+        : i18nService.getTranslations(req);
       if (Array.isArray(rates)) {
         rates = rates.map((calc: any) => {
           if (calc?.rate && Number(calc.rate.id) === FREE_SHIPPING_RATE_ID) {
+            const translated = translate(freeShippingKey);
+            const name = translated && translated !== freeShippingKey
+              ? translated
+              : (freeShippingFallbacks[language] || freeShippingFallbacks.en);
             return {
               ...calc,
-              rate: { ...calc.rate, name: t('ecommerce.checkout.freeShipping') }
+              rate: { ...calc.rate, name }
             };
           }
           return calc;

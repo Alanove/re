@@ -295,24 +295,29 @@
 														</div>
 														<div class="row mt-3">
 															<div class="col-md-12">
-																<label for="free_shipping_country_filter" class="form-label">Free shipping countries</label>
-																<input type="search" class="form-control mb-2" id="free_shipping_country_filter"
-																	placeholder="Search countries" autocomplete="off" />
-																<select class="form-select" id="free_shipping_countries"
-																	name="free_shipping_countries" multiple size="10">
-																	<% const freeShippingCountries = Array.isArray(settings.free_shipping_countries) ? settings.free_shipping_countries : []; %>
-																	<% if (countries && countries.length > 0) { %>
-																		<% countries.forEach(function(country) { %>
-																			<option value="<%= country.code %>"
-																				<%= freeShippingCountries.includes(country.code) ? 'selected' : '' %>>
-																				<%= country.name %> (<%= country.code %>)
-																			</option>
-																		<% }); %>
+																<label class="form-label" for="free_shipping_country_filter">Free shipping countries</label>
+																<% const freeShippingCountries = Array.isArray(settings.free_shipping_countries) ? settings.free_shipping_countries : []; %>
+																<% const countryNameByCode = {}; %>
+																<% if (countries && countries.length > 0) { countries.forEach(function(country) { countryNameByCode[country.code] = country.name; }); } %>
+																<div id="free-shipping-selected" class="d-flex flex-wrap gap-2 mb-2">
+																	<% if (freeShippingCountries.length === 0) { %>
+																		<p class="text-muted mb-0" id="free-shipping-empty">No free-shipping countries yet. Search below to add one.</p>
 																	<% } %>
-																</select>
+																	<% freeShippingCountries.forEach(function(code) { %>
+																		<span class="badge bg-primary d-inline-flex align-items-center gap-2 py-2 px-2 free-shipping-chip" data-code="<%= code %>">
+																			<span><%= countryNameByCode[code] || code %> (<%= code %>)</span>
+																			<button type="button" class="btn-close btn-close-white free-shipping-remove" aria-label="Remove <%= countryNameByCode[code] || code %>"></button>
+																			<input type="hidden" name="free_shipping_countries" value="<%= code %>">
+																		</span>
+																	<% }); %>
+																</div>
+																<input type="search" class="form-control" id="free_shipping_country_filter"
+																	placeholder="Type a country name or code to add it" autocomplete="off" />
+																<div id="free-shipping-results" class="list-group mt-1" hidden></div>
 																<small class="text-muted d-block mt-2">
-																	Orders shipping to a selected country are free. Hold Ctrl (Windows) or Command (Mac) to select more than one country. Leave the list empty to keep the current shipping quotes for every country.
+																	Orders shipping to a listed country are free. Remove a country with the × button. Leave the list empty to keep the current shipping quotes for every country.
 																</small>
+																<script type="application/json" id="free-shipping-country-data"><%- JSON.stringify(countries || []).replace(/</g, '\\u003c') %></script>
 															</div>
 														</div>
 													</div>
@@ -690,14 +695,127 @@
 		}
 
 		const freeShippingFilter = document.getElementById('free_shipping_country_filter');
-		const freeShippingSelect = document.getElementById('free_shipping_countries');
-		if (freeShippingFilter && freeShippingSelect) {
-			freeShippingFilter.addEventListener('input', function () {
-				const query = freeShippingFilter.value.trim().toLowerCase();
-				Array.from(freeShippingSelect.options).forEach(function (option) {
-					const label = (option.textContent || '').toLowerCase();
-					option.hidden = query.length > 0 && !label.includes(query);
+		const freeShippingSelected = document.getElementById('free-shipping-selected');
+		const freeShippingResults = document.getElementById('free-shipping-results');
+		const freeShippingDataEl = document.getElementById('free-shipping-country-data');
+		if (freeShippingFilter && freeShippingSelected && freeShippingResults && freeShippingDataEl) {
+			let countryOptions = [];
+			try {
+				countryOptions = JSON.parse(freeShippingDataEl.textContent || '[]');
+			} catch (err) {
+				countryOptions = [];
+			}
+
+			function selectedCodes() {
+				return Array.from(freeShippingSelected.querySelectorAll('input[name="free_shipping_countries"]')).map(function (input) {
+					return input.value;
 				});
+			}
+
+			function ensureEmptyState() {
+				const empty = document.getElementById('free-shipping-empty');
+				if (selectedCodes().length === 0) {
+					if (!empty) {
+						const note = document.createElement('p');
+						note.className = 'text-muted mb-0';
+						note.id = 'free-shipping-empty';
+						note.textContent = 'No free-shipping countries yet. Search below to add one.';
+						freeShippingSelected.appendChild(note);
+					}
+				} else if (empty) {
+					empty.remove();
+				}
+			}
+
+			function addCountry(country) {
+				if (!country || selectedCodes().includes(country.code)) return;
+				const chip = document.createElement('span');
+				chip.className = 'badge bg-primary d-inline-flex align-items-center gap-2 py-2 px-2 free-shipping-chip';
+				chip.dataset.code = country.code;
+
+				const label = document.createElement('span');
+				label.textContent = country.name + ' (' + country.code + ')';
+
+				const remove = document.createElement('button');
+				remove.type = 'button';
+				remove.className = 'btn-close btn-close-white free-shipping-remove';
+				remove.setAttribute('aria-label', 'Remove ' + country.name);
+
+				const hidden = document.createElement('input');
+				hidden.type = 'hidden';
+				hidden.name = 'free_shipping_countries';
+				hidden.value = country.code;
+
+				chip.appendChild(label);
+				chip.appendChild(remove);
+				chip.appendChild(hidden);
+				freeShippingSelected.appendChild(chip);
+				ensureEmptyState();
+			}
+
+			function renderResults() {
+				const query = freeShippingFilter.value.trim().toLowerCase();
+				freeShippingResults.innerHTML = '';
+				if (!query) {
+					freeShippingResults.hidden = true;
+					return;
+				}
+				const taken = selectedCodes();
+				const matches = countryOptions.filter(function (country) {
+					if (!country || taken.includes(country.code)) return false;
+					const name = String(country.name || '').toLowerCase();
+					const code = String(country.code || '').toLowerCase();
+					return name.includes(query) || code.includes(query);
+				}).slice(0, 8);
+
+				if (matches.length === 0) {
+					const empty = document.createElement('div');
+					empty.className = 'list-group-item text-muted';
+					empty.textContent = 'No matching country';
+					freeShippingResults.appendChild(empty);
+				} else {
+					matches.forEach(function (country) {
+						const button = document.createElement('button');
+						button.type = 'button';
+						button.className = 'list-group-item list-group-item-action';
+						button.textContent = country.name + ' (' + country.code + ')';
+						button.addEventListener('click', function () {
+							addCountry(country);
+							freeShippingFilter.value = '';
+							freeShippingResults.hidden = true;
+							freeShippingFilter.focus();
+						});
+						freeShippingResults.appendChild(button);
+					});
+				}
+				freeShippingResults.hidden = false;
+			}
+
+			freeShippingSelected.addEventListener('click', function (event) {
+				const button = event.target.closest('.free-shipping-remove');
+				if (!button) return;
+				const chip = button.closest('.free-shipping-chip');
+				if (chip) chip.remove();
+				ensureEmptyState();
+				renderResults();
+			});
+
+			freeShippingFilter.addEventListener('input', renderResults);
+			freeShippingFilter.addEventListener('keydown', function (event) {
+				if (event.key === 'Escape') {
+					freeShippingResults.hidden = true;
+					return;
+				}
+				if (event.key === 'Enter') {
+					event.preventDefault();
+					const first = freeShippingResults.querySelector('button.list-group-item-action');
+					if (first) first.click();
+				}
+			});
+			document.addEventListener('click', function (event) {
+				if (!freeShippingResults.contains(event.target) && event.target !== freeShippingFilter) {
+					freeShippingResults.hidden = true;
+				}
 			});
 		}
 

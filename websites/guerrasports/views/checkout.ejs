@@ -408,6 +408,9 @@
         var msgShippingTemporarilyUnavailable = <%- JSON.stringify((typeof t !== 'undefined' && t('ecommerce.checkout.shippingTemporarilyUnavailable') !== 'ecommerce.checkout.shippingTemporarilyUnavailable') ? t('ecommerce.checkout.shippingTemporarilyUnavailable') : 'Shipping rates are temporarily unavailable. Please try again later.') %>;
         var msgNoPaymentsForCountry = <%- JSON.stringify((typeof t !== 'undefined' && t('ecommerce.checkout.noPaymentsForCountry') !== 'ecommerce.checkout.noPaymentsForCountry') ? t('ecommerce.checkout.noPaymentsForCountry') : 'No payment options available for this country.') %>;
         var placeOrderLabel = <%- JSON.stringify((typeof t !== 'undefined' && t('ecommerce.checkout.placeOrder') !== 'ecommerce.checkout.placeOrder') ? t('ecommerce.checkout.placeOrder') : 'Place Order') %>;
+        var freeShippingFallbacks = { en: 'Free Shipping', fr: 'Livraison gratuite', ar: 'شحن مجاني', ru: 'Бесплатная доставка' };
+        var checkoutLanguage = <%- JSON.stringify(typeof currentLanguage !== 'undefined' ? currentLanguage : 'en') %>;
+        var freeShippingLabel = <%- JSON.stringify((typeof t !== 'undefined' && t('ecommerce.checkout.freeShipping') !== 'ecommerce.checkout.freeShipping') ? t('ecommerce.checkout.freeShipping') : '') %> || freeShippingFallbacks[checkoutLanguage] || freeShippingFallbacks.en;
         var isLoggedIn = <%= (typeof customerId !== 'undefined' && customerId) ? 'true' : 'false' %>;
         var initialAddress = <%- JSON.stringify(typeof address !== 'undefined' && address ? { country: address.country || '', city: address.city || '', state: address.state || '', zip: (address.postal_code || address.zip || '') } : null) %>;
 
@@ -589,6 +592,9 @@
                         var costStr = isNaN(cost) ? formatMoneyAmount(0) : formatMoneyAmount(cost);
                         var rateId = (calc.rate && calc.rate.id != null) ? calc.rate.id : index;
                         var rateName = (calc.rate && calc.rate.name) ? calc.rate.name : 'Shipping';
+                        if (String(rateId) === '9998' || rateName === 'ecommerce.checkout.freeShipping') {
+                            rateName = freeShippingLabel;
+                        }
                         html += '<div class="custom-control custom-radio mb-2"><input type="radio" class="custom-control-input shipping-method" name="shipping_method_id" id="shipping-' + rateId + '" value="' + rateId + '" data-cost="' + costStr + '" ' + (index === 0 ? 'checked' : '') + '><label class="custom-control-label" for="shipping-' + rateId + '">' + rateName + ' ($' + costStr + ')</label></div>';
                     });
                     html += '</div>';
