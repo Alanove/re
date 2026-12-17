@@ -71,10 +71,15 @@ export interface CartShippingData {
   items: any[];
 }
 
+/** Synthetic checkout rate id for free shipping. Not stored in shipping_rates. */
+export const FREE_SHIPPING_RATE_ID = 9998;
+
 export interface ShippingSettingsResult {
   zonesEnabled: boolean;
   methods: string[];
   shippingTestMode: boolean;
+  /** ISO 3166-1 alpha-2 codes whose checkout shipping cost is zero */
+  freeShippingCountries: string[];
   /** When set, used for any country that does not match a zone's countries list */
   defaultShippingZoneId?: number | null;
   aramexShipper?: { name?: string; company?: string; address?: string; city?: string; state?: string; postalcode?: string; country?: string; phone?: string; email?: string };
@@ -173,6 +178,12 @@ export class ShippingService {
       // Normalize country to ISO 2-letter code so zone lookup and Aramex get a consistent value
       // (checkout sends code e.g. "FR", but saved addresses or APIs might send "France")
       const countryCode = this.normalizeCountryCode(cartData.country);
+
+      // Selected countries ship free. Skip zone rates and the carrier quote so a
+      // carrier outage cannot block checkout for those destinations.
+      if (countryCode && settings.freeShippingCountries.includes(countryCode)) {
+        return { rates: [this.getFreeShippingCalculation()] };
+      }
 
       // 1. Database (Custom) Rates – only when zones are enabled
       if (settings.zonesEnabled && settings.methods.includes('custom')) {
@@ -340,6 +351,7 @@ export class ShippingService {
            'ecommerce_shipping_methods',
            'ecommerce_shipping_test_mode',
            'ecommerce_default_shipping_zone',
+           'ecommerce_free_shipping_countries',
            'ecommerce_aramex_shipper',
            'ecommerce_aramex_account_entity',
            'ecommerce_aramex_account_country_code',
@@ -354,6 +366,7 @@ export class ShippingService {
       let methods: string[] = ['custom'];
       let shippingTestMode = false;
       let defaultShippingZoneId: number | null = null;
+      let freeShippingCountries: string[] = [];
       let aramexShipper: { name?: string; company?: string; address?: string; city?: string; state?: string; postalcode?: string; country?: string; phone?: string; email?: string } | undefined;
       let aramexAccountEntity: string | undefined;
       let aramexAccountCountryCode: string | undefined;
@@ -380,6 +393,9 @@ export class ShippingService {
         if (row.setting_key === 'ecommerce_default_shipping_zone' && row.setting_value && row.setting_value !== 'null') {
           const v = parseInt(row.setting_value, 10);
           if (!isNaN(v)) defaultShippingZoneId = v;
+        }
+        if (row.setting_key === 'ecommerce_free_shipping_countries') {
+          freeShippingCountries = this.parseFreeShippingCountries(row.setting_value);
         }
         if (row.setting_key === 'ecommerce_aramex_shipper' && row.setting_value && row.setting_value !== 'null') {
           try {
@@ -411,7 +427,8 @@ export class ShippingService {
       const result: ShippingSettingsResult = {
         zonesEnabled,
         methods,
-        shippingTestMode
+        shippingTestMode,
+        freeShippingCountries
       };
       if (defaultShippingZoneId !== null) result.defaultShippingZoneId = defaultShippingZoneId;
       if (aramexShipper !== undefined) result.aramexShipper = aramexShipper;
@@ -424,7 +441,7 @@ export class ShippingService {
       return result;
     } catch (error) {
       console.error('Error fetching shipping settings:', error);
-      return { zonesEnabled: true, methods: ['custom'], shippingTestMode: false };
+      return { zonesEnabled: true, methods: ['custom'], shippingTestMode: false, freeShippingCountries: [] };
     }
   }
 
@@ -496,6 +513,62 @@ export class ShippingService {
       }],
       destination
     };
+  }
+
+  private parseFreeShippingCountries(raw: unknown): string[] {
+    let value: unknown = raw;
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed === 'null') return [];
+      try {
+        value = JSON.parse(trimmed);
+      } catch {
+        return [];
+      }
+    }
+    if (!Array.isArray(value)) return [];
+    const codes = new Set<string>();
+    for (const item of value) {
+      if (typeof item !== 'string') continue;
+      const code = item.trim().toUpperCase();
+      if (/^[A-Z]{2}$/.test(code)) codes.add(code);
+    }
+    return [...codes];
+  }
+
+  private getFreeShippingCalculation(): ShippingCalculation {
+    return {
+      rate: {
+        id: FREE_SHIPPING_RATE_ID,
+        zone_id: 0,
+        name: 'Free Shipping',
+        description: 'Free shipping',
+        method: 'flat_rate',
+        base_rate: 0,
+        per_item_rate: 0,
+        per_weight_rate: 0,
+        free_shipping_threshold: null,
+        min_order_amount: null,
+        max_order_amount: null,
+        estimated_days: null,
+        is_active: true,
+        order_index: 0,
+        created_at: new Date(),
+        updated_at: new Date()
+      },
+      cost: 0,
+      estimatedDays: null
+    };
+  }
+
+  /**
+   * True when the destination country is configured for free shipping.
+   */
+  public async countryHasFreeShipping(country: string | undefined): Promise<boolean> {
+    const settings = await this.getShippingSettings();
+    if (settings.freeShippingCountries.length === 0) return false;
+    const countryCode = this.normalizeCountryCode(country);
+    return Boolean(countryCode) && settings.freeShippingCountries.includes(countryCode);
   }
 
   private getAramexFallbackRate(cost: number, description: string): ShippingCalculation {
@@ -714,6 +787,7 @@ export class ShippingService {
     if (!match) return shippingMethod;
     const rateId = parseInt(match[1], 10);
     if (rateId === 9999) return 'Aramex Shipping';
+    if (rateId === FREE_SHIPPING_RATE_ID) return 'Free Shipping';
     const rate = await this.getShippingRateById(rateId);
     return rate?.name ?? shippingMethod;
   }

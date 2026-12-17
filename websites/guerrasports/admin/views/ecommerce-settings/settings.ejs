@@ -293,6 +293,28 @@
 																</div>
 															</div>
 														</div>
+														<div class="row mt-3">
+															<div class="col-md-12">
+																<label for="free_shipping_country_filter" class="form-label">Free shipping countries</label>
+																<input type="search" class="form-control mb-2" id="free_shipping_country_filter"
+																	placeholder="Search countries" autocomplete="off" />
+																<select class="form-select" id="free_shipping_countries"
+																	name="free_shipping_countries" multiple size="10">
+																	<% const freeShippingCountries = Array.isArray(settings.free_shipping_countries) ? settings.free_shipping_countries : []; %>
+																	<% if (countries && countries.length > 0) { %>
+																		<% countries.forEach(function(country) { %>
+																			<option value="<%= country.code %>"
+																				<%= freeShippingCountries.includes(country.code) ? 'selected' : '' %>>
+																				<%= country.name %> (<%= country.code %>)
+																			</option>
+																		<% }); %>
+																	<% } %>
+																</select>
+																<small class="text-muted d-block mt-2">
+																	Orders shipping to a selected country are free. Hold Ctrl (Windows) or Command (Mac) to select more than one country. Leave the list empty to keep the current shipping quotes for every country.
+																</small>
+															</div>
+														</div>
 													</div>
 												</div>
 
@@ -665,6 +687,18 @@
 	<script>
 		function getCsrfToken() {
 			return document.querySelector('input[name="_csrf"]')?.value || '';
+		}
+
+		const freeShippingFilter = document.getElementById('free_shipping_country_filter');
+		const freeShippingSelect = document.getElementById('free_shipping_countries');
+		if (freeShippingFilter && freeShippingSelect) {
+			freeShippingFilter.addEventListener('input', function () {
+				const query = freeShippingFilter.value.trim().toLowerCase();
+				Array.from(freeShippingSelect.options).forEach(function (option) {
+					const label = (option.textContent || '').toLowerCase();
+					option.hidden = query.length > 0 && !label.includes(query);
+				});
+			});
 		}
 
 		function updatePaymentMethodStatus(methodId, isActive) {

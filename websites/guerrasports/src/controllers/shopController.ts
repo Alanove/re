@@ -5,7 +5,8 @@ import cartService from '../services/cartService';
 import orderService from '../services/orderService';
 import discountService from '../services/discountService';
 import { buildDiscountBreakdown } from '../services/discountBreakdownService';
-import shippingService from '../services/shippingService';
+import shippingService, { FREE_SHIPPING_RATE_ID } from '../services/shippingService';
+import { i18nService } from '../../admin/services/i18nService';
 import paymentService from '../services/paymentService';
 import NetCommerceService from '../services/paymentGateways/netcommerceService';
 import reviewService from '../services/reviewService';
@@ -1077,6 +1078,19 @@ export class ShopController {
         if (rates.length === 0) ratesError = available.ratesError;
       }
 
+      const t = i18nService.getTranslations(req);
+      if (Array.isArray(rates)) {
+        rates = rates.map((calc: any) => {
+          if (calc?.rate && Number(calc.rate.id) === FREE_SHIPPING_RATE_ID) {
+            return {
+              ...calc,
+              rate: { ...calc.rate, name: t('ecommerce.checkout.freeShipping') }
+            };
+          }
+          return calc;
+        });
+      }
+
       res.json({
         success: true,
         rates: Array.isArray(rates) ? rates : [],
@@ -1638,49 +1652,75 @@ export class ShopController {
       }
 
       const totalBeforeShipping = Math.max(0, cartTotals.subtotal - discountAmount);
+      const destinationCountry = shipping_address.country || 'LB';
+      const freeShippingDestination = await shippingService.countryHasFreeShipping(destinationCountry);
 
       // Calculate shipping (DB rates via getShippingRateById; synthetic rates e.g. Aramex 9999 via getAvailableShippingRates)
       let shippingAmount = 0;
-      if (shipping_method_id) {
+      let storedShippingMethodId: string | number | undefined = shipping_method_id;
+      if (freeShippingDestination) {
+        shippingAmount = 0;
+        storedShippingMethodId = FREE_SHIPPING_RATE_ID;
+      } else if (shipping_method_id) {
         const rateId = parseInt(shipping_method_id, 10);
-        const shippingRate = await shippingService.getShippingRateById(rateId);
-        if (shippingRate) {
-          const addressLine = shipping_address.address ?? shipping_address.address_line1 ?? '';
-          shippingAmount = await shippingService.calculateShippingCost(
-            shippingRate.id,
-            {
-              subtotal: cartTotals.subtotal,
-              totalPrice: totalBeforeShipping,
-              itemCount: cartTotals.itemCount,
-              totalWeight: cartTotals.totalWeight || 0,
-              country: shipping_address.country || 'LB',
-              city: shipping_address.city,
-              address: addressLine,
-              items: cartItems
-            }
-          );
-        } else {
-          // Synthetic rate (e.g. Aramex id 9999) – not in shipping_rates table; get cost from same API as checkout page
+        // A free-shipping method id is only valid for a configured free-shipping country.
+        if (rateId === FREE_SHIPPING_RATE_ID) {
           const available = await shippingService.getAvailableShippingRates({
             subtotal: cartTotals.subtotal,
             totalPrice: totalBeforeShipping,
             itemCount: cartTotals.itemCount,
             totalWeight: cartTotals.totalWeight || 0,
-            country: shipping_address.country || 'LB',
+            country: destinationCountry,
             city: shipping_address.city || '',
             state: shipping_address.state,
             postal_code: shipping_address.postal_code || shipping_address.zip_code,
             items: cartItems
           });
-          const availableRates = available.rates;
-          const match = Array.isArray(availableRates) ? availableRates.find((r: any) => r.rate && Number(r.rate.id) === rateId) : null;
-          if (match != null && typeof match.cost === 'number') {
-            shippingAmount = match.cost;
+          const paidRate = Array.isArray(available.rates) ? available.rates[0] : null;
+          if (paidRate && typeof paidRate.cost === 'number') {
+            shippingAmount = paidRate.cost;
+            storedShippingMethodId = paidRate.rate?.id;
+          }
+        } else {
+          const shippingRate = await shippingService.getShippingRateById(rateId);
+          if (shippingRate) {
+            const addressLine = shipping_address.address ?? shipping_address.address_line1 ?? '';
+            shippingAmount = await shippingService.calculateShippingCost(
+              shippingRate.id,
+              {
+                subtotal: cartTotals.subtotal,
+                totalPrice: totalBeforeShipping,
+                itemCount: cartTotals.itemCount,
+                totalWeight: cartTotals.totalWeight || 0,
+                country: destinationCountry,
+                city: shipping_address.city,
+                address: addressLine,
+                items: cartItems
+              }
+            );
           } else {
-            // Fallback: use cost sent from frontend (what user saw at checkout) when backend couldn't resolve synthetic rate
-            const sentCost = Number(frontendShippingCost);
-            if (!isNaN(sentCost) && sentCost >= 0 && sentCost <= 10000) {
-              shippingAmount = sentCost;
+            // Synthetic rate (e.g. Aramex id 9999) – not in shipping_rates table; get cost from same API as checkout page
+            const available = await shippingService.getAvailableShippingRates({
+              subtotal: cartTotals.subtotal,
+              totalPrice: totalBeforeShipping,
+              itemCount: cartTotals.itemCount,
+              totalWeight: cartTotals.totalWeight || 0,
+              country: destinationCountry,
+              city: shipping_address.city || '',
+              state: shipping_address.state,
+              postal_code: shipping_address.postal_code || shipping_address.zip_code,
+              items: cartItems
+            });
+            const availableRates = available.rates;
+            const match = Array.isArray(availableRates) ? availableRates.find((r: any) => r.rate && Number(r.rate.id) === rateId) : null;
+            if (match != null && typeof match.cost === 'number') {
+              shippingAmount = match.cost;
+            } else {
+              // Fallback: use cost sent from frontend (what user saw at checkout) when backend couldn't resolve synthetic rate
+              const sentCost = Number(frontendShippingCost);
+              if (!isNaN(sentCost) && sentCost >= 0 && sentCost <= 10000) {
+                shippingAmount = sentCost;
+              }
             }
           }
         }
@@ -1742,8 +1782,8 @@ export class ShopController {
         payment_method: paymentMethod?.code || 'unknown'
       };
 
-      if (shipping_method_id) {
-        orderData.shipping_method = `shipping_${shipping_method_id}`;
+      if (storedShippingMethodId) {
+        orderData.shipping_method = `shipping_${storedShippingMethodId}`;
       }
       if (discountId) {
         orderData.discount_code = finalDiscountCode;

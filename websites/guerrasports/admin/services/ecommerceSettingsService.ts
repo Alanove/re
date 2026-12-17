@@ -26,6 +26,8 @@ export interface EcommerceSettings {
   default_shipping_zone?: number | null;
   shipping_zones_enabled?: boolean;
   shipping_methods?: string[];
+  /** ISO 3166-1 alpha-2 country codes that receive free shipping at checkout */
+  free_shipping_countries?: string[];
   /** Global: when true, all shipping providers (e.g. Aramex) use sandbox/test mode */
   shipping_test_mode?: boolean;
   /** Aramex shipper (origin) details for rate calculation and shipment creation */
@@ -107,6 +109,17 @@ export class EcommerceSettingsService {
           } catch (e) {
             value = [];
           }
+        }
+
+        if (key === 'free_shipping_countries') {
+          if (typeof value === 'string') {
+            try {
+              value = JSON.parse(value);
+            } catch (e) {
+              value = [];
+            }
+          }
+          if (!Array.isArray(value)) value = [];
         }
 
         // Ensure aramex_shipper is object

@@ -1,11 +1,40 @@
+import * as fs from 'fs';
 import { Request, Response } from 'express';
+import { z } from 'zod';
 import { SiteSettingsService } from '../services/siteSettingsService';
 import { EcommerceSettingsService } from '../services/ecommerceSettingsService';
 import { i18nService } from '../services/i18nService';
 import shippingService from '../../src/services/shippingService';
+import { getDataFilePath } from '../../src/constants/data-paths';
 
 const siteSettingsService = SiteSettingsService.getInstance();
 const ecommerceSettingsService = EcommerceSettingsService.getInstance();
+
+interface CountryOption {
+  code: string;
+  name: string;
+}
+
+function loadCountryOptions(): CountryOption[] {
+  const raw = JSON.parse(fs.readFileSync(getDataFilePath('countries.json'), 'utf-8')) as {
+    countries?: Array<{ code?: string; name?: string }>;
+  };
+  const countries = Array.isArray(raw.countries) ? raw.countries : [];
+  return countries
+    .map((country) => ({
+      code: String(country.code || '').trim().toUpperCase(),
+      name: String(country.name || '').trim()
+    }))
+    .filter((country) => /^[A-Z]{2}$/.test(country.code) && country.name.length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const freeShippingCountriesSchema = z.preprocess((value) => {
+  if (value === undefined || value === null || value === '') return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') return [value];
+  return value;
+}, z.array(z.string()));
 
 export class EcommerceSettingsController {
   /**
@@ -77,6 +106,10 @@ export class EcommerceSettingsController {
 
       const siteTitle = await siteSettingsService.getSiteTitle();
       const t = await i18nService.getTranslations(req);
+      const countries = loadCountryOptions();
+      if (!Array.isArray(settings.free_shipping_countries)) {
+        settings.free_shipping_countries = [];
+      }
 
       res.render('ecommerce-settings/settings', {
         title: 'E-commerce Settings',
@@ -85,7 +118,8 @@ export class EcommerceSettingsController {
         t,
         settings,
         shippingZones: zonesWithRates,
-        paymentMethods
+        paymentMethods,
+        countries
       });
     } catch (error) {
       console.error('Error rendering e-commerce settings page:', error);
@@ -98,6 +132,22 @@ export class EcommerceSettingsController {
    */
   public static async updateSettings(req: Request, res: Response): Promise<void> {
     try {
+      const allowedCountryCodes = new Set(loadCountryOptions().map((country) => country.code));
+      const parsedCountries = freeShippingCountriesSchema.safeParse(req.body.free_shipping_countries);
+      if (!parsedCountries.success) {
+        res.redirect('/admin/ecommerce-settings?error=' + encodeURIComponent('Free shipping countries must be a list of country codes.'));
+        return;
+      }
+      const freeShippingCountries: string[] = [];
+      for (const raw of parsedCountries.data) {
+        const code = raw.trim().toUpperCase();
+        if (!/^[A-Z]{2}$/.test(code) || !allowedCountryCodes.has(code)) {
+          res.redirect('/admin/ecommerce-settings?error=' + encodeURIComponent('Free shipping countries include an unknown country code.'));
+          return;
+        }
+        if (!freeShippingCountries.includes(code)) freeShippingCountries.push(code);
+      }
+
       const settings = {
         store_name: req.body.store_name,
         store_email: req.body.store_email,
@@ -111,6 +161,7 @@ export class EcommerceSettingsController {
         shipping_zones_enabled: req.body.shipping_zones_enabled === 'true' || req.body.shipping_zones_enabled === 'on',
         shipping_methods: Array.isArray(req.body.shipping_methods) ? req.body.shipping_methods : (req.body.shipping_methods ? [req.body.shipping_methods] : []),
         shipping_test_mode: req.body.shipping_test_mode === 'true' || req.body.shipping_test_mode === 'on',
+        free_shipping_countries: freeShippingCountries,
         aramex_shipper: {
           name: req.body.aramex_shipper_name || undefined,
           company: req.body.aramex_shipper_company || undefined,
