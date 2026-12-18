@@ -154,13 +154,16 @@ export async function buildHomeView(input: {
     .sort((a, b) => a.when.localeCompare(b.when))
     .slice(0, 5);
 
-  const payslipTemplates = await prisma.payslipTemplate.findMany({
-    where: { householdId: input.householdId },
-    include: {
-      lines: { orderBy: { sortOrder: "asc" } },
-      receipts: { where: { month: { in: settleMonths } }, select: { month: true } },
-    },
-  });
+  const [payslipTemplates, fxRates] = await Promise.all([
+    prisma.payslipTemplate.findMany({
+      where: { householdId: input.householdId },
+      include: {
+        lines: { orderBy: { sortOrder: "asc" } },
+        receipts: { where: { month: { in: settleMonths } }, select: { month: true } },
+      },
+    }),
+    prisma.fxRate.findMany({ where: { householdId: input.householdId } }),
+  ]);
   const settle = [
     ...payslipTemplates.flatMap((template) => {
       if (!shouldShowPayslipPrompt(dayOfMonth, template.appearFromDay)) return [];
@@ -170,12 +173,22 @@ export async function buildHomeView(input: {
         .map((promptMonth) => ({
           id: `payslip-${template.id}-${promptMonth}`,
           label: `${template.name} · ${promptMonth}`,
-          detail: template.salaryCurrency,
+          detail: `Salary · ${template.salaryCurrency}`,
           amount: null,
           payslip: {
             templateId: template.id,
             month: promptMonth,
             salaryCurrency: template.salaryCurrency,
+            srspBps: template.srspBps,
+            companyBps: template.companyBps,
+            fxRate:
+              template.salaryCurrency.toUpperCase() === input.currency.toUpperCase()
+                ? "1"
+                : (fxRates.find(
+                    (row) =>
+                      row.fromCurrency.toUpperCase() === template.salaryCurrency.toUpperCase() &&
+                      row.toCurrency.toUpperCase() === input.currency.toUpperCase()
+                  )?.rate ?? null),
             lines: template.lines.map((line) => ({
               section: line.section,
               code: line.code,

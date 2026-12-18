@@ -163,9 +163,9 @@ export function HomeScreen({
       {home.settle.length > 0 || home.invoices.length > 0 ? (
         <div className="grid gap-6 lg:grid-cols-2">
           {home.settle.length > 0 ? (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">To settle ({home.settle.length})</h2>
+            <section className="min-w-0 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="min-w-0 text-xs font-semibold uppercase tracking-wide text-muted">To settle ({home.settle.length})</h2>
                 <button type="button" onClick={() => onNavigate("/plan/bills")} className="text-xs font-medium text-muted underline hover:text-ink">
                   Open Plan
                 </button>
@@ -197,9 +197,9 @@ export function HomeScreen({
           ) : null}
 
           {home.invoices.length > 0 ? (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+            <section className="min-w-0 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="min-w-0 text-xs font-semibold uppercase tracking-wide text-muted">
                   Invoices awaiting payment ({home.invoices.length})
                 </h2>
                 <button type="button" onClick={() => onNavigate("/work/invoices")} className="text-xs font-medium text-muted underline hover:text-ink">
@@ -236,7 +236,7 @@ export function HomeScreen({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Recent activity</h2>
             <button
@@ -270,7 +270,7 @@ export function HomeScreen({
           )}
         </section>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {home.comingUp.length > 0 ? (
             <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Coming up</h2>
@@ -362,9 +362,10 @@ export function HomeScreen({
 }
 
 function settleAction(item: HomeView["settle"][number]): { action: string; label: string } {
+  if (item.payslip || item.id.startsWith("payslip-")) return { action: "record-payslip", label: "Received" };
   if (item.detail.startsWith("Card")) return { action: "pay-card", label: "Pay card" };
   if (item.detail.startsWith("Loan")) return { action: "pay-loan", label: "Pay" };
-  if (item.amount == null) return { action: "record-payslip", label: "Record" };
+  if (item.amount == null) return { action: "record-payslip", label: "Received" };
   return { action: "settle", label: "Pay" };
 }
 

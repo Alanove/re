@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { markPayslipReceivedAction } from "@/app/actions/savings";
+import { MoneyPlaceSelect, type MoneyPlaceOption } from "@/components/money-place-select";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -60,7 +62,11 @@ export function MarkPayslipSheet({
   srspBps,
   companyBps,
   lines,
+  places = [],
+  defaultPlaceId,
   defaultOpen = false,
+  hideTrigger = false,
+  onOpenChange,
 }: {
   templateId: string;
   month: string;
@@ -70,9 +76,18 @@ export function MarkPayslipSheet({
   srspBps: number;
   companyBps: number;
   lines: Line[];
+  places?: MoneyPlaceOption[];
+  defaultPlaceId?: string;
   defaultOpen?: boolean;
+  hideTrigger?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    onOpenChange?.(next);
+  }
   const [coveredMonth, setCoveredMonth] = useState(month);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(lines.map((line) => [line.code, formatAmountInput(line.amount)]))
@@ -122,11 +137,13 @@ export function MarkPayslipSheet({
   ] as const;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm">Mark received</Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90vh]">
+    <Dialog open={open} onOpenChange={changeOpen}>
+      {hideTrigger ? null : (
+        <DialogTrigger asChild>
+          <Button>Mark salary received</Button>
+        </DialogTrigger>
+      )}
+      <DialogContent className="flex max-h-[92vh] flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Mark payslip received</DialogTitle>
           <DialogDescription>
@@ -135,7 +152,7 @@ export function MarkPayslipSheet({
           </DialogDescription>
         </DialogHeader>
         <form
-          className="space-y-4"
+          className="flex min-h-0 flex-1 flex-col gap-4"
           action={(formData) => {
             for (const [code, value] of Object.entries(values)) {
               formData.set(`line_${code}`, stripAmount(value));
@@ -148,10 +165,13 @@ export function MarkPayslipSheet({
                 return;
               }
               setOpen(false);
+              onOpenChange?.(false);
+              router.refresh();
             });
           }}
         >
           <input type="hidden" name="templateId" value={templateId} />
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <div className="space-y-1">
             <Label htmlFor="payslip-month">Salary covers</Label>
             <Input
@@ -163,14 +183,23 @@ export function MarkPayslipSheet({
               required
             />
           </div>
-          {sections.map((section) => (
-            <div key={section.id} className="space-y-2">
+          {places.length > 0 ? (
+            <MoneyPlaceSelect
+              places={places}
+              defaultPlaceId={defaultPlaceId}
+              currency={booksCurrency}
+              label="Deposit into"
+            />
+          ) : null}
+          {sections.map((section) => {
+            const sectionLines = lines.filter((line) => line.section === section.id);
+            if (sectionLines.length === 0) return null;
+            return (
+            <div key={section.id} className="space-y-2 rounded-2xl border border-line bg-card p-3">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
                 {section.title}
               </h3>
-              {lines
-                .filter((line) => line.section === section.id)
-                .map((line) => (
+              {sectionLines.map((line) => (
                   <div key={line.code} className="space-y-1">
                     <Label htmlFor={`line_${line.code}`}>
                       {line.label} ({salaryCurrency})
@@ -193,7 +222,8 @@ export function MarkPayslipSheet({
                   </div>
                 ))}
             </div>
-          ))}
+            );
+          })}
           <div className="rounded-2xl border border-line bg-card p-3 text-sm space-y-1">
             <p>
               Net:{" "}
@@ -210,8 +240,9 @@ export function MarkPayslipSheet({
               {formatMoney(preview.companyBooks, booksCurrency)}
             </p>
           </div>
+          </div>
           {error && <p className="text-sm text-short-text">{error}</p>}
-          <Button type="submit" className="w-full" disabled={pending}>
+          <Button type="submit" className="w-full shrink-0" disabled={pending}>
             {pending ? "Saving…" : "Confirm received"}
           </Button>
         </form>

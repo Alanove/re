@@ -12,9 +12,15 @@ export default async function HomePage() {
   ]);
   if (!snapshot) return null;
   return (
-    <>
+    <div className="home-stack">
+      <style>{`
+        .home-stack .ff-screen {
+          min-height: 0;
+          padding-bottom: 1rem;
+        }
+      `}</style>
       <HouseholdHome snapshot={snapshot} sourceLabel="finance.liteweb.info" />
       <PayslipSettle prompts={prompts} />
-    </>
+    </div>
   );
 }

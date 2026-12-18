@@ -3,6 +3,11 @@ export type PayslipPrompt = {
   templateId: string;
   month: string;
   salaryCurrency: string;
+  /** Basis points, used to preview the company match. */
+  srspBps?: number;
+  companyBps?: number;
+  /** Books-currency rate for one unit of salary currency. Null when the rate is missing. */
+  fxRate?: string | null;
   lines: Array<{
     section: string;
     code: string;

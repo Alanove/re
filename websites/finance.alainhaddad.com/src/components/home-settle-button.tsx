@@ -38,6 +38,9 @@ export function HomeQuickPayButton({
   defaultPlaceId,
   currency,
   buttonLabel = "Pay",
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false,
 }: {
   kind: "bill" | "loan" | "card";
   id: string;
@@ -48,9 +51,17 @@ export function HomeQuickPayButton({
   defaultPlaceId?: string;
   currency: string;
   buttonLabel?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  function setOpen(next: boolean) {
+    onOpenChange?.(next);
+    if (openProp === undefined) setUncontrolledOpen(next);
+  }
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [billMode, setBillMode] = useState<BillSettleMode>("charge");
@@ -66,11 +77,13 @@ export function HomeQuickPayButton({
         }
       }}
     >
-      <DialogTrigger asChild>
-        <Button size="sm" type="button">
-          {buttonLabel}
-        </Button>
-      </DialogTrigger>
+      {hideTrigger ? null : (
+        <DialogTrigger asChild>
+          <Button size="sm" type="button">
+            {buttonLabel}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Pay {title}</DialogTitle>

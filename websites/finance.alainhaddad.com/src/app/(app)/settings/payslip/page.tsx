@@ -6,6 +6,7 @@ import {
 } from "@/components/savings-forms";
 import { prisma } from "@/lib/db";
 import { formatMoney, fromMinorUnits } from "@/lib/money";
+import { listMoneyPlaceBalances } from "@/lib/money-places";
 import { salaryCoveredMonth, settlementMonthsToShow } from "@/lib/payslip";
 import { requireAdult } from "@/lib/session";
 import { currentMonth, todayIsoDate } from "@/lib/utils";
@@ -20,7 +21,7 @@ export default async function SettingsPayslipPage({
   const books = member.household.booksCurrency || member.household.currency;
   const requestedMonth = /^\d{4}-\d{2}$/.test(params.month ?? "") ? params.month! : "";
 
-  const [templates, accounts, rates] = await Promise.all([
+  const [templates, accounts, rates, moneyPlaces] = await Promise.all([
     prisma.payslipTemplate.findMany({
       where: { householdId: member.householdId },
       include: {
@@ -33,7 +34,10 @@ export default async function SettingsPayslipPage({
       orderBy: { name: "asc" },
     }),
     prisma.fxRate.findMany({ where: { householdId: member.householdId } }),
+    listMoneyPlaceBalances(member.householdId),
   ]);
+  const defaultPlaceId =
+    moneyPlaces.find((place) => place.memberId === member.id)?.id ?? moneyPlaces[0]?.id;
 
   const template = templates[0] ?? null;
   const asOf = currentMonth();
@@ -57,7 +61,7 @@ export default async function SettingsPayslipPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <header>
           <h1 className="text-2xl font-semibold">Payslip</h1>
           <p className="text-sm text-muted">Salary lines, pension rates, and recent receipts.</p>
@@ -73,6 +77,8 @@ export default async function SettingsPayslipPage({
             srspBps={template.srspBps}
             companyBps={template.companyBps}
             defaultOpen={Boolean(requestedMonth)}
+            places={moneyPlaces}
+            defaultPlaceId={defaultPlaceId}
             lines={template.lines.map((line) => ({
               code: line.code,
               label: line.label,

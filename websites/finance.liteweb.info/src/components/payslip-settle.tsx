@@ -12,7 +12,7 @@ function major(amount: number): string {
 
 export function PayslipSettle({ prompts }: { prompts: PayslipPromptView[] }) {
   const router = useRouter();
-  const [openId, setOpenId] = useState<string | null>(prompts[0] ? `${prompts[0].templateId}-${prompts[0].month}` : null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [month, setMonth] = useState(prompts[0]?.month ?? "");
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries((prompts[0]?.lines ?? []).map((line) => [line.code, major(line.amount)]))
@@ -24,36 +24,114 @@ export function PayslipSettle({ prompts }: { prompts: PayslipPromptView[] }) {
   const active = prompts.find((prompt) => `${prompt.templateId}-${prompt.month}` === openId) ?? null;
 
   function choose(prompt: PayslipPromptView) {
-    setOpenId(`${prompt.templateId}-${prompt.month}`);
+    const id = `${prompt.templateId}-${prompt.month}`;
+    if (openId === id) {
+      setOpenId(null);
+      setError(null);
+      return;
+    }
+    setOpenId(id);
     setMonth(prompt.month);
     setValues(Object.fromEntries(prompt.lines.map((line) => [line.code, major(line.amount)])));
     setError(null);
   }
 
   return (
-    <section className="ff-card" style={{ marginTop: "1rem" }}>
-      <h2 style={{ margin: "0 0 0.35rem", fontSize: "1.05rem" }}>Salary to record</h2>
-      <p className="ff-muted">Mark the month received and adjust the amounts if this payslip differs.</p>
-      <ul className="ff-list">
-        {prompts.map((prompt) => {
-          const id = `${prompt.templateId}-${prompt.month}`;
-          return (
-            <li key={id} style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", alignItems: "center" }}>
+    <section className="salary-card">
+      <style>{`
+        .salary-card {
+          width: min(100% - 2rem, 28rem);
+          margin: 0 auto 1.25rem;
+          background: #fff;
+          border: 1px solid #e2e5eb;
+          border-radius: 1.25rem;
+          padding: 1.1rem 1.15rem 1.2rem;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+        .salary-card h2 {
+          margin: 0;
+          font-size: 1.05rem;
+        }
+        .salary-card .salary-lead {
+          margin: 0.35rem 0 0;
+          color: #525866;
+          font-size: 0.9rem;
+        }
+        .salary-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          margin-top: 0.85rem;
+          padding-top: 0.85rem;
+          border-top: 1px solid #e2e5eb;
+        }
+        .salary-row p {
+          margin: 0;
+          font-weight: 650;
+        }
+        .salary-row span {
+          display: block;
+          margin-top: 0.15rem;
+          color: #525866;
+          font-size: 0.85rem;
+          font-weight: 450;
+        }
+        .salary-go {
+          appearance: none;
+          flex: 0 0 auto;
+          border: 0;
+          border-radius: 0.65rem;
+          min-height: 36px;
+          padding: 0.35rem 0.8rem;
+          font: inherit;
+          font-size: 0.875rem;
+          font-weight: 650;
+          background: #0f6b4c;
+          color: #fff;
+        }
+        .salary-go[aria-pressed="true"] {
+          background: #fff;
+          color: #0f172a;
+          box-shadow: inset 0 0 0 1px #e2e5eb;
+        }
+        .salary-form {
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+          margin-top: 0.9rem;
+        }
+        .salary-form .ff-field {
+          margin-bottom: 0;
+        }
+      `}</style>
+      <h2>Salary to record</h2>
+      <p className="salary-lead">Mark the month received and adjust the amounts if this payslip differs.</p>
+      {prompts.map((prompt) => {
+        const id = `${prompt.templateId}-${prompt.month}`;
+        const selected = openId === id;
+        return (
+          <div key={id} className="salary-row">
+            <p>
+              {prompt.name}
               <span>
-                {prompt.name} · {prompt.month}
-                <span className="ff-muted"> {prompt.salaryCurrency}</span>
+                {prompt.month} · {prompt.salaryCurrency}
               </span>
-              <button type="button" className="ff-btn" style={{ minHeight: 40 }} onClick={() => choose(prompt)}>
-                {openId === id ? "Editing" : "Mark received"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+            </p>
+            <button
+              type="button"
+              className="salary-go"
+              aria-pressed={selected}
+              onClick={() => choose(prompt)}
+            >
+              {selected ? "Close" : "Mark received"}
+            </button>
+          </div>
+        );
+      })}
       {active ? (
         <form
-          className="ff-actions"
-          style={{ marginTop: "1rem" }}
+          className="salary-form"
           onSubmit={(event) => {
             event.preventDefault();
             setError(null);
