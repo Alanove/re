@@ -9,7 +9,7 @@ alwaysApply: false
 Site rule for `websites/oceanair-leb.com/`. It applies in addition to the global rules in `.cursor/rules/`; where they conflict, the global rules win. Paths are relative to the site folder.
 
 ## Current state
-- Shared Node.js JSON CMS on port **3104** (`deploy.json`, committed `.env` / `.env.production`). Public theme follows `proposals/revised/` (DM Serif Display + Inter, Oceanair tokens in `public/scss/_tokens.scss` and `public/scss/_site.scss`). Design archives remain under `proposals/` for reference.
+- Shared Node.js JSON CMS on port **3104** (`deploy.json`, committed development `.env`; production `.env` lives only on the server via pull-env/push-env). Public theme follows `proposals/revised/` (DM Serif Display + Inter, Oceanair tokens in `public/scss/_tokens.scss` and `public/scss/_site.scss`). Design archives remain under `proposals/` for reference.
 - Home sections: hero (badge, title, slides), intro video (`ioJ2m-B_T3s`), about (rich text, stats, years badge), services intro (cards from published service pages), memberships.
 - WWA sailing schedule and tracking are proxied at `/api/schedule/*` and `/api/tracking/*` via `src/services/wwaService.ts` (credentials `WWA_API_BASE`, `WWA_USERNAME`, `WWA_PASSWORD` in env only). Excel export uses `proposals/revised/assets/logo.png`. Browser `public/js/site.js` uses `API_BASE = '/api'`.
 - Public contact is address, department emails and map only (no contact form on `contact.ejs`). Primary office: Beirut Port Logistics Free Zone, lot L2. Footer bottom includes LiteWeb credit (`rel="noopener noreferrer"`, no `nofollow`) plus optional `settings.memberLine`.

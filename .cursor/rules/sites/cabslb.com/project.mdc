@@ -12,7 +12,7 @@ Site rule for `websites/cabslb.com/`. It applies in addition to the global rules
 ## Site shape
 - Static HTML only. Public pages live under `site/` (home is `site/Default.html` at `/`). Product pages cover IT Products, Braillers, Embossers, Braille Displays, Braille Translator, Notetaker Notebooks, Desktop Magnifiers, Handheld Magnifiers, Office Technology, and Screen Reader.
 - A small Node Express process in `src/server.ts` serves `site/` for deploy. There is no CMS, admin, JSON content, database, captcha, or image pipeline.
-- Port `3071`. aaPanel project `cabslb` (server folder `/www/wwwroot/cabslb.com`). Deploy with `deploy.json` and `.env.production`.
+- Port `3071`. aaPanel project `cabslb` (server folder `/www/wwwroot/cabslb.com`). Deploy with `deploy.json`; production `.env` lives only on the server (pull-env/push-env).
 
 ## Design
 - Keep the existing WYSIWYG Web Builder layout, CSS, images, copy, and page structure. Do not restyle or redesign.

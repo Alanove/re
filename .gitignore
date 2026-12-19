@@ -2,6 +2,13 @@ node_modules/
 .env.local
 .env.*.local
 
+# Production secrets live on the server only. Pull/push with scripts/deploy/pull-env.ps1 and push-env.ps1.
+# Keep *.env.example and *.env.production.example tracked (names only, no secrets).
+websites/*/.env.production
+
+# Plaintext unlock of the encrypted site-login vault (docs/site-secrets.vault). Never commit this.
+docs/site-secrets.json
+
 # SSH details for scripts/deploy/deploy.ps1 differ per laptop.
 scripts/deploy/deploy.local.json
 

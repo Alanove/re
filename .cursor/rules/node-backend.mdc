@@ -21,7 +21,7 @@ Act as an elite Node.js backend engineer building high-end, high-performance web
 - Validate every incoming payload (body, params, query, uploads) with a strict Zod schema before any service runs.
 - Keep Helmet security headers and rate limits on the app; tighter limits on login and public forms.
 - CSRF token on every state-changing admin request. Code reads secrets only from environment variables, never from hardcoded values.
-- Each site's `.env` (development) and `.env.production` (server) are intentionally committed to this private repo so every laptop has them. Do not add them back to `.gitignore`. The deploy writes the server `.env` from `.env.production`.
+- Each site's development `.env` may stay committed so every laptop can run `npm run dev`. Production secrets do **not** live in git: `websites/*/.env.production` is gitignored. The live server `.env` is the only production copy; change it with `scripts/deploy/pull-env.ps1` / `push-env.ps1` (or `deploy.ps1 -UpdateEnv`). A normal code deploy leaves the server `.env` alone. Admin logins for diagnosis live in the encrypted vault `docs/site-secrets.vault` (see `docs/site-secrets.md`).
 
 ## Deployment
 - Deploy one site at a time with `scripts/deploy/deploy.ps1 -Site <domain>`, following `docs/deployment.md`. Deploy all sites only with `scripts/deploy/deploy-all.ps1`, which requires typed confirmation; never loop `deploy.ps1` by hand.

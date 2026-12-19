@@ -13,16 +13,20 @@ If PowerShell blocks the script, run it as
 
 1. On the laptop:
    - checks that the site folder and `packages/` have no uncommitted changes (a `deploy.json` whose only local change is `lastDeploy` is allowed) and that local `HEAD` equals `origin/main`
-   - checks that `.env.production` is committed, sets `NODE_ENV=production` and uses the same `PORT` as `deploy.json`
+   - refuses to deploy if `websites/<domain>/.env.production` is still tracked in git
+   - reads only `PORT` and `NODE_ENV` from the live server `.env` (must be `production`, and `PORT` must match `deploy.json`)
    - reads the last successful deploy from `/www/deploy/state/<domain>/current.sha` (server wins if it disagrees with `deploy.json` `lastDeploy`)
    - prints the `git diff --name-status` for `websites/<domain>` since that snapshot
    - runs `npm run typecheck` and `npm run lint` (no local `npm run build` or `npm install`; those run on the server)
    - asks you to confirm with `y` or `n` (any other answer asks again)
+   - with `-UpdateEnv`, uploads the local gitignored `.env.production` first (same as `push-env.ps1`)
 2. Connects over SSH and runs [scripts/deploy/deploy-site.sh](../scripts/deploy/deploy-site.sh) on the server as `www`. The script is sent each time, so nothing has to be updated on the server.
 3. On the server:
    - fetches the commit from GitHub into `/www/deploy/repo`
+   - requires a live `$serverPath/.env` (production secrets live only on the server; use `push-env.ps1` before the first deploy)
    - compares the commit to the last successful deploy (`/www/deploy/state/<domain>/current.sha`). If they are the same, exits without rebuilding (use `-Full` to force a rebuild anyway)
    - when a previous build exists: hardlinks it into `/www/deploy/builds/<domain>/<time>-<sha>/`, then applies only the git file delta for `websites/<domain>` (unlink before extract so previous-build inodes stay intact). Otherwise extracts the whole site tree
+   - copies the live `.env` into the staging build as `.env` and `.env.production` for migrations and apps that load that filename
    - installs and builds only what changed since the last deploy (see "Incremental server build" below)
    - for sites with `migrations` in `deploy.json`: backs up the database and runs pending migrations when needed (see "Database migrations" below)
    - keeps staging `node_modules` (including devDependencies) for the next hardlink; the live site is not touched until all of this succeeds
@@ -30,7 +34,7 @@ If PowerShell blocks the script, run it as
    - **Incremental deploys** copy only the changed code paths (and `dist/` / compiled CSS when a build ran). Deleted code paths are removed. **Full** deploys mirror the whole code tree and delete stale code files.
    - **`node_modules` is not copied** from the build folder; the server runs `npm ci --omit=dev` in `serverPath` using the shared npm cache when the lockfile changed or modules are missing.
    - **`data/`, `content/`, `public/uploads/`, `public/images/`, `public/pages/`**: new files from git are added, but files that already exist on the server are never overwritten or deleted. Admin uploads and live media under these trees are kept. To overwrite `data/`/`content/` on purpose, see "Intentionally overwriting live data" below.
-   - **`.env`** is written from the commit's `.env.production` with mode 600. If the server `.env` was different, the old copy is saved in `/www/deploy/state/<domain>/env-backups/`.
+   - **`.env`** is never replaced by a code deploy. Change it with `pull-env.ps1` / `push-env.ps1` or `deploy.ps1 -UpdateEnv`.
    - **Never touched**: `deploy.json`, `logs/`, `.user.ini`, `.htaccess`, `.well-known/` and anything listed in `protect`.
 5. Stops the running process from aaPanel's PID file and starts it again with aaPanel's own start script, so the panel still shows the right status.
 6. Checks `http://127.0.0.1:<port><healthPath>` for up to 30 seconds, then runs `npm run media:check:prod` if the site has that script.
@@ -65,7 +69,7 @@ By default the server's `data/` and `content/` win. To push the committed versio
 
 The commit must already be on `origin/main`. Local typecheck and lint are skipped for `-Ref`, because that commit is not checked out on the laptop. The server still uses the incremental install/build rules against that commit. Deploy history is in `/www/deploy/state/<domain>/history.log`.
 
-Other options: `-SkipChecks` skips the local typecheck and lint. `-Yes` skips the confirmation prompt. `-ForceMigrations` runs the site's migrations even when its migrations folder did not change. `-Full` forces a cold extract, `npm ci` and `npm run build` on the server (and rebuilds even when the site is already at that commit).
+Other options: `-SkipChecks` skips the local typecheck and lint. `-Yes` skips the confirmation prompt. `-ForceMigrations` runs the site's migrations even when its migrations folder did not change. `-Full` forces a cold extract, `npm ci` and `npm run build` on the server (and rebuilds even when the site is already at that commit). `-UpdateEnv` uploads the local gitignored `websites/<domain>/.env.production` to the server `.env` (with backup and restart) before the code deploy.
 
 ## Incremental server build
 
@@ -78,7 +82,7 @@ The server hardlinks the previous build under `/www/deploy/builds/<domain>/` and
 | Same commit as `current.sha` | No-op (unless `-Full`) |
 | `package.json`, `package-lock.json` or `.npmrc` | Replace staging `node_modules` with `npm ci --include=dev`, then `npm run build` |
 | `src/`, `admin/`, `scripts/`, `public/scss/`, any `.scss`, or `tsconfig*.json` (deps unchanged) | Reuse hardlinked `node_modules` when `tsc`/`tsx` is present (otherwise `npm install --include=dev`), then `npm run build` |
-| Views, static assets, committed bundles, `data/`, `content/`, `.env.production`, etc. | Hardlink previous build, overlay changed files only; skip npm install and build |
+| Views, static assets, committed bundles, `data/`, `content/`, etc. | Hardlink previous build, overlay changed files only; skip npm install and build |
 | No previous build, hardlink failure, or `-Full` | Full extract, `npm ci` and `npm run build` |
 
 Linux sharp binaries still come from the lockfile when `npm ci` runs. Staging keeps devDependencies so the next incremental build does not reinstall them. The live site gets its own production `npm ci` on the server when the lockfile changed; template-only and source-only deploys skip that live install when `package-lock.json` is unchanged.
@@ -92,8 +96,8 @@ Sites with a MySQL database set `migrations` in `deploy.json`:
 ```
 
 - **When they run:** on the first deploy of the site, when `-ForceMigrations` is given, or when anything in `dir` changed between the last successful deploy (`/www/deploy/state/<site>/current.sha`) and the commit being deployed. Otherwise the step is skipped and logged. A failed deploy does not update `current.sha`, so the next deploy checks the same migrations again.
-- **How they run:** in the new build folder, after `npm run build` when a build ran (the runners use `ts-node` / `tsx`). Staging keeps its `node_modules` so migration tooling is available. The site's script reads `.env.production` and skips migrations already recorded in its tracking table, so running it again is safe.
-- **Backup first:** before migrating, the database named by `DB_NAME` in `.env.production` (with `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`) is dumped with `mysqldump --single-transaction` to `/www/deploy/state/<site>/db-backups/db-<time>.sql.gz` (mode 600). The last 5 backups are kept. If the backup fails, nothing else happens.
+- **How they run:** in the new build folder, after `npm run build` when a build ran (the runners use `ts-node` / `tsx`). Staging keeps its `node_modules` so migration tooling is available. The deploy stages the live server `.env` as `.env.production` in that folder so migration scripts that load that filename still work. The site's script skips migrations already recorded in its tracking table, so running it again is safe.
+- **Backup first:** before migrating, the database named by `DB_NAME` in the live env (with `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`) is dumped with `mysqldump --single-transaction` to `/www/deploy/state/<site>/db-backups/db-<time>.sql.gz` (mode 600). The last 5 backups are kept. If the backup fails, nothing else happens.
 - **On failure:** if a migration fails, the deploy stops before the copy, so the live code is unchanged; the output names the backup. If a later step fails and the code is rolled back, the database is **not** rolled back; the output names the backup to restore if the old code cannot run on the new schema.
 - **Restoring a backup by hand:** `gunzip -c /www/deploy/state/<site>/db-backups/<file> | mysql -h <DB_HOST> -P <DB_PORT> -u <DB_USER> -p <DB_NAME>`, then restart the project in aaPanel.
 - **Server requirement:** `mysqldump` must be on the `www` user's `PATH` (`apt install -y mysql-client`, or the aaPanel MySQL `bin` folder).
@@ -160,7 +164,27 @@ A site folder that contains `NOT_READY.md` is still being brought up to the shar
 
 ## Environment files
 
-Each site commits `.env` (laptop development) and `.env.production` (server). The deploy always writes the server `.env` from `.env.production`, so change production settings in git and redeploy. Edits made directly on the server are overwritten by the next deploy, although a backup is kept.
+Each site may commit a development `.env` so every laptop can run locally. Production secrets do **not** live in git: `websites/*/.env.production` is gitignored. The only production copy is the live server `.env` under `serverPath`.
+
+To change production env from either laptop:
+
+```powershell
+.\scripts\deploy\pull-env.ps1 -Site thronetrading.com
+# edit websites/thronetrading.com/.env.production
+.\scripts\deploy\push-env.ps1 -Site thronetrading.com
+```
+
+`push-env.ps1` checks `NODE_ENV=production` and that `PORT` matches `deploy.json`, backs up the previous server file under `/www/deploy/state/<domain>/env-backups/`, installs the new file with mode 600, and restarts the site. A normal `deploy.ps1` leaves that file alone. Use `deploy.ps1 -UpdateEnv` when code and env change together.
+
+First-time cutover (once per machine that still has tracked `.env.production` files):
+
+```powershell
+.\scripts\deploy\migrate-env-off-git.ps1
+```
+
+That compares each tracked file to the server by hash, untracks and deletes matching local copies, and lists mismatches by site name only. Commit the resulting `git rm --cached` together with the root `.gitignore` change, then pull that commit on the other laptop **before** deploying a commit that no longer contains `.env.production`.
+
+Admin emails and passwords for diagnosis (both laptops) live in the encrypted vault [site-secrets.md](site-secrets.md), not in plaintext git files.
 
 ## Laptop setup (once per laptop)
 
@@ -274,7 +298,7 @@ Run these as root, or as a user with sudo.
    ```
 
    The deploy finds the project script whose contents mention the site's `serverPath`. Both folders must be writable by `www`, or at least the site's `.pid` file and start script must be. If they are owned by root, either `chown www` the files for that project or set `restartCommand` in `deploy.json`.
-7. **First deploy**: the server's current `.env` is replaced by `.env.production`. Before the first deploy, copy any real values from the server `.env` (SMTP settings, for example) into `.env.production` and commit them. Changing `SESSION_SECRET` only logs admins out once.
+7. **First deploy**: create the live server `.env` with `push-env.ps1` (from a local gitignored `.env.production` or a pulled copy) before the first code deploy. A code deploy will not create or replace that file. Changing `SESSION_SECRET` only logs admins out once.
 
 ## Troubleshooting
 
@@ -287,12 +311,27 @@ Run these as root, or as a user with sudo.
 | `No aaPanel Node project found` | Set `aapanelProject` to the project name shown in `/www/server/nodejs/vhost/scripts`. |
 | `Port ... held by a process www cannot stop` | The site was started as root. Stop it once in aaPanel, set the run user to `www`, and deploy again. |
 | `Health check failed` | Read the aaPanel project log. The path is on the `nohup` line of `/www/server/nodejs/vhost/scripts/<project>.sh`, usually `/www/server/nodejs/vhost/logs/<project>.log` or `/www/wwwlogs/nodejs/<project>.log`. The previous build is already back online. |
-| `deploy.json port is not set yet` | Set `port` in the site's `deploy.json` to its aaPanel project port, and the same `PORT` in `.env.production`. |
+| `deploy.json port is not set yet` | Set `port` in the site's `deploy.json` to its aaPanel project port, and the same `PORT` in the live server `.env`. |
+| `Server .../.env is missing` | Run `push-env.ps1 -Site <domain>` before deploying. |
+| `websites/.../.env.production is still tracked` | Run `migrate-env-off-git.ps1`, commit the untrack, and pull on every laptop before deploying. |
 | `mysqldump is not installed on the server` | Install it (`apt install -y mysql-client`) or add the aaPanel MySQL `bin` folder to `www`'s `PATH`. Nothing was changed. |
-| `Database backup failed` or `Migrations failed` | Check the `DB_*` values in `.env.production` and the migration output above. The live site was not changed. |
+| `Database backup failed` or `Migrations failed` | Check the `DB_*` values in the live server `.env` and the migration output above. The live site was not changed. |
 | `media:check:prod` fails | sharp is on its WebAssembly fallback or uploads are not writable. See `.cursor/rules/cms-media.mdc`. |
 
 `re-petroleum.com` has no `media:check:prod` script yet, so its deploy skips that check and prints a warning.
+
+## Pulling or pushing production env
+
+```powershell
+.\scripts\deploy\pull-env.ps1 -Site thronetrading.com
+.\scripts\deploy\push-env.ps1 -Site thronetrading.com
+```
+
+- Downloads or uploads only the live `.env` (never prints contents). Local path is the gitignored `websites/<domain>/.env.production`.
+- `push-env.ps1` backs up the previous server file, installs mode 600, and restarts with a health check.
+- Delete the local file after a successful push; pull again when you need to edit.
+
+For admin login lookup across all sites (encrypted, shared via git ciphertext), see [site-secrets.md](site-secrets.md).
 
 ## Pulling live data onto a laptop
 

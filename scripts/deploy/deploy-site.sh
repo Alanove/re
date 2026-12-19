@@ -240,9 +240,13 @@ main() {
     log "Cloning $repo_url into $repo_dir"
     git clone --bare --quiet "$repo_url" "$repo_dir" || die "git clone failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
   fi
-  log "Fetching from $repo_url"
-  git -C "$repo_dir" fetch --quiet --prune "$repo_url" '+refs/heads/*:refs/heads/*' || die "git fetch failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
-  git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null || die "Commit $sha is not on GitHub. Push it first."
+  if git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null; then
+    log "Commit ${sha:0:8} already in $repo_dir; skipping git fetch"
+  else
+    log "Fetching from $repo_url"
+    git -C "$repo_dir" fetch --quiet --prune "$repo_url" '+refs/heads/*:refs/heads/*' || die "git fetch failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
+    git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null || die "Commit $sha is not on GitHub. Push it first."
+  fi
   git -C "$repo_dir" cat-file -e "$sha:websites/$site/.env.production" 2>/dev/null || die "websites/$site/.env.production is not in commit $sha."
 
   local previous_sha="" previous_build=""
