@@ -668,4 +668,47 @@ export class StorageService {
     });
   }
 
+  /**
+   * Create multer configuration for catalog batch image / ZIP uploads.
+   * Files land in the temp folder and are moved after they are matched to products.
+   */
+  public createProductBatchUploadConfig(): multer.Multer {
+    const storage = multer.diskStorage({
+      destination: (_req, _file, cb) => {
+        if (!fs.existsSync(this.tempDir)) {
+          fs.mkdirSync(this.tempDir, { recursive: true });
+        }
+        cb(null, this.tempDir);
+      },
+      filename: (_req, file, cb) => {
+        const timestamp = Date.now();
+        const randomSuffix = Math.round(Math.random() * 1E9);
+        const ext = path.extname(file.originalname);
+        const base = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+        cb(null, `batch-${timestamp}-${randomSuffix}-${base}${ext}`);
+      }
+    });
+
+    return multer({
+      storage: storage,
+      limits: {
+        fileSize: 50 * 1024 * 1024,
+        fieldSize: 10 * 1024 * 1024,
+        fieldNameSize: 100,
+        fields: 20,
+        files: 100
+      },
+      fileFilter: (_req, file, cb) => {
+        const allowedImageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+        const allowedZipTypes = ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip'];
+        const ext = path.extname(file.originalname).toLowerCase();
+        if (allowedImageTypes.includes(file.mimetype) || allowedZipTypes.includes(file.mimetype) || ext === '.zip') {
+          cb(null, true);
+        } else {
+          cb(new Error('Only image files (JPEG, PNG, GIF, WebP) or a ZIP archive are allowed'));
+        }
+      }
+    });
+  }
+
 } 

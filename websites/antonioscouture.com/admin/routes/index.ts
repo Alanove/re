@@ -176,6 +176,8 @@ router.get('/theme', AdminController.requireAuth, requireRole(['Super Admin', 'A
 // Products management - Super Admin, Admin, Content Manager
 router.get('/products', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ProductsController.index);
 router.get('/products/create', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ProductsController.create);
+router.get('/products/batch-upload', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ProductsController.batchUpload);
+router.post('/products/batch-upload', AdminController.requireAuth, requireRole(['Super Admin', 'Admin']), ProductsController.batchUploadPost);
 router.post('/products/create', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), (storageService.createProductImageUploadConfig().single('image') as unknown as RequestHandler), ProductsController.createPost);
 router.get('/products/:id/edit', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), ProductsController.edit);
 router.post('/products/:id/edit', AdminController.requireAuth, requireRole(['Super Admin', 'Admin', 'Content Manager']), (storageService.createProductImagesUploadConfig().none() as unknown as RequestHandler), ProductsController.editPost);

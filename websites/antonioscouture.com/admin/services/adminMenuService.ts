@@ -92,6 +92,7 @@ export class AdminMenuService {
       'Transaction Categories': 'menu.transactionCategories',
       'Common Expenses': 'menu.commonExpenses',
       'Products': 'menu.products',
+      'Batch Upload': 'menu.batchupload',
       'Categories': 'menu.categories',
       'Orders': 'menu.orders',
       'Shipments': 'menu.shipments',

@@ -15,6 +15,12 @@ import {
   generateThumbForPublicUrl,
   deleteThumbFileForSourceImageUrl,
 } from '../../src/services/imageThumbService';
+import securityService from '../../src/services/securityService';
+import { productBatchUploadBodySchema } from '../schemas/productBatchUploadSchemas';
+import {
+  productBatchUploadService,
+  BatchUploadResult
+} from '../services/productBatchUploadService';
 
 const menuService = AdminMenuService.getInstance();
 const siteSettingsService = SiteSettingsService.getInstance();
@@ -1111,6 +1117,135 @@ export class ProductsController {
       console.error('Error creating bulk variants:', error);
       res.status(500).json({ success: false, error: error.message || 'Failed to create variants' });
     }
+  }
+
+  /**
+   * Catalog batch image upload page
+   */
+  public static async batchUpload(req: Request, res: Response): Promise<void> {
+    try {
+      await ProductsController.renderBatchUploadPage(req, res, {});
+    } catch (error) {
+      console.error('Error rendering batch upload page:', error);
+      res.status(500).render('admin/error', { error });
+    }
+  }
+
+  /**
+   * Handle catalog batch image upload
+   */
+  public static async batchUploadPost(req: Request, res: Response): Promise<void> {
+    const upload = storageService.createProductBatchUploadConfig().array('files', 100);
+
+    upload(req as any, res as any, async (err: unknown) => {
+      try {
+        if (err) {
+          const message = err instanceof Error ? err.message : 'File upload error occurred.';
+          await ProductsController.renderBatchUploadPage(req, res, { error: message });
+          return;
+        }
+
+        const parsed = productBatchUploadBodySchema.safeParse({
+          category_id: req.body?.category_id,
+          _csrf: req.body?._csrf
+        });
+        if (!parsed.success) {
+          await ProductsController.renderBatchUploadPage(req, res, {
+            error: 'Security token missing or the form is invalid. Please refresh the page and try again.',
+            categoryId: ProductsController.parseOptionalCategoryId(req.body?.category_id)
+          });
+          return;
+        }
+
+        const csrfOk = await ProductsController.validateMultipartCsrf(req, res, parsed.data._csrf);
+        if (!csrfOk) {
+          await ProductsController.renderBatchUploadPage(req, res, {
+            error: 'Invalid security token. Please refresh the page and try again.',
+            categoryId: parsed.data.category_id
+          });
+          return;
+        }
+
+        const files = (req.files as Express.Multer.File[]) || [];
+        if (files.length === 0) {
+          await ProductsController.renderBatchUploadPage(req, res, {
+            error: 'Please choose at least one image or a ZIP file.',
+            categoryId: parsed.data.category_id
+          });
+          return;
+        }
+
+        const result = await productBatchUploadService.processUploads(files, parsed.data.category_id);
+        await ProductsController.renderBatchUploadPage(req, res, {
+          categoryId: parsed.data.category_id,
+          result,
+          success: `Attached ${result.attached} image(s). ${result.unmatched} unmatched, ${result.ambiguous} ambiguous, ${result.skipped} skipped.`
+        });
+      } catch (error) {
+        console.error('Error processing batch upload:', error);
+        const message = error instanceof Error ? error.message : 'Failed to process batch upload.';
+        await ProductsController.renderBatchUploadPage(req, res, { error: message });
+      }
+    });
+  }
+
+  private static parseOptionalCategoryId(value: unknown): number | undefined {
+    if (value === undefined || value === null || value === '') {
+      return undefined;
+    }
+    const parsed = parseInt(String(value), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  }
+
+  private static async validateMultipartCsrf(req: Request, res: Response, csrfToken: string): Promise<boolean> {
+    const originalBody = req.body;
+    req.body = { ...req.body, _csrf: csrfToken };
+    try {
+      await new Promise<void>((resolve, reject) => {
+        securityService.csrfProtection(req, res, (csrfErr: any) => {
+          req.body = originalBody;
+          if (csrfErr && csrfErr.code === 'EBADCSRFTOKEN') {
+            reject(new Error('Invalid CSRF token'));
+          } else if (csrfErr) {
+            reject(csrfErr);
+          } else {
+            resolve();
+          }
+        });
+      });
+      return true;
+    } catch (error) {
+      req.body = originalBody;
+      console.error('CSRF validation failed after batch upload multer:', error);
+      return false;
+    }
+  }
+
+  private static async renderBatchUploadPage(
+    req: Request,
+    res: Response,
+    extras: {
+      error?: string;
+      success?: string;
+      categoryId?: number | undefined;
+      result?: BatchUploadResult;
+    }
+  ): Promise<void> {
+    const categories = await categoryService.getAllCategories(true);
+    const siteTitle = await siteSettingsService.getSiteTitle();
+    const t = (res.locals as any).t || ((key: string) => key);
+
+    res.render('products/batch-upload', {
+      title: t('ecommerce.products.batchUpload'),
+      pageTitle: t('ecommerce.products.batchUpload'),
+      siteTitle,
+      categories,
+      categoryId: extras.categoryId,
+      error: extras.error,
+      success: extras.success,
+      result: extras.result,
+      csrfToken: (res.locals as any).csrfToken || ''
+    });
   }
 
 }
