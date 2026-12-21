@@ -18,7 +18,7 @@
 				<div class="login-header">
 					<div class="brand">
 						<div class="d-flex align-items-center">
-							<% if (locals.settings && settings.logo) { %><img src="<%= settings.logo %>" alt="" class="admin-login-logo me-2" /><% } %>
+							<% if (locals.settings && settings.logo) { %><img src="<%= settings.logo %>?v=<%= locals.assetVersion || '' %>" alt="" class="admin-login-logo me-2" /><% } %>
 							<b><%= locals.siteTitle || 'CMS' %></b>
 						</div>
 						<small>Admin panel</small>
