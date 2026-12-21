@@ -296,7 +296,7 @@ Do not recopy `solu-new` for later sites and do not paste enhancements into site
 
 - Site folder `websites/oceanair-leb.com/`. **CMS live** on shared TypeScript stack, themed from `proposals/revised/` (client Option 3 + 30 Nov meeting notes). Dev/deploy port **3104**; `transform.config.json` legacy URL `https://www.oceanair-leb.com/`. Seed content in `data/` (pages, menus, home, settings, offices, redirects). Regenerate baseline with `node scripts/write-seed-data.mjs` if needed.
 - WWA proxy: `/api/schedule/*` and `/api/tracking/*` (see site `src/services/wwaService.ts`); same credentials as LiteWeb proposal proxy, in site `.env` / `.env.production` only. Intro video YouTube `ioJ2m-B_T3s`; no sailingschedule.com iframe.
-- Brand tokens in `public/scss/_tokens.scss` from `proposals/revised/assets/logo.svg`: blue `#0E73B9`, yellow `#FFE600`, navy `#062A46`. Contact published address: Beirut Port Logistics Free Zone, lot L2.
+- Brand tokens in `public/scss/_tokens.scss` from `docs/feedback-12-21-2026/OAC LOGO.png`: blue `#0873BA`, yellow `#FAE80C`, navy `#062A46`. Contact published address: Beirut Port Logistics Free Zone, lot L2.
 - Legacy `.htm` paths mapped in `data/redirects.json`. Slider and page art under `public/uploads/` (WebP + thumbs).
 
 ## Known zadwbarakat specifics (reference)

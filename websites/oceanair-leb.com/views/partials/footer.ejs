@@ -10,11 +10,18 @@
 		{ key: 'linkedin', icon: 'i-li', label: 'LinkedIn' }
 	].filter(function (s) { return settings.social[s.key]; });
 	const office = primaryOffice;
+	const addressHtml = function (value) {
+		return String(value || '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace('Beirut, Lebanon', '<span class="nowrap">Beirut, Lebanon</span>');
+	};
 %>
 <footer class="site-footer">
 	<div class="container footer-grid">
 		<div class="footer-brand">
-			<% if (settings.logo) { %><img src="<%= settings.logo %>" alt="<%= settings.siteName %>" width="208" height="68" loading="lazy" /><% } %>
+			<% if (settings.logo) { %><img src="<%= settings.logo %>" alt="<%= settings.siteName %>" width="600" height="222" loading="lazy" /><% } %>
 			<p><%= settings.footerText || settings.description %></p>
 			<% if (socials.length) { %>
 				<div class="social">
@@ -48,7 +55,7 @@
 				<% if (settings.contactPhone) { %><li><a href="<%= telHref(settings.contactPhone) %>"><%= settings.contactPhone %></a></li><% } %>
 				<li><a href="mailto:<%= settings.contactEmail %>"><%= settings.contactEmail %></a></li>
 				<% if (office) { %>
-					<li><%= office.address %><% if (office.poBox) { %><br>P.O. Box <%= office.poBox %><% } %></li>
+					<li><%- addressHtml(office.address) %><% if (office.poBox) { %><br>P.O. Box <%= office.poBox %><% } %></li>
 				<% } %>
 			</ul>
 		</div>

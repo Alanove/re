@@ -1,5 +1,12 @@
 <%
 	const office = primaryOffice;
+	const addressHtml = function (value) {
+		return String(value || '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace('Beirut, Lebanon', '<span class="nowrap">Beirut, Lebanon</span>');
+	};
 	const mapSrc = office && office.mapQuery
 		? 'https://www.google.com/maps?q=' + encodeURIComponent(office.mapQuery) + '&z=15&output=embed'
 		: 'https://www.google.com/maps?q=Beirut+Port+Logistics+Free+Zone,+Beirut,+Lebanon&z=15&output=embed';
@@ -12,7 +19,7 @@
 			<h2><%= office ? (office.role || office.country) : 'Contact' %></h2>
 			<ul class="contact-list">
 				<% if (office && office.address) { %>
-					<li><svg class="ico"><use href="#i-pin"/></svg><span><b>Address</b><%= office.address %><% if (office.poBox) { %><br>P.O. Box <%= office.poBox %><% } %></span></li>
+					<li><svg class="ico"><use href="#i-pin"/></svg><span><b>Address</b><%- addressHtml(office.address) %><% if (office.poBox) { %><br>P.O. Box <%= office.poBox %><% } %></span></li>
 				<% } %>
 				<% if (settings.contactPhone) { %><li><svg class="ico"><use href="#i-phone"/></svg><span><b>Telephone</b><a href="tel:<%= settings.contactPhone.replace(/[^+\d]/g, '') %>"><%= settings.contactPhone %></a></span></li><% } %>
 				<li><svg class="ico"><use href="#i-globe"/></svg><span><b>Website</b><a href="<%= baseUrl %>" target="_blank" rel="noopener"><%= baseUrl.replace(/^https?:\/\//, '') %></a></span></li>
