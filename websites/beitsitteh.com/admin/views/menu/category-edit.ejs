@@ -1,0 +1,52 @@
+<%
+	const action = isCreate ? '/admin/menu/categories/create' : '/admin/menu/categories/' + category.id + '/edit';
+	const fieldClass = function (name) { return errors[name] ? 'form-control is-invalid' : 'form-control'; };
+%>
+<form method="POST" action="<%= action %>" novalidate>
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="row">
+		<div class="col-xl-8">
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Category</h4></div>
+				<div class="panel-body">
+					<div class="row g-3">
+						<div class="col-md-6">
+							<label class="form-label" for="nameAr">Arabic name <span class="text-danger">*</span></label>
+							<input type="text" class="<%= fieldClass('nameAr') %>" id="nameAr" name="nameAr" value="<%= category.nameAr %>" required maxlength="120" dir="rtl" />
+							<%- include('../partials/field-error', { name: 'nameAr' }) %>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nameEn">English name</label>
+							<input type="text" class="<%= fieldClass('nameEn') %>" id="nameEn" name="nameEn" value="<%= category.nameEn || '' %>" maxlength="120" />
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="key">Key <span class="text-danger">*</span></label>
+							<input type="text" class="<%= fieldClass('key') %>" id="key" name="key" value="<%= category.key %>" required maxlength="80" />
+							<small class="text-muted">Used in the public menu address, for example manakish.</small>
+							<%- include('../partials/field-error', { name: 'key' }) %>
+						</div>
+						<div class="col-md-3">
+							<label class="form-label" for="sort">Sort</label>
+							<input type="number" class="<%= fieldClass('sort') %>" id="sort" name="sort" value="<%= category.sort %>" min="0" />
+						</div>
+						<div class="col-md-3 d-flex align-items-end">
+							<div class="form-check form-switch mb-2">
+								<input class="form-check-input" type="checkbox" id="published" name="published" value="1" <%= category.published ? 'checked' : '' %> />
+								<label class="form-check-label" for="published">Published</label>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-xl-4">
+			<div class="panel panel-inverse admin-sticky">
+				<div class="panel-heading"><h4 class="panel-title">Save</h4></div>
+				<div class="panel-body d-flex gap-2">
+					<button type="submit" class="btn btn-success flex-fill"><i class="fa fa-save me-1"></i> Save</button>
+					<a href="/admin/menu" class="btn btn-default">Cancel</a>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>

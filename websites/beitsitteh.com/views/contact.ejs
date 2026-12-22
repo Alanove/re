@@ -1,0 +1,119 @@
+<%
+	const office = primaryOffice;
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const mapSrc = office && office.mapQuery
+		? 'https://www.google.com/maps?q=' + encodeURIComponent(office.mapQuery) + '&z=16&output=embed'
+		: '';
+	const directionsUrl = office && office.mapQuery
+		? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(office.mapQuery)
+		: (settings.mapsUrl || '');
+	const socials = [
+		{ key: 'instagram', label: 'Instagram', icon: 'i-ig' },
+		{ key: 'tiktok', label: 'TikTok', icon: 'i-tt' },
+		{ key: 'facebook', label: 'Facebook', icon: 'i-fb' },
+		{ key: 'maps', label: 'Google Maps', icon: 'i-map' }
+	].filter(function (s) { return settings.social && settings.social[s.key]; });
+%>
+<%- include('partials/page-hero') %>
+
+<section class="section section--stone contact-page">
+	<div class="container">
+		<div class="contact-landmark">
+			<figure class="arch-card arch-card--exterior">
+				<a href="/uploads/site/front-exterior.webp" data-gallery-item data-caption="بيت ستي وصاج ستي — ساحة الدكوانة">
+					<img src="/uploads/site/front-exterior.webp" alt="واجهة بيت ستي في ساحة الدكوانة" width="1600" height="900" loading="eager" />
+				</a>
+				<figcaption class="arch-card__badge">
+					<svg class="ico"><use href="#i-pin"/></svg>
+					<span>هون بتلاقونا · ساحة الدكوانة</span>
+				</figcaption>
+			</figure>
+
+			<div class="contact-landmark__info">
+				<%- include('partials/ornament', { tone: 'start' }) %>
+				<%- include('partials/bi', { ar: 'أهلاً وسهلاً في بيت ستي', en: 'Find Us on Dekwaneh Square', tag: 'h2', className: 'section-title' }) %>
+				<p class="section-intro">ناطرينكن على ترويقة الصاج، غداء العائلة، أو سهرة المسا. بتقدروا تتصلوا مباشرة للحجز أو التوصيل، أو تبعثوا رسالة من النموذج أدناه.</p>
+
+				<ul class="visit-cards">
+					<% if (office && office.address) { %>
+						<li class="visit-card">
+							<span class="visit-card__ico"><svg class="ico"><use href="#i-pin"/></svg></span>
+							<div>
+								<strong>العنوان <small lang="en" dir="ltr">Location</small></strong>
+								<p><%= office.address %></p>
+								<% if (directionsUrl) { %>
+									<a class="visit-card__link" href="<%= directionsUrl %>" target="_blank" rel="noopener">
+										<svg class="ico"><use href="#i-map"/></svg>
+										<span>الاتجاهات عبر خرائط غوغل · Google Directions</span>
+									</a>
+								<% } %>
+							</div>
+						</li>
+					<% } %>
+					<% if (settings.hours) { %>
+						<li class="visit-card">
+							<span class="visit-card__ico"><svg class="ico"><use href="#i-clock"/></svg></span>
+							<div>
+								<strong>ساعات العمل <small lang="en" dir="ltr">Hours</small></strong>
+								<p><%= settings.hours %><% if (settings.hoursEn) { %> <span lang="en" dir="ltr">· <%= settings.hoursEn %></span><% } %></p>
+							</div>
+						</li>
+					<% } %>
+					<li class="visit-card">
+						<span class="visit-card__ico"><svg class="ico"><use href="#i-phone"/></svg></span>
+						<div>
+							<strong>الهاتف والتوصيل <small lang="en" dir="ltr">Phone & Delivery</small></strong>
+							<p class="visit-phones">
+								<% if (settings.contactPhone) { %><a href="<%= telHref(settings.contactPhone) %>" dir="ltr"><%= settings.contactPhone %></a><% } %>
+								<% if (settings.contactPhoneAlt) { %><span class="sep">·</span><a href="<%= telHref(settings.contactPhoneAlt) %>" dir="ltr"><%= settings.contactPhoneAlt %></a><% } %>
+							</p>
+						</div>
+					</li>
+				</ul>
+
+				<div class="visit-actions">
+					<% if (whatsappUrl) { %>
+						<a class="btn btn-sage" href="<%= whatsappUrl %>" target="_blank" rel="noopener">
+							<svg class="ico"><use href="#i-wa"/></svg>
+							<span>تواصل عبر واتساب</span>
+						</a>
+					<% } %>
+					<% if (settings.mapsUrl) { %>
+						<a class="btn btn-outline" href="<%= settings.mapsUrl %>" target="_blank" rel="noopener">
+							<svg class="ico"><use href="#i-map"/></svg>
+							<span>الاتجاهات على الخريطة</span>
+						</a>
+					<% } %>
+				</div>
+
+				<% if (socials.length) { %>
+					<div class="contact-socials">
+						<% socials.forEach(function (social) { %>
+							<a href="<%= settings.social[social.key] %>" target="_blank" rel="noopener">
+								<svg class="ico"><use href="#<%= social.icon %>"/></svg>
+								<span><%= social.label %></span>
+							</a>
+						<% }) %>
+					</div>
+				<% } %>
+			</div>
+		</div>
+
+		<div class="contact-bottom-grid">
+			<div class="contact-form-card">
+				<%- include('partials/ornament', { tone: 'start' }) %>
+				<%- include('partials/bi', { ar: 'راسلونا أو احجزوا طاولة', en: 'Write to Us or Book a Table', tag: 'h2', className: 'section-title' }) %>
+				<p class="contact-form-card__note">نرد عليكم بأقرب وقت ممكن لحجوزات الطاولات، المناسبات، أو أي استفسار.</p>
+				<%- include('partials/contact-form') %>
+			</div>
+
+			<% if (mapSrc) { %>
+				<div class="contact-map-card">
+					<div class="map-frame map-frame--tall">
+						<iframe title="خريطة بيت ستي في ساحة الدكوانة" src="<%= mapSrc %>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+					</div>
+				</div>
+			<% } %>
+		</div>
+	</div>
+</section>

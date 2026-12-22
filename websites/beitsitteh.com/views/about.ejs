@@ -1,0 +1,123 @@
+<%- include('partials/page-hero') %>
+
+<section class="section section--stone about-page-story">
+	<div class="container">
+		<div class="about-layout about-layout--page">
+			<article class="about-story">
+				<%- include('partials/ornament', { tone: 'start' }) %>
+				<%- include('partials/bi', { ar: 'حكاية بيت ستي', en: 'The Story of the House', tag: 'p', className: 'eyebrow' }) %>
+				<%- include('partials/bi', { ar: 'البيت هو البيت… والحكاية بعدا حلوة', en: 'An Old Lebanese House in the Heart of Dekwaneh', tag: 'h2', className: 'section-title' }) %>
+
+				<div class="about-prose">
+					<div class="about-text rte-content"><%- page.content %></div>
+					<% if (page.contentEn) { %>
+						<div class="about-text about-text--en rte-content" lang="en" dir="ltr"><%- page.contentEn %></div>
+					<% } %>
+				</div>
+
+				<div class="house-pillars">
+					<article class="pillar-card">
+						<span class="pillar-card__num" aria-hidden="true">٠١</span>
+						<h3>لقمة ستي</h3>
+						<p>مكونات بلدية، عجينة الصاج الطازجة كل صباح، ومازة محضّرة على الأصول.</p>
+					</article>
+					<article class="pillar-card">
+						<span class="pillar-card__num" aria-hidden="true">٠٢</span>
+						<h3>عمارة الحجر والقرميد</h3>
+						<p>قعدة لبنانية، صوبيا حطب بالشتي، وجنينة خضرا تحكي دفء الضيعة بقلب الدكوانة.</p>
+					</article>
+					<article class="pillar-card">
+						<span class="pillar-card__num" aria-hidden="true">٠٣</span>
+						<h3>قعدة لكل الأوقات</h3>
+						<p>من ترويقة الصبح والقهوة، إلى غداء العائلة، حتى سهرة الأركيلة وكأس العرق.</p>
+					</article>
+				</div>
+			</article>
+
+			<div class="about-visual">
+				<figure class="arch-card arch-card--poster">
+					<a href="/uploads/site/poster-stone.webp" data-gallery-item data-caption="بيت ستي — ساحة الدكوانة">
+						<img src="/uploads/site/poster-stone.webp" alt="بيت ستي في ساحة الدكوانة" width="1168" height="1600" loading="lazy" />
+					</a>
+				</figure>
+				<figure class="heirloom-frame" aria-label="بيت ستي">
+					<div class="heirloom-frame__inner">
+						<img src="/uploads/site/portrait.webp" alt="بيت ستي" width="254" height="369" loading="lazy" />
+					</div>
+				</figure>
+			</div>
+		</div>
+
+		<figure class="triptych-banner">
+			<div class="triptych-banner__frame">
+				<img src="/uploads/site/triptych-arches.webp" alt="البيت هو البيت، والحكاية بعدا حلوة، بس بنفس جديد" width="781" height="271" loading="lazy" />
+			</div>
+			<figcaption>
+				<span>«البيت هو البيت… والحكاية بعدا حلوة، بس بنفس جديد»</span>
+				<small lang="en" dir="ltr">Traditional stone arches, warm coffee, and fresh hospitality</small>
+			</figcaption>
+		</figure>
+	</div>
+</section>
+
+<section class="section section--parchment about-spaces">
+	<div class="container">
+		<header class="section-head section-head--center">
+			<%- include('partials/ornament') %>
+			<%- include('partials/bi', { ar: 'أجواء البيت', en: 'Inside Beit Sitteh', tag: 'h2', className: 'section-title' }) %>
+			<p class="section-intro">جولة سريعة بين زوايا بيت ستي في ساحة الدكوانة.</p>
+		</header>
+
+		<div class="spaces-grid">
+			<figure class="space-card space-card--wide">
+				<a class="space-card__link" href="/uploads/site/interior-bar.webp" data-gallery-item data-caption="البار الحجري والقرميد">
+					<img src="/uploads/site/interior-bar.webp" alt="البار الحجري والقرميد" loading="lazy" />
+					<figcaption class="space-card__overlay">
+						<span class="space-card__title">البار الحجري والقرميد</span>
+						<span class="space-card__en" lang="en" dir="ltr">Stone Bar & Terracotta Canopy</span>
+					</figcaption>
+				</a>
+			</figure>
+			<figure class="space-card space-card--tall">
+				<a class="space-card__link" href="/uploads/site/interior-garden.webp" data-gallery-item data-caption="الجنينة وقعدة الصوبيا">
+					<img src="/uploads/site/interior-garden.webp" alt="الجنينة وقعدة الصوبيا" loading="lazy" />
+					<figcaption class="space-card__overlay">
+						<span class="space-card__title">الجنينة وقعدة الصوبيا</span>
+						<span class="space-card__en" lang="en" dir="ltr">Garden Conservatory</span>
+					</figcaption>
+				</a>
+			</figure>
+			<figure class="space-card space-card--standard">
+				<a class="space-card__link" href="/uploads/site/interior-hall.webp" data-gallery-item data-caption="قاعة الحجر والضيافة">
+					<img src="/uploads/site/interior-hall.webp" alt="قاعة الحجر والضيافة" loading="lazy" />
+					<figcaption class="space-card__overlay">
+						<span class="space-card__title">قاعة الحجر والضيافة</span>
+						<span class="space-card__en" lang="en" dir="ltr">Limestone Dining Hall</span>
+					</figcaption>
+				</a>
+			</figure>
+			<figure class="space-card space-card--standard">
+				<a class="space-card__link" href="/uploads/site/interior-spirits.webp" data-gallery-item data-caption="سهرة المسا والعرق">
+					<img src="/uploads/site/interior-spirits.webp" alt="سهرة المسا والعرق" loading="lazy" />
+					<figcaption class="space-card__overlay">
+						<span class="space-card__title">سهرة المسا والعرق</span>
+						<span class="space-card__en" lang="en" dir="ltr">Evening Bar & Arak</span>
+					</figcaption>
+				</a>
+			</figure>
+		</div>
+
+		<%- include('partials/gallery') %>
+
+		<div class="about-cta-band">
+			<div>
+				<h3>تفضلوا عالسفرة</h3>
+				<p>تصفحوا قائمة بيت ستي الكاملة أو احجزوا طاولتكم في ساحة الدكوانة.</p>
+			</div>
+			<div class="about-cta-band__actions">
+				<a class="btn btn-primary" href="/menu">تصفّح القائمة <span class="btn-en" lang="en" dir="ltr">Menu</span></a>
+				<a class="btn btn-outline" href="/contact">زورونا وتواصلوا معنا <span class="btn-en" lang="en" dir="ltr">Visit</span></a>
+			</div>
+		</div>
+	</div>
+</section>

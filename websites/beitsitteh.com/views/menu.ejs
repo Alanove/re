@@ -1,0 +1,158 @@
+<%
+	const groups = locals.menuGroups || [];
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+%>
+<%- include('partials/page-hero') %>
+
+<section class="section section--stone menu-page" data-menu-page>
+	<div class="container">
+		<div class="menu-order-bar">
+			<div class="menu-order-bar__copy">
+				<img src="/uploads/site/logo-olive.webp" alt="" width="48" height="44" aria-hidden="true" />
+				<div>
+					<strong>الأسعار بالدولار الأميركي · التوصيل متوفر يومياً</strong>
+					<span lang="en" dir="ltr">Prices in USD as on our house menu · Dine-in & Delivery until midnight</span>
+				</div>
+			</div>
+			<div class="menu-order-bar__actions">
+				<% if (settings.contactPhone) { %>
+					<a class="btn btn-outline btn-sm" href="<%= telHref(settings.contactPhone) %>">
+						<svg class="ico"><use href="#i-phone"/></svg>
+						<span dir="ltr"><%= settings.contactPhone %></span>
+					</a>
+				<% } %>
+				<% if (whatsappUrl) { %>
+					<a class="btn btn-sage btn-sm" href="<%= whatsappUrl %>" target="_blank" rel="noopener">
+						<svg class="ico"><use href="#i-wa"/></svg>
+						<span>اطلب عبر واتساب</span>
+					</a>
+				<% } %>
+			</div>
+		</div>
+
+		<div class="menu-controls" data-menu-controls>
+			<div class="menu-controls__top">
+				<div class="menu-search">
+					<svg class="ico menu-search__ico" aria-hidden="true"><use href="#i-search"/></svg>
+					<label class="sr-only" for="menu-search-input">ابحث في القائمة</label>
+					<input
+						id="menu-search-input"
+						type="search"
+						class="menu-search__input"
+						placeholder="ابحث عن طبق… منقوشة، لبنة، حلوم، عرق، Pizza…"
+						autocomplete="off"
+						data-menu-search
+					/>
+					<button type="button" class="menu-search__clear" data-menu-clear hidden aria-label="مسح البحث">
+						<svg class="ico"><use href="#i-close"/></svg>
+					</button>
+				</div>
+
+				<% if (groups.length > 1) { %>
+					<div class="menu-filter-pills" role="tablist" aria-label="تصفية أقسام القائمة">
+						<button type="button" class="filter-pill is-active" data-moment-filter="all" aria-selected="true">
+							<span>الكل</span>
+							<small><%= locals.totalMenuItems || 0 %></small>
+						</button>
+						<% groups.forEach(function (group) { %>
+							<button type="button" class="filter-pill" data-moment-filter="<%= group.id %>" aria-selected="false">
+								<span><%= group.titleAr %></span>
+								<small><%= group.totalItems %></small>
+							</button>
+						<% }) %>
+					</div>
+				<% } %>
+			</div>
+
+			<nav class="menu-jump-rail" aria-label="أقسام القائمة" data-menu-rail>
+				<% groups.forEach(function (group) { %>
+					<% group.categories.forEach(function (category) { %>
+						<a href="#<%= category.key %>" class="jump-chip" data-jump-chip="<%= category.key %>" data-group="<%= group.id %>">
+							<span><%= category.nameAr %></span>
+							<% if (category.nameEn) { %><small lang="en" dir="ltr"><%= category.nameEn %></small><% } %>
+						</a>
+					<% }) %>
+				<% }) %>
+			</nav>
+		</div>
+
+		<p class="menu-search-status" data-menu-status hidden role="status" aria-live="polite"></p>
+
+		<div class="menu-sections" data-menu-sections>
+			<% groups.forEach(function (group) { %>
+				<div class="menu-moment-group" data-group-section="<%= group.id %>">
+					<header class="menu-moment-head">
+						<%- include('partials/ornament', { tone: 'start' }) %>
+						<div class="menu-moment-head__titles">
+							<h2><%= group.titleAr %></h2>
+							<span lang="en" dir="ltr"><%= group.titleEn %></span>
+						</div>
+						<p><%= group.subtitleAr %></p>
+					</header>
+
+					<% group.categories.forEach(function (category) { %>
+						<section class="menu-card-block" id="<%= category.key %>" data-category-block="<%= category.key %>" data-group="<%= group.id %>">
+							<header class="menu-card-block__head">
+								<div>
+									<h3><%= category.nameAr %></h3>
+									<% if (category.nameEn) { %><p lang="en" dir="ltr"><%= category.nameEn %></p><% } %>
+								</div>
+								<span class="menu-card-block__count"><%= formatItemCount(category.items.length) %></span>
+							</header>
+
+							<ul class="dish-grid">
+								<% category.items.forEach(function (item) { %>
+									<%
+										const searchBlob = [category.nameAr, category.nameEn, item.nameAr, item.nameEn, item.descriptionAr, item.descriptionEn].filter(Boolean).join(' ').toLowerCase();
+									%>
+									<li class="dish-item<%= item.image ? ' has-photo' : '' %>" data-dish-item data-search="<%= searchBlob %>">
+										<% if (item.image) { %>
+											<figure class="dish-item__photo">
+												<img src="<%= thumbUrl(item.image) %>" alt="<%= item.nameAr %>" width="<%= item.imageWidth || 140 %>" height="<%= item.imageHeight || 140 %>" loading="lazy" />
+											</figure>
+										<% } %>
+										<div class="dish-item__body">
+											<div class="dish-item__top">
+												<div class="dish-item__names">
+													<strong><%= item.nameAr %></strong>
+													<% if (item.nameEn) { %><span lang="en" dir="ltr"><%= item.nameEn %></span><% } %>
+												</div>
+												<% if (!(item.variants && item.variants.length) && item.price) { %>
+													<span class="dish-item__dots" aria-hidden="true"></span>
+													<span class="dish-item__price" dir="ltr"><%= item.price %></span>
+												<% } %>
+											</div>
+
+											<% if (item.variants && item.variants.length) { %>
+												<div class="dish-variants">
+													<% item.variants.forEach(function (variant) { %>
+														<span class="dish-variant">
+															<span><%= variant.label %><% if (variant.labelEn) { %> <small lang="en" dir="ltr"><%= variant.labelEn %></small><% } %></span>
+															<b dir="ltr"><%= variant.price %></b>
+														</span>
+													<% }) %>
+												</div>
+											<% } %>
+
+											<% if (item.descriptionAr) { %><p class="dish-item__desc"><%= item.descriptionAr %></p><% } %>
+											<% if (item.descriptionEn) { %><p class="dish-item__desc dish-item__desc--en" lang="en" dir="ltr"><%= item.descriptionEn %></p><% } %>
+										</div>
+									</li>
+								<% }) %>
+							</ul>
+						</section>
+					<% }) %>
+				</div>
+			<% }) %>
+
+			<% if (!menuCategories.length) { %>
+				<p class="empty-note">القائمة قيد التحديث. <span lang="en" dir="ltr">The menu is being updated.</span></p>
+			<% } %>
+
+			<div class="menu-empty" data-menu-empty hidden>
+				<p>لم نجد أي طبق يطابق بحثكم.</p>
+				<button type="button" class="btn btn-outline btn-sm" data-menu-reset>عرض كل القائمة</button>
+			</div>
+		</div>
+	</div>
+</section>

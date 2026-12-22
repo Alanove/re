@@ -1,0 +1,15 @@
+<%
+	const captchaId = locals.captchaId || 'captcha';
+	const captchaError = locals.captchaError || '';
+%>
+<div class="form-captcha">
+	<input type="hidden" name="captcha" value="" />
+	<div class="site-captcha" data-captcha-status
+		data-text-idle="الحماية من الرسائل المزعجة جاهزة."
+		data-text-solving="جارٍ التحقق..."
+		data-text-ready="تم التحقق. يمكنكم إرسال النموذج."
+		data-text-error="تعذر إكمال التحقق."
+		data-text-retry="حاولوا مرة أخرى"></div>
+	<noscript><p class="site-captcha-noscript">يرجى تشغيل جافاسكربت لإرسال النموذج.</p></noscript>
+	<p class="form-error" id="<%= captchaId %>-error" data-error-for="captcha"><%= captchaError %></p>
+</div>

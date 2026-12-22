@@ -1,0 +1,28 @@
+---
+description: beitsitteh.com - Arabic-first resto-café CMS, flyer theme, food menu data
+globs: websites/beitsitteh.com/**
+alwaysApply: false
+---
+
+# beitsitteh.com: project rules
+
+Site rule for `websites/beitsitteh.com/`. It applies in addition to the global rules in `.cursor/rules/`; where they conflict, the global rules win. Paths are relative to the site folder.
+
+## Site shape
+- Arabic-first, right to left (`<html lang="ar" dir="rtl">`). English sits under Arabic on headings, home copy, menu names and key UI labels. Admin stays in English, with Arabic and English fields side by side.
+- Shared Node.js JSON CMS on port **3106**. No legacy site to import. Brand files live in `docs/`.
+- Public pages: Home, `/menu`, `/about`, `/contact`. Food menu is `data/menu.json` (categories and dishes), edited under Admin > Food Menu. Nav menus stay under Admin > Menus.
+- Captcha scopes: `admin-login`, `contact`.
+- Contact: Al Sa7a, Dekwaneh (`ساحة الدكانة`); phones `81 774 010` and `70 937 043`; map `33.87771, 35.550222`. Social: Instagram `beitsitteh`, TikTok `@beit.sitteh`, Facebook share URL, Google Maps listing.
+
+## Brand palette (sampled from the logo)
+- Source: `docs/Beit Sitteh logo variations-02.png`, stored as `public/uploads/site/logo.webp`.
+- Burgundy wordmark `#641117` (white text 12.85:1). Dark shade `#4a0d12`.
+- Sage tulip accent `#258467` is the logo reference. Text and buttons use `#1d6b53` so contrast passes AA (6.40:1).
+- Warm stone/cream neutrals from the flyer photos: paper `#f7f1ea`, surface `#fffaf6`, ink `#2c211c`.
+- Favicon and About portrait: `docs/Beit Sitteh logo variations-06.png`.
+- Fonts: Noto Naskh Arabic and Readex Pro, self-hosted woff2 in `public/fonts/`.
+
+## Media
+- Header logo, favicon, hero and about images go through `imageProcessingService` and are stored as WebP with `-thumb.webp` siblings (favicon stays PNG).
+- Dish photos stay empty until a real plate photo is uploaded. Do not invent dish photography.

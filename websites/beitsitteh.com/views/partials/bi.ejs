@@ -1,0 +1,12 @@
+<%
+	const arText = typeof ar === 'string' ? ar : '';
+	const enText = typeof en === 'string' ? en : '';
+	const tagName = typeof tag === 'string' && tag ? tag : 'span';
+	const extraClass = typeof className === 'string' ? className : '';
+%>
+<% if (arText || enText) { %>
+	<<%= tagName %> class="bi<%= extraClass ? ' ' + extraClass : '' %>">
+		<% if (arText) { %><span class="bi-ar"><%= arText %></span><% } %>
+		<% if (enText) { %><span class="bi-en" lang="en" dir="ltr"><%= enText %></span><% } %>
+	</<%= tagName %>>
+<% } %>

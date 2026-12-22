@@ -1,0 +1,128 @@
+@use 'tokens' as t;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  min-height: t.$tap;
+  max-width: 100%;
+  padding: 0.72rem 1.45rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: t.$font-ui;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+
+  @media (max-width: 520px) {
+    white-space: normal;
+  }
+
+  .btn-en {
+    font-family: t.$font-en-display;
+    font-size: 1.02em;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &[disabled] {
+    opacity: 0.65;
+    cursor: wait;
+  }
+}
+
+.btn-lg {
+  min-height: 52px;
+  padding: 0.85rem 1.8rem;
+  font-size: 1rem;
+
+  @media (max-width: 520px) {
+    padding: 0.8rem 1.25rem;
+    font-size: 0.94rem;
+  }
+}
+
+.btn-sm {
+  min-height: 38px;
+  padding: 0.5rem 1.05rem;
+  font-size: 0.85rem;
+}
+
+.btn-primary {
+  background: t.$burgundy;
+  color: t.$surface;
+  border-color: rgba(215, 178, 114, 0.35);
+  box-shadow: 0 10px 26px rgba(100, 17, 23, 0.28);
+
+  &:hover {
+    background: t.$burgundy-dark;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(100, 17, 23, 0.34);
+  }
+}
+
+.btn-sage {
+  background: t.$olive;
+  color: t.$surface;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 24px rgba(43, 91, 70, 0.25);
+
+  &:hover {
+    background: t.$olive-dark;
+    transform: translateY(-2px);
+  }
+}
+
+.btn-plaque {
+  background: t.$burgundy;
+  color: t.$surface;
+  border-color: rgba(215, 178, 114, 0.45);
+  padding: 0.52rem 1.2rem;
+  min-height: 40px;
+  font-size: 0.88rem;
+
+  &:hover {
+    background: t.$burgundy-dark;
+    transform: translateY(-1px);
+  }
+}
+
+.btn-outline {
+  background: transparent;
+  color: t.$burgundy;
+  border-color: t.$burgundy;
+
+  &:hover {
+    background: t.$burgundy;
+    color: t.$surface;
+    transform: translateY(-1px);
+  }
+}
+
+.btn-outline-light {
+  background: rgba(31, 21, 17, 0.45);
+  backdrop-filter: blur(8px);
+  color: t.$parchment;
+  border-color: rgba(215, 178, 114, 0.65);
+
+  &:hover {
+    background: rgba(250, 246, 238, 0.16);
+    border-color: t.$parchment;
+    transform: translateY(-2px);
+  }
+}

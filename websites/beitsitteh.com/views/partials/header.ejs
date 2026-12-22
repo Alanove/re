@@ -1,0 +1,77 @@
+<%
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const socials = [
+		{ key: 'instagram', label: 'Instagram', icon: 'i-ig' },
+		{ key: 'tiktok', label: 'TikTok', icon: 'i-tt' },
+		{ key: 'facebook', label: 'Facebook', icon: 'i-fb' }
+	].filter(function (s) { return settings.social && settings.social[s.key]; });
+	const navEnByUrl = {
+		'/': 'Home',
+		'/menu': 'Menu',
+		'/about': 'About',
+		'/contact': 'Contact'
+	};
+%>
+<header class="site-header" data-header>
+	<div class="container header-inner">
+		<a class="brand" href="/" aria-label="<%= settings.siteName %>">
+			<span class="brand-plaque">
+				<% if (settings.logo) { %>
+					<img src="<%= settings.logo %>" alt="<%= settings.siteName %>" width="142" height="69" />
+				<% } else { %>
+					<span><%= settings.siteName %></span>
+				<% } %>
+			</span>
+		</a>
+
+		<nav class="nav" aria-label="القائمة الرئيسية">
+			<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+				<span class="sr-only">القائمة</span>
+				<span class="bars" aria-hidden="true"></span>
+			</button>
+			<div class="nav-drawer" id="nav-menu" data-nav-menu>
+				<ul class="nav-menu">
+					<% mainMenu.forEach(function (item) { %>
+						<% const enLabel = navEnByUrl[item.url] || ''; %>
+						<li>
+							<a href="<%= item.url %>"<%= item.current ? ' class="is-active" aria-current="page"' : '' %>>
+								<span class="nav-label">
+									<span><%= item.title %></span>
+									<% if (enLabel) { %><span class="nav-en" lang="en" dir="ltr"><%= enLabel %></span><% } %>
+								</span>
+							</a>
+						</li>
+					<% }) %>
+				</ul>
+				<div class="nav-drawer__footer">
+					<% if (settings.contactPhone) { %>
+						<a class="btn btn-primary btn-sm" href="<%= telHref(settings.contactPhone) %>">
+							<svg class="ico"><use href="#i-phone"/></svg>
+							<span dir="ltr"><%= settings.contactPhone %></span>
+						</a>
+					<% } %>
+					<% if (socials.length) { %>
+						<div class="header-social">
+							<% socials.forEach(function (social) { %>
+								<a href="<%= settings.social[social.key] %>" aria-label="<%= social.label %>" target="_blank" rel="noopener"><svg class="ico"><use href="#<%= social.icon %>"/></svg></a>
+							<% }) %>
+						</div>
+					<% } %>
+				</div>
+			</div>
+		</nav>
+
+		<div class="header-actions">
+			<% if (settings.contactPhone) { %>
+				<a class="header-phone" href="<%= telHref(settings.contactPhone) %>" aria-label="اتصل ببيت ستي">
+					<svg class="ico"><use href="#i-phone"/></svg>
+					<span dir="ltr"><%= settings.contactPhone %></span>
+				</a>
+			<% } %>
+			<a class="btn btn-plaque" href="/menu">
+				<span>القائمة</span>
+				<span class="btn-en" lang="en" dir="ltr">Menu</span>
+			</a>
+		</div>
+	</div>
+</header>

@@ -1,0 +1,17 @@
+<section class="page-hero">
+	<% if (page.heroImage) { %>
+		<div class="page-hero__media" aria-hidden="true">
+			<img src="<%= page.heroImage %>" alt="" fetchpriority="high" />
+		</div>
+	<% } %>
+	<div class="page-hero__shade" aria-hidden="true"></div>
+	<div class="container page-hero__content">
+		<%- include('breadcrumbs') %>
+		<%- include('ornament', { tone: 'light' }) %>
+		<%- include('bi', { ar: page.header || page.title, en: page.headerEn || page.titleEn, tag: 'h1', className: 'page-hero__title' }) %>
+		<% if (page.lead || page.leadEn || page.summary || page.summaryEn) { %>
+			<%- include('bi', { ar: page.lead || page.summary, en: page.leadEn || page.summaryEn, tag: 'p', className: 'page-hero__lead' }) %>
+		<% } %>
+	</div>
+	<div class="balat-border balat-border--subtle" aria-hidden="true"></div>
+</section>

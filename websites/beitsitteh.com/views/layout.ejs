@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="no-js">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title><%= seo.title %></title>
+	<% if (seo.description) { %><meta name="description" content="<%= seo.description %>" /><% } %>
+	<% if (seo.keywords) { %><meta name="keywords" content="<%= seo.keywords %>" /><% } %>
+	<link rel="canonical" href="<%= seo.canonical %>" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="ar_LB" />
+	<meta property="og:site_name" content="<%= settings.siteName %>" />
+	<meta property="og:title" content="<%= seo.title %>" />
+	<% if (seo.description) { %><meta property="og:description" content="<%= seo.description %>" /><% } %>
+	<meta property="og:url" content="<%= seo.canonical %>" />
+	<% if (seo.image) { %><meta property="og:image" content="<%= /^https?:/.test(seo.image) ? seo.image : baseUrl + seo.image %>" /><% } %>
+	<meta name="theme-color" content="<%= settings.themeColor %>" />
+	<% if (settings.favicon) { %><link rel="icon" href="<%= settings.favicon %>" /><% } %>
+	<link rel="preload" href="/fonts/amiri-700-arabic.woff2" as="font" type="font/woff2" crossorigin />
+	<link rel="preload" href="/fonts/readex-pro-400-arabic.woff2" as="font" type="font/woff2" crossorigin />
+	<link rel="stylesheet" href="/css/main.css?v=<%= assetVersion %>" />
+	<link rel="stylesheet" href="/admin/editor/rte-content.css?v=<%= assetVersion %>" />
+	<% if (locals.loadContactCaptcha) { %>
+		<link rel="stylesheet" href="/captcha/captcha.css?v=<%= assetVersion %>" />
+		<script src="/captcha/captcha.js?v=<%= assetVersion %>" defer data-captcha-url="/captcha/challenge"></script>
+	<% } %>
+	<script src="/js/site.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body class="<%= locals.bodyClass || '' %>">
+	<%- include('partials/icons') %>
+	<a class="skip-link" href="#main">انتقل إلى المحتوى</a>
+	<%- include('partials/header') %>
+	<main id="main">
+		<%- body %>
+	</main>
+	<%- include('partials/footer') %>
+	<%- include('partials/lightbox') %>
+	<% if (whatsappUrl) { %>
+		<a class="whatsapp-fab" href="<%= whatsappUrl %>" target="_blank" rel="noopener" aria-label="تواصل عبر واتساب">
+			<svg class="ico"><use href="#i-wa"/></svg>
+			<span class="whatsapp-fab__label">واتساب</span>
+		</a>
+	<% } %>
+	<%
+		const mobileTelHref = settings.contactPhone ? 'tel:' + String(settings.contactPhone).replace(/[^+\d]/g, '') : '';
+		const mobileMapUrl = settings.mapsUrl || (settings.social && settings.social.maps) || '/contact';
+	%>
+	<nav class="mobile-bar" aria-label="إجراءات سريعة">
+		<a href="/menu" class="mobile-bar__item<%= currentPath === '/menu' ? ' is-active' : '' %>">
+			<svg class="ico"><use href="#i-menu-book"/></svg>
+			<span>القائمة</span>
+		</a>
+		<% if (mobileTelHref) { %>
+			<a href="<%= mobileTelHref %>" class="mobile-bar__item">
+				<svg class="ico"><use href="#i-phone"/></svg>
+				<span>اتصل</span>
+			</a>
+		<% } %>
+		<% if (whatsappUrl) { %>
+			<a href="<%= whatsappUrl %>" target="_blank" rel="noopener" class="mobile-bar__item mobile-bar__item--wa">
+				<svg class="ico"><use href="#i-wa"/></svg>
+				<span>واتساب</span>
+			</a>
+		<% } %>
+		<a href="<%= mobileMapUrl %>"<% if (/^https?:/.test(mobileMapUrl)) { %> target="_blank" rel="noopener"<% } %> class="mobile-bar__item">
+			<svg class="ico"><use href="#i-pin"/></svg>
+			<span>الموقع</span>
+		</a>
+	</nav>
+</body>
+</html>

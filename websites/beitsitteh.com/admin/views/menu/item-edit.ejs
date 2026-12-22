@@ -1,0 +1,97 @@
+<%
+	const action = isCreate ? '/admin/menu/items/create' : '/admin/menu/items/' + item.id + '/edit';
+	const fieldClass = function (name) { return errors[name] ? 'form-control is-invalid' : 'form-control'; };
+	const variants = item.variants && item.variants.length ? item.variants : [{ label: '', labelEn: '', price: '' }];
+%>
+<form method="POST" action="<%= action %>?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" novalidate>
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="row">
+		<div class="col-xl-8">
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Dish</h4></div>
+				<div class="panel-body">
+					<div class="row g-3">
+						<div class="col-md-6">
+							<label class="form-label" for="nameAr">Arabic name <span class="text-danger">*</span></label>
+							<input type="text" class="<%= fieldClass('nameAr') %>" id="nameAr" name="nameAr" value="<%= item.nameAr %>" required maxlength="160" dir="rtl" />
+							<%- include('../partials/field-error', { name: 'nameAr' }) %>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="nameEn">English name</label>
+							<input type="text" class="<%= fieldClass('nameEn') %>" id="nameEn" name="nameEn" value="<%= item.nameEn || '' %>" maxlength="160" />
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="descriptionAr">Arabic description</label>
+							<textarea class="<%= fieldClass('descriptionAr') %>" id="descriptionAr" name="descriptionAr" rows="3" maxlength="400" dir="rtl"><%= item.descriptionAr || '' %></textarea>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="descriptionEn">English description</label>
+							<textarea class="<%= fieldClass('descriptionEn') %>" id="descriptionEn" name="descriptionEn" rows="3" maxlength="400"><%= item.descriptionEn || '' %></textarea>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label" for="categoryId">Category <span class="text-danger">*</span></label>
+							<select class="form-select <%= errors.categoryId ? 'is-invalid' : '' %>" id="categoryId" name="categoryId" required>
+								<option value="">— Choose —</option>
+								<% categories.forEach(function (category) { %>
+									<option value="<%= category.id %>" <%= Number(item.categoryId) === category.id ? 'selected' : '' %>><%= category.nameEn || category.nameAr %></option>
+								<% }) %>
+							</select>
+							<%- include('../partials/field-error', { name: 'categoryId' }) %>
+						</div>
+						<div class="col-md-3">
+							<label class="form-label" for="price">Single price</label>
+							<input type="text" class="<%= fieldClass('price') %>" id="price" name="price" value="<%= item.price || '' %>" maxlength="40" placeholder="$6" />
+							<small class="text-muted">Leave empty when the dish has size or glass/bottle prices.</small>
+						</div>
+						<div class="col-md-3">
+							<label class="form-label" for="sort">Sort</label>
+							<input type="number" class="<%= fieldClass('sort') %>" id="sort" name="sort" value="<%= item.sort %>" min="0" />
+						</div>
+					</div>
+					<hr />
+					<h5>Priced variants</h5>
+					<p class="text-muted small">Use these for pizza sizes, whiskey glass/bottle, or similar. Leave blank to use the single price.</p>
+					<div data-repeater data-max="8" data-repeater-name="variants">
+						<div data-repeater-list>
+							<% variants.forEach(function (variant, i) { %>
+								<div class="row g-2 mb-2" data-repeater-row>
+									<div class="col-md-4"><input type="text" class="form-control" name="variants[<%= i %>][label]" value="<%= variant.label || '' %>" placeholder="كأس / صغير" maxlength="40" dir="rtl" /></div>
+									<div class="col-md-4"><input type="text" class="form-control" name="variants[<%= i %>][labelEn]" value="<%= variant.labelEn || '' %>" placeholder="Glass / S" maxlength="40" /></div>
+									<div class="col-md-3"><input type="text" class="form-control" name="variants[<%= i %>][price]" value="<%= variant.price || '' %>" placeholder="$7" maxlength="40" /></div>
+									<div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100" data-repeater-remove aria-label="Remove variant"><i class="fa fa-trash"></i></button></div>
+								</div>
+							<% }) %>
+						</div>
+						<template data-repeater-template>
+							<div class="row g-2 mb-2" data-repeater-row>
+								<div class="col-md-4"><input type="text" class="form-control" name="variants[99][label]" placeholder="كأس / صغير" maxlength="40" dir="rtl" /></div>
+								<div class="col-md-4"><input type="text" class="form-control" name="variants[99][labelEn]" placeholder="Glass / S" maxlength="40" /></div>
+								<div class="col-md-3"><input type="text" class="form-control" name="variants[99][price]" placeholder="$7" maxlength="40" /></div>
+								<div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100" data-repeater-remove aria-label="Remove variant"><i class="fa fa-trash"></i></button></div>
+							</div>
+						</template>
+						<button type="button" class="btn btn-default btn-sm" data-repeater-add>Add variant</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-xl-4">
+			<div class="panel panel-inverse admin-sticky">
+				<div class="panel-heading"><h4 class="panel-title">Publish &amp; photo</h4></div>
+				<div class="panel-body">
+					<div class="form-check form-switch mb-3">
+						<input class="form-check-input" type="checkbox" id="published" name="published" value="1" <%= item.published ? 'checked' : '' %> />
+						<label class="form-check-label" for="published">Published</label>
+					</div>
+					<label class="form-label" for="imageFile">Dish photo</label>
+					<%- include('../partials/media-picker', { id: 'imageFile', field: 'imageFile', kind: 'image', current: item.image || '', valueName: 'image', removeName: 'removeImage', label: 'dish photo', preset: 'product', hint: 'Optional. JPEG, PNG, GIF or WebP up to 8 MB. Saved as WebP with the product size preset.' }) %>
+					<%- include('../partials/field-error', { name: 'image' }) %>
+					<div class="d-flex gap-2 mt-3">
+						<button type="submit" class="btn btn-success flex-fill"><i class="fa fa-save me-1"></i> Save</button>
+						<a href="/admin/menu" class="btn btn-default">Cancel</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>

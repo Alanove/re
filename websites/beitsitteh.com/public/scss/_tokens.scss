@@ -1,0 +1,76 @@
+// Beit Sitteh — Old Lebanese Heritage House Design Tokens
+// Sampled from the Dekwaneh limestone facade, terracotta roof (qarmeed),
+// weathered olive shutters, and signature burgundy calligraphy wordmark.
+
+$burgundy-logo: #641117;
+$burgundy: #641117;
+$burgundy-dark: #450b10;
+$burgundy-deep: #34080c;
+$burgundy-soft: #f5e9ea;
+
+$terracotta: #a3482b;
+$terracotta-soft: #f4e6de;
+
+$sage-logo: #258467;
+$sage: #258467;
+$olive: #2b5b46;
+$olive-dark: #1d4433;
+$sage-soft: #e6f0eb;
+
+$brass: #b68944;
+$brass-light: #d7b272;
+$brass-soft: #f3ead8;
+
+$ink: #231813;
+$ink-soft: #433128;
+$muted: #6f5b4f;
+
+$stone: #f2eadc;
+$stone-deep: #e6d9c4;
+$paper: #f6efe3;
+$parchment: #faf6ee;
+$surface: #fffdf9;
+$walnut: #1f1511;
+$walnut-mid: #2f211b;
+
+$line: #dfd2be;
+$line-strong: #c8b69b;
+$white: #ffffff;
+$error: #9b2c2c;
+
+$font-display: 'Amiri', 'Noto Naskh Arabic', Georgia, serif;
+$font-en-display: 'Cormorant Garamond', Georgia, serif;
+$font-reading: 'Noto Naskh Arabic', 'Times New Roman', serif;
+$font-ui: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
+
+$radius-sm: 10px;
+$radius: 18px;
+$radius-lg: 28px;
+$radius-arch: 180px 180px 18px 18px;
+
+$container: 1180px;
+$header-height: 82px;
+$tap: 44px;
+
+$shadow-sm: 0 6px 20px rgba(35, 24, 19, 0.08);
+$shadow: 0 18px 46px rgba(35, 24, 19, 0.13);
+$shadow-lg: 0 26px 64px rgba(20, 12, 8, 0.24);
+
+// Aliases required by admin/public/css/admin.scss (do not remove)
+$color-primary: $burgundy;
+$color-primary-dark: $burgundy-dark;
+
+$css-colors: (
+  'primary': $burgundy,
+  'primary-dark': $burgundy-dark,
+  'accent': $olive,
+  'on-surface': $ink,
+  'surface': $surface,
+  'white': $white
+);
+
+@mixin color-vars {
+  @each $name, $value in $css-colors {
+    --color-#{$name}: #{$value};
+  }
+}

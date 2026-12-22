@@ -299,6 +299,12 @@ Do not recopy `solu-new` for later sites and do not paste enhancements into site
 - Brand tokens in `public/scss/_tokens.scss` from `docs/feedback-12-21-2026/OAC LOGO.png`: blue `#0873BA`, yellow `#FAE80C`, navy `#062A46`. Contact published address: Beirut Port Logistics Free Zone, lot L2.
 - Legacy `.htm` paths mapped in `data/redirects.json`. Slider and page art under `public/uploads/` (WebP + thumbs).
 
+## Known Beit Sitteh specifics (reference)
+
+- Site folder `websites/beitsitteh.com/`. New Arabic-first resto-café CMS copied from Oceanair, with WWA, memberships and intro video removed. Dev/deploy port **3106**. No legacy site; brand files and the printed menu PDF live in `docs/`. Seed with `npm run prepare:brand`, `npm run seed:content`, `npm run seed:menu`, and `npm run seed:admin`.
+- Public site is RTL. English sits under Arabic on headings, home copy and menu names. Food menu data is `data/menu.json` (Admin > Food Menu), transcribed from `docs/Beit sitteh menu.pdf`. Dish photos stay empty until a real plate photo is uploaded.
+- Tokens sampled from `docs/Beit Sitteh logo variations-02.png`: burgundy `#641117`, sage `#258467` (deepened to `#1d6b53` for text and buttons). Fonts: Noto Naskh Arabic and Readex Pro, self-hosted. Contact: Al Sa7a, Dekwaneh; phones `81 774 010` and `70 937 043`.
+
 ## Known zadwbarakat specifics (reference)
 
 - Site folder `websites/zadwbarakat.com/`, dev port `3054`, server folder `/www/wwwroot/zadwbarakat.com`, aaPanel project `zadwbarakat`. Scaffolded from the FEED Lebanon core with its donation, partner and product modules removed. The site is Arabic and right-to-left by default; there is no workbook. `legacy.localRoot` is `wwwroot/wwwroot` (ignored by git); remove it once `wwwroot` is deleted.
@@ -360,7 +366,7 @@ Four small static backups under `websites/<domain>/` with a gitignored zip and `
 ## Port ledger
 
 - [docs/ports.json](ports.json) records assigned ports from Carmel upward and the next free port. Step is always `2`. After assigning a port, set `next` to that port plus `step`.
-- Carmel: local `3094`, deploy `3096`. Vektor & PI: `3098` (local and deploy). finance.alainhaddad.com: `3100`. R&E India: `3102` (local and deploy). Next: `3104`.
+- Carmel: local `3094`, deploy `3096`. Vektor & PI: `3098` (local and deploy). finance.alainhaddad.com: `3100`. R&E India: `3102` (local and deploy). Oceanair: `3104`. Beit Sitteh: `3106`. Next: `3108`.
 
 ## Known Vektor & PI specifics
 

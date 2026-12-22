@@ -1,0 +1,452 @@
+<%
+	const hero = home.hero;
+	const about = home.about;
+	const menu = home.menu;
+	const visit = home.visit;
+	const office = primaryOffice;
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const mapSrc = office && office.mapQuery
+		? 'https://www.google.com/maps?q=' + encodeURIComponent(office.mapQuery) + '&z=16&output=embed'
+		: '';
+	const directionsUrl = office && office.mapQuery
+		? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(office.mapQuery)
+		: (settings.mapsUrl || '');
+	const visitSocials = [
+		{ key: 'instagram', label: 'Instagram', icon: 'i-ig' },
+		{ key: 'tiktok', label: 'TikTok', icon: 'i-tt' },
+		{ key: 'facebook', label: 'Facebook', icon: 'i-fb' }
+	].filter(function (s) { return settings.social && settings.social[s.key]; });
+	const groups = locals.menuGroups || [];
+	const houseSpaces = [
+		{
+			src: '/uploads/site/interior-bar.webp',
+			titleAr: 'البار الحجري والقرميد',
+			titleEn: 'Stone Bar & Terracotta Canopy',
+			caption: 'حجر لبناني عتيق، قرميد أحمر، وجرار فخار تحت ضوء دافئ',
+			span: 'wide'
+		},
+		{
+			src: '/uploads/site/interior-garden.webp',
+			titleAr: 'الجنينة وقعدة الصوبيا',
+			titleEn: 'Garden Conservatory & Wood Stove',
+			caption: 'قعدة عربية مقلّمة وصوبيا حطب وسط الخضار والشجر',
+			span: 'tall'
+		},
+		{
+			src: '/uploads/site/interior-hall.webp',
+			titleAr: 'قاعة الحجر والضيافة',
+			titleEn: 'The Limestone Dining Hall',
+			caption: 'قاعة واسعة تجمع العائلة والأصحاب على سفرة بيتوتية',
+			span: 'standard'
+		},
+		{
+			src: '/uploads/site/interior-spirits.webp',
+			titleAr: 'سهرة المسا والعرق',
+			titleEn: 'Evening Bar, Arak & Lebanese Wine',
+			caption: 'عرق بلدي، نبيذ لبناني، وجلسة مسائية دافئة بجانب الموقد',
+			span: 'standard'
+		}
+	];
+%>
+
+<% if (hero.enabled) { %>
+<section class="hero" aria-label="أهلاً بكم في بيت ستي">
+	<% if (hero.slides.length) { %>
+		<div class="hero__media" aria-hidden="true" data-slides>
+			<% hero.slides.forEach(function (slide, i) { %>
+				<img class="hero__slide<%= i === 0 ? ' is-active' : '' %>" src="<%= slide.image %>" alt="" loading="<%= i === 0 ? 'eager' : 'lazy' %>"<%= i === 0 ? ' fetchpriority="high"' : '' %> />
+			<% }) %>
+		</div>
+	<% } %>
+	<div class="hero__shade" aria-hidden="true"></div>
+	<div class="hero__arch-glow" aria-hidden="true"></div>
+
+	<div class="container hero__content">
+		<% if (hero.badge || hero.badgeEn) { %>
+			<div class="hero__plaque">
+				<span class="hero__plaque-ar"><%= hero.badge %></span>
+				<% if (hero.badgeEn) { %><span class="hero__plaque-en" lang="en" dir="ltr"><%= hero.badgeEn %></span><% } %>
+			</div>
+		<% } %>
+
+		<%- include('partials/bi', { ar: hero.title, en: hero.titleEn, tag: 'h1', className: 'hero__title' }) %>
+
+		<% if (hero.lead || hero.leadEn) { %>
+			<%- include('partials/bi', { ar: hero.lead, en: hero.leadEn, tag: 'p', className: 'hero__lead' }) %>
+		<% } %>
+
+		<div class="hero__actions">
+			<% if (hero.primaryCta.label && hero.primaryCta.url) { %>
+				<a class="btn btn-primary btn-lg" href="<%= hero.primaryCta.url %>">
+					<svg class="ico"><use href="#i-menu-book"/></svg>
+					<span><%= hero.primaryCta.label %></span>
+					<% if (hero.primaryCta.labelEn) { %><span class="btn-en" lang="en" dir="ltr"><%= hero.primaryCta.labelEn %></span><% } %>
+				</a>
+			<% } %>
+			<% if (hero.secondaryCta.label && hero.secondaryCta.url) { %>
+				<a class="btn btn-outline-light btn-lg" href="<%= hero.secondaryCta.url %>">
+					<svg class="ico"><use href="#i-pin"/></svg>
+					<span><%= hero.secondaryCta.label %></span>
+					<% if (hero.secondaryCta.labelEn) { %><span class="btn-en" lang="en" dir="ltr"><%= hero.secondaryCta.labelEn %></span><% } %>
+				</a>
+			<% } %>
+		</div>
+
+		<% if (hero.slides.length > 1) { %>
+			<div class="hero__dots" role="tablist" aria-label="صور البيت" data-slide-dots>
+				<% hero.slides.forEach(function (_slide, i) { %>
+					<button type="button" class="hero__dot<%= i === 0 ? ' is-active' : '' %>" data-slide-dot="<%= i %>" aria-label="صورة <%= i + 1 %>" aria-selected="<%= i === 0 ? 'true' : 'false' %>"></button>
+				<% }) %>
+			</div>
+		<% } %>
+	</div>
+
+	<div class="hero__ribbon">
+		<div class="container hero__ribbon-inner">
+			<div class="hero__ribbon-item">
+				<svg class="ico"><use href="#i-pin"/></svg>
+				<div>
+					<strong>ساحة الدكوانة</strong>
+					<span lang="en" dir="ltr">Al Sa7a, Dekwaneh</span>
+				</div>
+			</div>
+			<% if (settings.hours) { %>
+				<div class="hero__ribbon-item">
+					<svg class="ico"><use href="#i-clock"/></svg>
+					<div>
+						<strong><%= settings.hours %></strong>
+						<% if (settings.hoursEn) { %><span lang="en" dir="ltr"><%= settings.hoursEn %></span><% } %>
+					</div>
+				</div>
+			<% } %>
+			<div class="hero__ribbon-item">
+				<svg class="ico"><use href="#i-delivery"/></svg>
+				<div>
+					<% if (whatsappUrl) { %>
+						<a class="hero__ribbon-wa" href="<%= whatsappUrl %>" target="_blank" rel="noopener">
+							<strong><%= settings.deliveryNote || 'التوصيل متوفر' %></strong>
+							<span class="hero__ribbon-wa-line"><svg class="ico"><use href="#i-wa"/></svg><b dir="ltr"><%= settings.contactPhone || 'واتساب' %></b></span>
+						</a>
+					<% } else { %>
+						<strong><%= settings.deliveryNote || 'التوصيل متوفر' %></strong>
+						<% if (settings.contactPhone) { %>
+							<a href="<%= telHref(settings.contactPhone) %>" dir="ltr"><%= settings.contactPhone %></a>
+						<% } %>
+					<% } %>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+<% } %>
+
+<% if (about.enabled) { %>
+<section class="section section--stone about-section" id="about">
+	<div class="container">
+		<div class="about-layout">
+			<div class="about-story">
+				<%- include('partials/ornament', { tone: 'start' }) %>
+				<% if (about.eyebrow || about.eyebrowEn) { %>
+					<%- include('partials/bi', { ar: about.eyebrow, en: about.eyebrowEn, tag: 'p', className: 'eyebrow' }) %>
+				<% } %>
+				<%- include('partials/bi', { ar: about.title, en: about.titleEn, tag: 'h2', className: 'section-title' }) %>
+
+				<div class="about-prose">
+					<% if (about.text) { %><div class="about-text rte-content"><%- about.text %></div><% } %>
+					<% if (about.textEn) { %><div class="about-text about-text--en rte-content" lang="en" dir="ltr"><%- about.textEn %></div><% } %>
+				</div>
+
+				<div class="house-pillars">
+					<article class="pillar-card">
+						<span class="pillar-card__num" aria-hidden="true">٠١</span>
+						<h3>مطبخ ستي والصاج</h3>
+						<p>منقوشة ساخنة عالصاج ومازة بيتوتية محضّرة على الأصول.</p>
+					</article>
+					<article class="pillar-card">
+						<span class="pillar-card__num" aria-hidden="true">٠٢</span>
+						<h3>حجر وقرميد وجنينة</h3>
+						<p>قعدة لبنانية، صوبيا حطب بالشتي، وجنينة خضرا.</p>
+					</article>
+					<article class="pillar-card">
+						<span class="pillar-card__num" aria-hidden="true">٠٣</span>
+						<h3>ضيافة الدكوانة</h3>
+						<p>من قهوة الصبح حتى سهرة المسا والعرق، الباب دايماً مفتوح للكل.</p>
+					</article>
+				</div>
+
+				<% if (about.primaryCta.label && about.primaryCta.url) { %>
+					<div class="about-cta">
+						<a class="btn btn-primary" href="<%= about.primaryCta.url %>">
+							<span><%= about.primaryCta.label %></span>
+							<% if (about.primaryCta.labelEn) { %><span class="btn-en" lang="en" dir="ltr"><%= about.primaryCta.labelEn %></span><% } %>
+							<svg class="ico"><use href="#i-arrow"/></svg>
+						</a>
+					</div>
+				<% } %>
+			</div>
+
+			<div class="about-visual">
+				<figure class="arch-card arch-card--poster">
+					<a href="/uploads/site/poster-stone.webp" data-gallery-item data-caption="بيت ستي — رجّعنا الضجّة عالدكوانة، بس هالمرة بنفس جديد">
+						<img src="/uploads/site/poster-stone.webp" alt="حائط بيت ستي الحجري ومائدة المازة" width="1168" height="1600" loading="lazy" />
+					</a>
+				</figure>
+				<% if (about.image) { %>
+					<figure class="heirloom-frame" aria-label="شعار الجدة بيت ستي">
+						<div class="heirloom-frame__inner">
+							<img src="<%= about.image %>" alt="بيت ستي" width="254" height="369" loading="lazy" />
+						</div>
+					</figure>
+				<% } %>
+			</div>
+		</div>
+
+		<figure class="triptych-banner">
+			<div class="triptych-banner__frame">
+				<img src="/uploads/site/triptych-arches.webp" alt="البيت هو البيت، والحكاية بعدا حلوة، بس بنفس جديد" width="781" height="271" loading="lazy" />
+			</div>
+			<figcaption>
+				<span>«البيت هو البيت… والحكاية بعدا حلوة، بس بنفس جديد»</span>
+				<small lang="en" dir="ltr">The house is still the house — the story lives on with a fresh spirit</small>
+			</figcaption>
+		</figure>
+	</div>
+</section>
+<% } %>
+
+<section class="section section--parchment spaces-section" aria-label="أجواء البيت">
+	<div class="container">
+		<header class="section-head section-head--center">
+			<%- include('partials/ornament') %>
+			<%- include('partials/bi', { ar: 'زوايا البيت', en: 'Inside the Stone House', tag: 'p', className: 'eyebrow' }) %>
+			<%- include('partials/bi', { ar: 'قعدة بتشبه بيوت زمان', en: 'Warm Corners Built for Gathering', tag: 'h2', className: 'section-title' }) %>
+			<p class="section-intro">من البار الحجري المضاء تحت القرميد، إلى الجنينة الخضراء وصوبيا الحطب — كل زاوية في بيت ستي تحكي دفء البيوت اللبنانية القديمة.</p>
+		</header>
+
+		<div class="spaces-grid">
+			<% houseSpaces.forEach(function (space) { %>
+				<figure class="space-card space-card--<%= space.span %>">
+					<a class="space-card__link" href="<%= space.src %>" data-gallery-item data-caption="<%= space.titleAr %> — <%= space.caption %>">
+						<img src="<%= space.src %>" alt="<%= space.titleAr %>" loading="lazy" />
+						<figcaption class="space-card__overlay">
+							<span class="space-card__title"><%= space.titleAr %></span>
+							<span class="space-card__en" lang="en" dir="ltr"><%= space.titleEn %></span>
+							<p class="space-card__desc"><%= space.caption %></p>
+						</figcaption>
+					</a>
+				</figure>
+			<% }) %>
+		</div>
+	</div>
+</section>
+
+<% if (menu.enabled && groups.length) { %>
+<section class="section section--stone menu-showcase" id="menu-preview">
+	<div class="container">
+		<header class="section-head section-head--center">
+			<%- include('partials/ornament') %>
+			<% if (menu.eyebrow || menu.eyebrowEn) { %>
+				<%- include('partials/bi', { ar: menu.eyebrow, en: menu.eyebrowEn, tag: 'p', className: 'eyebrow' }) %>
+			<% } %>
+			<%- include('partials/bi', { ar: menu.title, en: menu.titleEn, tag: 'h2', className: 'section-title' }) %>
+			<% if (menu.intro || menu.introEn) { %>
+				<%- include('partials/bi', { ar: menu.intro, en: menu.introEn, tag: 'p', className: 'section-intro' }) %>
+			<% } %>
+		</header>
+
+		<div class="menu-book" data-menu-tabs>
+			<div class="menu-book__seal" aria-hidden="true">
+				<img src="/uploads/site/logo-olive.webp" alt="" width="88" height="80" loading="lazy" />
+			</div>
+
+			<div class="moment-tabs" role="tablist" aria-label="أوقات السفرة">
+				<% groups.forEach(function (group, idx) { %>
+					<button
+						type="button"
+						class="moment-tab<%= idx === 0 ? ' is-active' : '' %>"
+						role="tab"
+						id="tab-<%= group.id %>"
+						aria-controls="panel-<%= group.id %>"
+						aria-selected="<%= idx === 0 ? 'true' : 'false' %>"
+						data-moment-tab="<%= group.id %>"
+					>
+						<strong><%= group.titleAr %></strong>
+						<span lang="en" dir="ltr"><%= group.titleEn %></span>
+						<small><%= formatItemCount(group.totalItems) %></small>
+					</button>
+				<% }) %>
+			</div>
+
+			<% groups.forEach(function (group, idx) { %>
+				<div
+					class="moment-panel<%= idx === 0 ? ' is-active' : '' %>"
+					role="tabpanel"
+					id="panel-<%= group.id %>"
+					aria-labelledby="tab-<%= group.id %>"
+					data-moment-panel="<%= group.id %>"
+					<%= idx === 0 ? '' : 'hidden' %>
+				>
+					<div class="moment-panel__cats">
+						<% group.categories.forEach(function (cat) { %>
+							<a class="cat-pill" href="/menu#<%= cat.key %>">
+								<span><%= cat.nameAr %></span>
+								<% if (cat.nameEn) { %><small lang="en" dir="ltr"><%= cat.nameEn %></small><% } %>
+							</a>
+						<% }) %>
+					</div>
+
+					<div class="moment-panel__grid">
+						<% group.categories.slice(0, 2).forEach(function (cat) { %>
+							<div class="printed-col">
+								<div class="printed-col__head">
+									<h3><%= cat.nameAr %></h3>
+									<% if (cat.nameEn) { %><span lang="en" dir="ltr"><%= cat.nameEn %></span><% } %>
+								</div>
+								<ul class="printed-list">
+									<% cat.items.slice(0, 6).forEach(function (item) { %>
+										<li class="printed-row">
+											<div class="printed-row__main">
+												<span class="printed-row__name">
+													<strong><%= item.nameAr %></strong>
+													<% if (item.nameEn) { %><em lang="en" dir="ltr"><%= item.nameEn %></em><% } %>
+												</span>
+												<span class="printed-row__dots" aria-hidden="true"></span>
+												<span class="printed-row__price" dir="ltr">
+													<% if (item.variants && item.variants.length) { %>
+														<%= item.variants.map(function (v) { return v.price; }).join(' / ') %>
+													<% } else { %>
+														<%= item.price %>
+													<% } %>
+												</span>
+											</div>
+										</li>
+									<% }) %>
+								</ul>
+								<a class="printed-col__more" href="/menu#<%= cat.key %>">
+									عرض كل <%= cat.nameAr %> (<%= cat.items.length %>) ←
+								</a>
+							</div>
+						<% }) %>
+					</div>
+				</div>
+			<% }) %>
+
+			<div class="menu-book__footer">
+				<a class="btn btn-primary btn-lg" href="/menu">
+					<svg class="ico"><use href="#i-menu-book"/></svg>
+					<span>افتح القائمة الكاملة (<%= formatItemCount(locals.totalMenuItems || 139) %>)</span>
+					<span class="btn-en" lang="en" dir="ltr">Full Menu</span>
+				</a>
+				<% if (whatsappUrl) { %>
+					<a class="btn btn-sage btn-lg" href="<%= whatsappUrl %>" target="_blank" rel="noopener">
+						<svg class="ico"><use href="#i-wa"/></svg>
+						<span>اطلب توصيل عبر واتساب</span>
+					</a>
+				<% } %>
+			</div>
+		</div>
+	</div>
+</section>
+<% } %>
+
+<% if (visit.enabled) { %>
+<section class="section section--parchment visit-section" id="visit">
+	<div class="container">
+		<header class="section-head section-head--center">
+			<%- include('partials/ornament') %>
+			<% if (visit.eyebrow || visit.eyebrowEn) { %>
+				<%- include('partials/bi', { ar: visit.eyebrow, en: visit.eyebrowEn, tag: 'p', className: 'eyebrow' }) %>
+			<% } %>
+			<%- include('partials/bi', { ar: visit.title, en: visit.titleEn, tag: 'h2', className: 'section-title' }) %>
+			<% if (visit.intro || visit.introEn) { %>
+				<%- include('partials/bi', { ar: visit.intro, en: visit.introEn, tag: 'p', className: 'section-intro' }) %>
+			<% } %>
+		</header>
+
+		<div class="visit-grid">
+			<div class="visit-facade">
+				<figure class="arch-card arch-card--exterior">
+					<a href="/uploads/site/front-exterior.webp" data-gallery-item data-caption="واجهة بيت ستي وصاج ستي — ساحة الدكوانة">
+						<img src="/uploads/site/front-exterior.webp" alt="واجهة مطعم بيت ستي في ساحة الدكوانة" width="1600" height="900" loading="lazy" />
+					</a>
+					<figcaption class="arch-card__badge">
+						<svg class="ico"><use href="#i-pin"/></svg>
+						<span>واجهة بيت ستي · ساحة الدكوانة</span>
+					</figcaption>
+				</figure>
+			</div>
+
+			<div class="visit-details">
+				<ul class="visit-cards">
+					<% if (office && office.address) { %>
+						<li class="visit-card">
+							<span class="visit-card__ico"><svg class="ico"><use href="#i-pin"/></svg></span>
+							<div>
+								<strong>العنوان <small lang="en" dir="ltr">Address</small></strong>
+								<p><%= office.address %></p>
+								<% if (directionsUrl) { %>
+									<a class="visit-card__link" href="<%= directionsUrl %>" target="_blank" rel="noopener">
+										<svg class="ico"><use href="#i-map"/></svg>
+										<span>الاتجاهات عبر خرائط غوغل · Google Directions</span>
+									</a>
+								<% } %>
+							</div>
+						</li>
+					<% } %>
+					<% if (settings.hours) { %>
+						<li class="visit-card">
+							<span class="visit-card__ico"><svg class="ico"><use href="#i-clock"/></svg></span>
+							<div>
+								<strong>ساعات العمل <small lang="en" dir="ltr">Opening Hours</small></strong>
+								<p><%= settings.hours %><% if (settings.hoursEn) { %> <span lang="en" dir="ltr">· <%= settings.hoursEn %></span><% } %></p>
+							</div>
+						</li>
+					<% } %>
+					<li class="visit-card">
+						<span class="visit-card__ico"><svg class="ico"><use href="#i-phone"/></svg></span>
+						<div>
+							<strong>للحجز والتوصيل <small lang="en" dir="ltr">Reservations & Delivery</small></strong>
+							<p class="visit-phones">
+								<% if (settings.contactPhone) { %><a href="<%= telHref(settings.contactPhone) %>" dir="ltr"><%= settings.contactPhone %></a><% } %>
+								<% if (settings.contactPhoneAlt) { %><span class="sep">·</span><a href="<%= telHref(settings.contactPhoneAlt) %>" dir="ltr"><%= settings.contactPhoneAlt %></a><% } %>
+							</p>
+						</div>
+					</li>
+				</ul>
+
+				<div class="visit-actions">
+					<a class="btn btn-primary" href="<%= contactUrl %>">
+						<span>احجز طاولة أو راسلنا</span>
+						<span class="btn-en" lang="en" dir="ltr">Contact</span>
+					</a>
+					<% if (settings.mapsUrl) { %>
+						<a class="btn btn-outline" href="<%= settings.mapsUrl %>" target="_blank" rel="noopener">
+							<svg class="ico"><use href="#i-map"/></svg>
+							<span>افتح الخريطة</span>
+						</a>
+					<% } %>
+				</div>
+
+				<% if (visitSocials.length) { %>
+					<div class="contact-socials">
+						<% visitSocials.forEach(function (social) { %>
+							<a href="<%= settings.social[social.key] %>" target="_blank" rel="noopener">
+								<svg class="ico"><use href="#<%= social.icon %>"/></svg>
+								<span><%= social.label %></span>
+							</a>
+						<% }) %>
+					</div>
+				<% } %>
+			</div>
+		</div>
+
+		<% if (mapSrc) { %>
+			<div class="visit-map-wrap">
+				<div class="map-frame">
+					<iframe title="خريطة بيت ستي في الدكوانة" src="<%= mapSrc %>" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+				</div>
+			</div>
+		<% } %>
+	</div>
+</section>
+<% } %>

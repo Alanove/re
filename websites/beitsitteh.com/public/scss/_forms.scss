@@ -1,0 +1,113 @@
+@use 'tokens' as t;
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  &--full {
+    grid-column: 1 / -1;
+  }
+
+  &.is-invalid .form-control {
+    border-color: t.$error;
+    background: #fdf6f6;
+  }
+}
+
+.form-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: t.$ink;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+
+  span {
+    font-family: t.$font-en-display;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: t.$muted;
+  }
+}
+
+.form-control {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid t.$line-strong;
+  background: t.$parchment;
+  font-size: 0.95rem;
+  color: t.$ink;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus {
+    outline: none;
+    background: t.$surface;
+    border-color: t.$burgundy;
+    box-shadow: 0 0 0 3px rgba(100, 17, 23, 0.12);
+  }
+}
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 124px;
+}
+
+.form-error {
+  margin: 0;
+  min-height: 1.1em;
+  font-size: 0.8rem;
+  color: t.$error;
+}
+
+.form-status {
+  padding: 0.85rem 1.05rem;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 500;
+
+  &.is-success {
+    background: t.$sage-soft;
+    border: 1px solid rgba(37, 132, 103, 0.4);
+    color: t.$olive-dark;
+  }
+
+  &.is-error {
+    background: #fdeeee;
+    border: 1px solid rgba(155, 44, 44, 0.35);
+    color: t.$error;
+  }
+}
+
+.form-honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.form-captcha {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}

@@ -1,0 +1,507 @@
+@use 'tokens' as t;
+
+:root {
+  @include t.color-vars;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  background: t.$walnut;
+}
+
+body {
+  margin: 0;
+  font-family: t.$font-ui;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: t.$ink;
+  background-color: t.$parchment;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(182, 137, 68, 0.06), transparent 42%),
+    radial-gradient(circle at 88% 22%, rgba(100, 17, 23, 0.045), transparent 44%);
+  overflow-x: hidden;
+
+  @media (max-width: 767px) {
+    padding-bottom: 68px;
+  }
+}
+
+body.nav-open {
+  overflow: hidden;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: t.$font-display;
+  font-weight: 700;
+  line-height: 1.25;
+  color: t.$ink;
+}
+
+p {
+  margin: 0 0 1rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+figure {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid t.$brass;
+  outline-offset: 3px;
+}
+
+.ico {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -120px;
+  right: 1rem;
+  z-index: 200;
+  padding: 0.7rem 1.2rem;
+  border-radius: t.$radius-sm;
+  background: t.$burgundy;
+  color: t.$white;
+  font-weight: 600;
+
+  &:focus {
+    top: 1rem;
+  }
+}
+
+// Bilingual display helper
+.bi {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+}
+
+h1.bi,
+h2.bi,
+h3.bi,
+h4.bi,
+p.bi,
+div.bi {
+  display: flex;
+}
+
+.bi-ar {
+  display: block;
+}
+
+.bi-en {
+  display: block;
+  font-family: t.$font-en-display;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-size: 0.62em;
+  line-height: 1.3;
+  opacity: 0.84;
+  text-align: right;
+}
+
+.section-head--center .bi-en,
+.hero__content .bi-en,
+.page-hero__content .bi-en {
+  text-align: center;
+}
+
+p.bi .bi-en {
+  font-family: t.$font-ui;
+  font-weight: 400;
+  font-size: 0.86em;
+  letter-spacing: 0;
+  color: t.$muted;
+}
+
+.hero p.bi .bi-en,
+.page-hero p.bi .bi-en,
+.site-footer p.bi .bi-en {
+  color: rgba(244, 228, 198, 0.94);
+  opacity: 1;
+}
+
+// Lebanese heritage tulip & brass ornament divider
+.heritage-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 auto 0.9rem;
+  color: t.$sage;
+  max-width: 240px;
+
+  &__line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, t.$brass 50%, transparent);
+  }
+
+  &__diamond {
+    width: 6px;
+    height: 6px;
+    background: t.$brass;
+    transform: rotate(45deg);
+    flex-shrink: 0;
+  }
+
+  &__tulip {
+    width: 22px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  &--start {
+    margin-inline: 0 auto;
+    justify-content: flex-start;
+    max-width: 190px;
+
+    .heritage-ornament__line:first-child {
+      display: none;
+    }
+
+    .heritage-ornament__line:last-child {
+      background: linear-gradient(270deg, t.$brass, transparent);
+    }
+  }
+
+  &--light {
+    color: t.$brass-light;
+
+    .heritage-ornament__line {
+      background: linear-gradient(90deg, transparent, rgba(215, 178, 114, 0.72), transparent);
+    }
+
+    .heritage-ornament__diamond {
+      background: t.$brass-light;
+    }
+  }
+}
+
+// Subtle Lebanese cement tile (balat) woven accent border
+.balat-border {
+  height: 10px;
+  width: 100%;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(182, 137, 68, 0.45) 0 8px,
+      rgba(100, 17, 23, 0.55) 8px 16px,
+      rgba(37, 132, 103, 0.45) 16px 24px,
+      rgba(242, 234, 220, 0.35) 24px 32px
+    );
+  border-top: 1px solid rgba(182, 137, 68, 0.4);
+  border-bottom: 1px solid rgba(182, 137, 68, 0.4);
+
+  &--subtle {
+    height: 6px;
+    opacity: 0.72;
+  }
+}
+
+// Arched Lebanese stone photo frame
+.arch-card {
+  position: relative;
+  border-radius: 180px 180px 20px 20px;
+  padding: 10px;
+  background: t.$surface;
+  border: 1px solid t.$line-strong;
+  box-shadow: t.$shadow;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 174px 174px 16px 16px;
+    border: 1px solid rgba(182, 137, 68, 0.45);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  > a,
+  > img {
+    display: block;
+    border-radius: 170px 170px 14px 14px;
+    overflow: hidden;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:hover img {
+    transform: scale(1.03);
+  }
+
+  &--exterior {
+    border-radius: 110px 110px 20px 20px;
+
+    &::before {
+      border-radius: 104px 104px 16px 16px;
+    }
+
+    > a {
+      border-radius: 100px 100px 14px 14px;
+      aspect-ratio: 16 / 10;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    bottom: 22px;
+    right: 22px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(31, 21, 17, 0.86);
+    backdrop-filter: blur(8px);
+    color: t.$parchment;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: 1px solid rgba(215, 178, 114, 0.45);
+  }
+}
+
+// Floating WhatsApp button (desktop/tablet)
+.whatsapp-fab {
+  position: fixed;
+  bottom: 1.4rem;
+  left: 1.4rem;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1.15rem;
+  border-radius: 999px;
+  background: t.$olive;
+  color: t.$white;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(29, 68, 51, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    background: t.$olive-dark;
+    transform: translateY(-2px);
+  }
+
+  .ico {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  @media (max-width: 767px) {
+    display: none;
+  }
+}
+
+// Mobile sticky bottom quick-action bar
+.mobile-bar {
+  display: none;
+
+  @media (max-width: 767px) {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 95;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: rgba(31, 21, 17, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(215, 178, 114, 0.35);
+    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18rem;
+    min-height: 52px;
+    color: rgba(250, 246, 238, 0.86);
+    font-size: 0.72rem;
+    font-weight: 500;
+    border-radius: 10px;
+    transition: background-color 0.18s ease, color 0.18s ease;
+
+    .ico {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    &.is-active {
+      color: t.$brass-light;
+      background: rgba(215, 178, 114, 0.12);
+    }
+
+    &--wa {
+      color: #8ee0bc;
+    }
+  }
+}
+
+// Lightbox modal
+.lightbox {
+  padding: 0;
+  border: 0;
+  max-width: min(94vw, 1100px);
+  max-height: 92vh;
+  background: transparent;
+  overflow: visible;
+
+  &::backdrop {
+    background: rgba(18, 11, 8, 0.88);
+    backdrop-filter: blur(8px);
+  }
+
+  &__figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+
+    img {
+      max-height: 80vh;
+      width: auto;
+      max-width: 100%;
+      border-radius: 14px;
+      border: 2px solid rgba(215, 178, 114, 0.45);
+      box-shadow: t.$shadow-lg;
+    }
+
+    figcaption {
+      color: t.$parchment;
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 0.35rem 1rem;
+      background: rgba(31, 21, 17, 0.75);
+      border-radius: 999px;
+    }
+  }
+
+  &__close,
+  &__nav {
+    position: fixed;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(215, 178, 114, 0.45);
+    background: rgba(31, 21, 17, 0.85);
+    color: t.$parchment;
+    font-size: 1.6rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+
+    &:hover {
+      background: t.$burgundy;
+      transform: scale(1.06);
+    }
+  }
+
+  &__close {
+    top: 1.2rem;
+    left: 1.2rem;
+  }
+
+  &__nav {
+    top: 50%;
+    transform: translateY(-50%);
+
+    &:hover {
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    &--prev {
+      right: 1.2rem;
+    }
+
+    &--next {
+      left: 1.2rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

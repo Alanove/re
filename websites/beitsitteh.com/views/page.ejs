@@ -1,0 +1,10 @@
+<%- include('partials/page-hero') %>
+<section class="section">
+	<div class="container prose rte-content">
+		<%- page.content %>
+		<% if (page.contentEn) { %>
+			<div class="about-text-en" lang="en" dir="ltr"><%- page.contentEn %></div>
+		<% } %>
+	</div>
+	<%- include('partials/gallery') %>
+</section>

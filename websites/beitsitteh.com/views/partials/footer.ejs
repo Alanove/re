@@ -1,0 +1,75 @@
+<%
+	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	const copyright = (settings.copyright || ('© {year} ' + settings.siteName)).replace('{year}', year);
+	const socials = [
+		{ key: 'instagram', label: 'Instagram', icon: 'i-ig' },
+		{ key: 'tiktok', label: 'TikTok', icon: 'i-tt' },
+		{ key: 'facebook', label: 'Facebook', icon: 'i-fb' },
+		{ key: 'maps', label: 'Google Maps', icon: 'i-map' }
+	].filter(function (s) { return settings.social && settings.social[s.key]; });
+	const office = primaryOffice;
+%>
+<footer class="site-footer">
+	<div class="balat-border" aria-hidden="true"></div>
+	<div class="container footer-grid">
+		<div class="footer-brand">
+			<a class="footer-plaque" href="/" aria-label="<%= settings.siteName %>">
+				<% if (settings.logo) { %>
+					<img src="<%= settings.logo %>" alt="<%= settings.siteName %>" width="160" height="78" loading="lazy" />
+				<% } else { %>
+					<span><%= settings.siteName %></span>
+				<% } %>
+			</a>
+			<%- include('bi', { ar: settings.footerText || settings.description, en: settings.footerTextEn || '', tag: 'p', className: 'footer-lead' }) %>
+			<% if (socials.length) { %>
+				<div class="footer-social">
+					<% socials.forEach(function (social) { %>
+						<a href="<%= settings.social[social.key] %>" aria-label="<%= social.label %>" target="_blank" rel="noopener">
+							<svg class="ico"><use href="#<%= social.icon %>"/></svg>
+						</a>
+					<% }) %>
+				</div>
+			<% } %>
+		</div>
+
+		<div class="footer-col">
+			<h2 class="footer-title">البيت <span lang="en" dir="ltr">Explore</span></h2>
+			<ul class="footer-links">
+				<li><a href="/">الرئيسية</a></li>
+				<% (footerMenu.length ? footerMenu : mainMenu).forEach(function (item) { %>
+					<% if (item.url !== '/') { %>
+						<li><a href="<%= item.url %>"><%= item.title %></a></li>
+					<% } %>
+				<% }) %>
+			</ul>
+		</div>
+
+		<div class="footer-col">
+			<h2 class="footer-title">زورونا <span lang="en" dir="ltr">Visit the House</span></h2>
+			<ul class="footer-contact">
+				<% if (office && office.address) { %>
+					<li><svg class="ico"><use href="#i-pin"/></svg><span><%= office.address %></span></li>
+				<% } %>
+				<% if (settings.hours) { %>
+					<li>
+						<svg class="ico"><use href="#i-clock"/></svg>
+						<span><%= settings.hours %><% if (settings.hoursEn) { %><small lang="en" dir="ltr"><%= settings.hoursEn %></small><% } %></span>
+					</li>
+				<% } %>
+				<% if (settings.contactPhone) { %>
+					<li><svg class="ico"><use href="#i-phone"/></svg><a href="<%= telHref(settings.contactPhone) %>" dir="ltr"><%= settings.contactPhone %></a></li>
+				<% } %>
+				<% if (settings.contactPhoneAlt) { %>
+					<li><svg class="ico"><use href="#i-phone"/></svg><a href="<%= telHref(settings.contactPhoneAlt) %>" dir="ltr"><%= settings.contactPhoneAlt %></a></li>
+				<% } %>
+				<% if (settings.deliveryNote) { %>
+					<li class="footer-delivery"><svg class="ico"><use href="#i-delivery"/></svg><span><%= settings.deliveryNote %><% if (settings.deliveryNoteEn) { %> <small lang="en" dir="ltr">· <%= settings.deliveryNoteEn %></small><% } %></span></li>
+				<% } %>
+			</ul>
+		</div>
+	</div>
+	<div class="container footer-bottom">
+		<p><%= copyright %></p>
+		<p class="site-by" dir="ltr">by <a href="https://www.liteweb.info" target="_blank" rel="noopener noreferrer">www.liteweb.info</a></p>
+	</div>
+</footer>

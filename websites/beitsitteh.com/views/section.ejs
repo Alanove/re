@@ -1,0 +1,13 @@
+<%- include('partials/page-hero') %>
+<section class="section">
+	<div class="container">
+		<div class="category-grid">
+			<% page.children.forEach(function (child) { %>
+				<a class="category-card" href="<%= child.url %>">
+					<strong><%= child.title %></strong>
+					<% if (child.titleEn) { %><span lang="en" dir="ltr"><%= child.titleEn %></span><% } %>
+				</a>
+			<% }) %>
+		</div>
+	</div>
+</section>

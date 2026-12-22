@@ -1,0 +1,90 @@
+<%
+	const s = section;
+	const val = function (v) { return v === undefined || v === null ? '' : v; };
+	const fieldClass = function (name) { return errors[name] ? 'form-control is-invalid' : 'form-control'; };
+%>
+<form method="POST" action="/admin/home/<%= sectionKey %>/edit?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" novalidate>
+	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+	<div class="row">
+		<div class="col-xl-8">
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title"><%= sectionLabel %></h4></div>
+				<div class="panel-body">
+					<div class="form-check form-switch mb-3">
+						<input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" <%= s.enabled ? 'checked' : '' %> />
+						<label class="form-check-label" for="enabled">Show this section on the home page</label>
+					</div>
+
+					<% if (sectionKey === 'hero') { %>
+						<div class="row g-2 mb-3">
+							<div class="col-md-6"><label class="form-label" for="badge">Badge (Arabic)</label><input type="text" class="<%= fieldClass('badge') %>" id="badge" name="badge" value="<%= val(s.badge) %>" maxlength="120" dir="rtl" /></div>
+							<div class="col-md-6"><label class="form-label" for="badgeEn">Badge (English)</label><input type="text" class="<%= fieldClass('badgeEn') %>" id="badgeEn" name="badgeEn" value="<%= val(s.badgeEn) %>" maxlength="120" /></div>
+						</div>
+						<div class="mb-3"><label class="form-label" for="title">Main title (Arabic) <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="200" dir="rtl" /></div>
+						<div class="mb-3"><label class="form-label" for="titleEn">Main title (English)</label><input type="text" class="<%= fieldClass('titleEn') %>" id="titleEn" name="titleEn" value="<%= val(s.titleEn) %>" maxlength="200" /></div>
+						<div class="mb-3"><label class="form-label" for="lead">Lead (Arabic)</label><textarea class="<%= fieldClass('lead') %>" id="lead" name="lead" rows="3" maxlength="600" dir="rtl"><%= val(s.lead) %></textarea></div>
+						<div class="mb-3"><label class="form-label" for="leadEn">Lead (English)</label><textarea class="<%= fieldClass('leadEn') %>" id="leadEn" name="leadEn" rows="3" maxlength="600"><%= val(s.leadEn) %></textarea></div>
+						<div class="row g-2 mb-3">
+							<div class="col-md-6"><label class="form-label" for="primaryLabel">Primary button (Arabic)</label><input type="text" class="<%= fieldClass('primaryLabel') %>" id="primaryLabel" name="primaryLabel" value="<%= val(s.primaryCta && s.primaryCta.label) %>" maxlength="80" dir="rtl" /></div>
+							<div class="col-md-6"><label class="form-label" for="primaryLabelEn">Primary button (English)</label><input type="text" class="<%= fieldClass('primaryLabelEn') %>" id="primaryLabelEn" name="primaryLabelEn" value="<%= val(s.primaryCta && s.primaryCta.labelEn) %>" maxlength="80" /></div>
+							<div class="col-md-12"><label class="form-label" for="primaryUrl">Primary link</label><input type="text" class="<%= fieldClass('primaryUrl') %>" id="primaryUrl" name="primaryUrl" value="<%= val(s.primaryCta && s.primaryCta.url) %>" /></div>
+							<div class="col-md-6"><label class="form-label" for="secondaryLabel">Secondary button (Arabic)</label><input type="text" class="<%= fieldClass('secondaryLabel') %>" id="secondaryLabel" name="secondaryLabel" value="<%= val(s.secondaryCta && s.secondaryCta.label) %>" maxlength="80" dir="rtl" /></div>
+							<div class="col-md-6"><label class="form-label" for="secondaryLabelEn">Secondary button (English)</label><input type="text" class="<%= fieldClass('secondaryLabelEn') %>" id="secondaryLabelEn" name="secondaryLabelEn" value="<%= val(s.secondaryCta && s.secondaryCta.labelEn) %>" maxlength="80" /></div>
+							<div class="col-md-12"><label class="form-label" for="secondaryUrl">Secondary link</label><input type="text" class="<%= fieldClass('secondaryUrl') %>" id="secondaryUrl" name="secondaryUrl" value="<%= val(s.secondaryCta && s.secondaryCta.url) %>" /></div>
+						</div>
+						<p class="text-muted small">Up to <%= heroSlidesMax %> background slides (images only).</p>
+						<div data-repeater data-max="<%= heroSlidesMax %>" data-repeater-name="slides">
+							<div data-repeater-list>
+								<% (s.slides || []).forEach(function (slide, i) { %><%- include('slide', { slide: slide, i: i }) %><% }) %>
+							</div>
+							<template data-repeater-template><%- include('slide', { slide: { image: '' }, i: 99 }) %></template>
+							<button type="button" class="btn btn-default btn-sm" data-repeater-add><i class="fa fa-plus me-1"></i> Add slide</button>
+						</div>
+					<% } %>
+
+					<% if (sectionKey === 'about') { %>
+						<div class="row g-2 mb-3">
+							<div class="col-md-6"><label class="form-label" for="eyebrow">Eyebrow (Arabic)</label><input type="text" class="<%= fieldClass('eyebrow') %>" id="eyebrow" name="eyebrow" value="<%= val(s.eyebrow) %>" maxlength="80" dir="rtl" /></div>
+							<div class="col-md-6"><label class="form-label" for="eyebrowEn">Eyebrow (English)</label><input type="text" class="<%= fieldClass('eyebrowEn') %>" id="eyebrowEn" name="eyebrowEn" value="<%= val(s.eyebrowEn) %>" maxlength="80" /></div>
+						</div>
+						<div class="mb-3"><label class="form-label" for="title">Heading (Arabic) <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="160" dir="rtl" /></div>
+						<div class="mb-3"><label class="form-label" for="titleEn">Heading (English)</label><input type="text" class="<%= fieldClass('titleEn') %>" id="titleEn" name="titleEn" value="<%= val(s.titleEn) %>" maxlength="160" /></div>
+						<div class="mb-3"><label class="form-label" for="text">Text (Arabic)</label><textarea class="form-control rich-text" id="text" name="text" rows="8" data-editor-height="320px"><%= val(s.text) %></textarea></div>
+						<div class="mb-3"><label class="form-label" for="textEn">Text (English)</label><textarea class="form-control rich-text" id="textEn" name="textEn" rows="8" data-editor-height="320px"><%= val(s.textEn) %></textarea></div>
+						<div class="row g-2">
+							<div class="col-md-6"><label class="form-label" for="primaryLabel">Primary CTA (Arabic)</label><input type="text" class="form-control" id="primaryLabel" name="primaryLabel" value="<%= val(s.primaryCta && s.primaryCta.label) %>" maxlength="80" dir="rtl" /></div>
+							<div class="col-md-6"><label class="form-label" for="primaryLabelEn">Primary CTA (English)</label><input type="text" class="form-control" id="primaryLabelEn" name="primaryLabelEn" value="<%= val(s.primaryCta && s.primaryCta.labelEn) %>" maxlength="80" /></div>
+							<div class="col-md-12"><label class="form-label" for="primaryUrl">Primary CTA URL</label><input type="text" class="form-control" id="primaryUrl" name="primaryUrl" value="<%= val(s.primaryCta && s.primaryCta.url) %>" /></div>
+						</div>
+					<% } %>
+
+					<% if (sectionKey === 'menu' || sectionKey === 'visit') { %>
+						<div class="row g-2 mb-3">
+							<div class="col-md-6"><label class="form-label" for="eyebrow">Eyebrow (Arabic)</label><input type="text" class="<%= fieldClass('eyebrow') %>" id="eyebrow" name="eyebrow" value="<%= val(s.eyebrow) %>" maxlength="80" dir="rtl" /></div>
+							<div class="col-md-6"><label class="form-label" for="eyebrowEn">Eyebrow (English)</label><input type="text" class="<%= fieldClass('eyebrowEn') %>" id="eyebrowEn" name="eyebrowEn" value="<%= val(s.eyebrowEn) %>" maxlength="80" /></div>
+						</div>
+						<div class="mb-3"><label class="form-label" for="title">Heading (Arabic) <span class="text-danger">*</span></label><input type="text" class="<%= fieldClass('title') %>" id="title" name="title" value="<%= val(s.title) %>" required maxlength="160" dir="rtl" /></div>
+						<div class="mb-3"><label class="form-label" for="titleEn">Heading (English)</label><input type="text" class="<%= fieldClass('titleEn') %>" id="titleEn" name="titleEn" value="<%= val(s.titleEn) %>" maxlength="160" /></div>
+						<div class="mb-3"><label class="form-label" for="intro">Introduction (Arabic)</label><textarea class="<%= fieldClass('intro') %>" id="intro" name="intro" rows="3" maxlength="400" dir="rtl"><%= val(s.intro) %></textarea></div>
+						<div class="mb-3"><label class="form-label" for="introEn">Introduction (English)</label><textarea class="<%= fieldClass('introEn') %>" id="introEn" name="introEn" rows="3" maxlength="400"><%= val(s.introEn) %></textarea></div>
+					<% } %>
+				</div>
+			</div>
+		</div>
+		<div class="col-xl-4">
+			<div class="panel panel-inverse admin-sticky">
+				<div class="panel-heading"><h4 class="panel-title">Save</h4></div>
+				<div class="panel-body">
+					<% if (hasImage) { %>
+						<%- include('../partials/media-picker', { id: 'imageFile', field: 'imageFile', kind: 'image', current: s.image || '', valueName: 'image', label: 'section image', preset: 'content' }) %>
+						<div class="mb-3"></div>
+					<% } %>
+					<div class="d-flex gap-2">
+						<button type="submit" class="btn btn-success flex-fill"><i class="fa fa-save me-1"></i> Save section</button>
+						<a href="/admin/home" class="btn btn-default">Back</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>

@@ -1,0 +1,115 @@
+<div class="panel panel-inverse">
+	<div class="panel-heading">
+		<h4 class="panel-title">Food menu categories</h4>
+		<div class="panel-heading-btn">
+			<a href="/admin/menu/categories/create" class="btn btn-xs btn-success"><i class="fa fa-plus"></i> Add category</a>
+			<a href="/admin/menu/items/create" class="btn btn-xs btn-primary"><i class="fa fa-plus"></i> Add dish</a>
+		</div>
+	</div>
+	<div class="panel-body">
+		<div class="table-responsive">
+			<table class="table table-striped table-bordered align-middle">
+				<thead>
+					<tr>
+						<th>Arabic</th>
+						<th>English</th>
+						<th>Dishes</th>
+						<th>Status</th>
+						<th>Sort</th>
+						<th style="width:1%" data-sort="off">Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<% categories.forEach(function (category) { %>
+						<tr>
+							<td><a href="/admin/menu/categories/<%= category.id %>/edit" class="fw-bold" dir="rtl"><%= category.nameAr %></a></td>
+							<td><%= category.nameEn %></td>
+							<td><%= category.itemCount %></td>
+							<td><% if (category.published) { %><span class="badge bg-success">Published</span><% } else { %><span class="badge bg-secondary">Hidden</span><% } %></td>
+							<td><%= category.sort %></td>
+							<td class="text-nowrap">
+								<a href="/admin/menu/items/create?categoryId=<%= category.id %>" class="btn btn-sm btn-default" title="Add dish"><i class="fa fa-plus"></i></a>
+								<a href="/admin/menu/categories/<%= category.id %>/edit" class="btn btn-sm btn-primary" title="Edit"><i class="fa fa-edit"></i></a>
+								<button type="button" class="btn btn-sm btn-danger" title="Delete"
+									data-delete-url="/admin/menu/categories/<%= category.id %>"
+									data-delete-title="Delete category"
+									data-delete-message="Delete “<%= category.nameEn || category.nameAr %>”? Move or delete its dishes first.">
+									<i class="fa fa-trash"></i>
+								</button>
+							</td>
+						</tr>
+					<% }) %>
+					<% if (categories.length === 0) { %>
+						<tr><td colspan="6" class="text-center text-muted py-4">No categories yet. <a href="/admin/menu/categories/create">Add the first category</a>.</td></tr>
+					<% } %>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+<div class="panel panel-inverse">
+	<div class="panel-heading"><h4 class="panel-title">Dishes</h4></div>
+	<div class="panel-body">
+		<div class="row g-2 mb-3">
+			<div class="col-md-6">
+				<div class="input-group">
+					<span class="input-group-text"><i class="fa fa-search"></i></span>
+					<input type="search" class="form-control" placeholder="Filter dishes" data-table-filter="#menu-items-table" aria-label="Filter dishes" />
+				</div>
+			</div>
+		</div>
+		<div class="table-responsive">
+			<table class="table table-striped table-bordered align-middle" id="menu-items-table">
+				<thead>
+					<tr>
+						<th style="width:56px" data-sort="off">Photo</th>
+						<th>Arabic</th>
+						<th>English</th>
+						<th>Category</th>
+						<th>Price</th>
+						<th>Status</th>
+						<th style="width:1%" data-sort="off">Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					<% items.forEach(function (item) { %>
+						<% const category = categories.find(function (entry) { return entry.id === item.categoryId; }); %>
+						<tr data-filter-text="<%= ((item.nameAr || '') + ' ' + (item.nameEn || '') + ' ' + (category ? category.nameEn : '')).toLowerCase() %>">
+							<td>
+								<% if (item.image) { %>
+									<img src="<%= thumbUrl(item.image) %>" alt="" class="rounded admin-thumb" loading="lazy" data-fallback-src="<%= item.image %>" />
+								<% } else { %>
+									<div class="admin-thumb admin-thumb-empty rounded"><i class="fa fa-image text-muted"></i></div>
+								<% } %>
+							</td>
+							<td dir="rtl"><a href="/admin/menu/items/<%= item.id %>/edit" class="fw-bold"><%= item.nameAr %></a></td>
+							<td><%= item.nameEn %></td>
+							<td><%= category ? (category.nameEn || category.nameAr) : '—' %></td>
+							<td>
+								<% if (item.variants && item.variants.length) { %>
+									<%= item.variants.map(function (variant) { return (variant.labelEn || variant.label) + ' ' + variant.price; }).join(' · ') %>
+								<% } else { %>
+									<%= item.price || '—' %>
+								<% } %>
+							</td>
+							<td><% if (item.published) { %><span class="badge bg-success">Published</span><% } else { %><span class="badge bg-secondary">Hidden</span><% } %></td>
+							<td class="text-nowrap">
+								<a href="/admin/menu/items/<%= item.id %>/edit" class="btn btn-sm btn-primary" title="Edit"><i class="fa fa-edit"></i></a>
+								<button type="button" class="btn btn-sm btn-danger" title="Delete"
+									data-delete-url="/admin/menu/items/<%= item.id %>"
+									data-delete-title="Delete dish"
+									data-delete-message="Delete “<%= item.nameEn || item.nameAr %>”?">
+									<i class="fa fa-trash"></i>
+								</button>
+							</td>
+						</tr>
+					<% }) %>
+					<% if (items.length === 0) { %>
+						<tr><td colspan="7" class="text-center text-muted py-4">No dishes yet. <a href="/admin/menu/items/create">Add the first dish</a>.</td></tr>
+					<% } %>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>

@@ -1,0 +1,14 @@
+<section class="section section--stone error-page">
+	<div class="container error-page__inner">
+		<%- include('partials/ornament') %>
+		<span class="error-page__code"><%= status %></span>
+		<h1 class="error-page__title"><%= title %></h1>
+		<p class="error-page__text"><%= message %></p>
+		<% if (detail) { %><pre class="error-page__detail"><%= detail %></pre><% } %>
+		<div class="error-page__actions">
+			<a class="btn btn-primary" href="/">الرئيسية</a>
+			<a class="btn btn-outline" href="/menu">القائمة</a>
+			<a class="btn btn-outline" href="<%= locals.contactUrl || '/contact' %>">تواصل</a>
+		</div>
+	</div>
+</section>
