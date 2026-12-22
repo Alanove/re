@@ -5,7 +5,7 @@ import { safeParseFields } from '../../middleware/validate.js';
 import { portfolioSiteFormSchema, stringIdParamSchema } from '../../schemas/adminSchemas.js';
 import { mediaService } from '../../services/mediaService.js';
 import { portfolioService } from '../../services/portfolioService.js';
-import { formErrorState, params, render, setFlash } from './helpers.js';
+import { fieldPresent, fieldText, formErrorState, formFields, params, render, setFlash } from './helpers.js';
 
 export class PortfolioAdminController {
   public static async list(_req: Request, res: Response): Promise<void> {
@@ -13,7 +13,7 @@ export class PortfolioAdminController {
     render(res, 'portfolio/list', { pageTitle: 'Portfolio', sites });
   }
 
-  public static async createForm(_req: Request, res: Response): Promise<void> {
+  public static createForm(_req: Request, res: Response): void {
     render(res, 'portfolio/edit', { pageTitle: 'New portfolio site', site: emptySite(), errors: {} });
   }
 
@@ -33,7 +33,7 @@ export class PortfolioAdminController {
     if (!parsed.ok) {
       render(res, 'portfolio/edit', {
         pageTitle: 'Portfolio site',
-        site: { ...emptySite(), ...req.body },
+        site: { ...emptySite(), ...formFields(req) },
         errors: parsed.fields,
         error: 'Fix the highlighted fields.'
       });
@@ -43,8 +43,9 @@ export class PortfolioAdminController {
     let imageUpload: { url: string } | null = null;
     try {
       const existing = await portfolioService.getSite(parsed.data.id);
-      let image = String(req.body.image || existing?.image || '');
-      if (req.body.removeImage) {
+      const fields = formFields(req);
+      let image = fieldText(fields, 'image') || existing?.image || '';
+      if (fieldPresent(fields, 'removeImage')) {
         if (image.startsWith('/uploads/')) await mediaService.discard([{ url: image }]);
         image = '';
       }
@@ -57,11 +58,17 @@ export class PortfolioAdminController {
         image = imageUpload.url;
       }
 
-      await portfolioService.saveSite({
-        ...parsed.data,
-        blogSlug: parsed.data.blogSlug || null,
-        image: image || undefined
-      } as PortfolioSite);
+      const site: PortfolioSite = {
+        id: parsed.data.id,
+        url: parsed.data.url,
+        category: parsed.data.category,
+        status: parsed.data.status,
+        name: parsed.data.name,
+        description: parsed.data.description,
+        blogSlug: parsed.data.blogSlug || null
+      };
+      if (image) site.image = image;
+      await portfolioService.saveSite(site);
       setFlash(req, 'success', 'Portfolio entry saved.');
       res.redirect('/admin/portfolio');
     } catch (error) {
@@ -69,7 +76,7 @@ export class PortfolioAdminController {
       const state = formErrorState(error);
       render(res, 'portfolio/edit', {
         pageTitle: 'Portfolio site',
-        site: { ...parsed.data, image: req.body.image },
+        site: { ...parsed.data, image: fieldText(formFields(req), 'image') },
         errors: state?.fields ?? {},
         error: state?.message ?? 'Save failed.'
       });

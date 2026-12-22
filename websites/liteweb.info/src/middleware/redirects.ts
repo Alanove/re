@@ -2,7 +2,7 @@ import { redirectService } from '../services/redirectService.js';
 import { asyncHandler } from './asyncHandler.js';
 
 /** 301 any leftover *.html URL to the extensionless path (keeps /ar prefix). */
-export const htmlExtensionRedirect = asyncHandler(async (req, res, next) => {
+export const htmlExtensionRedirect = asyncHandler((req, res, next) => {
   if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/admin') || req.path.startsWith('/uploads/')) {
     next();
     return;

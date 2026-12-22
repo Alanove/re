@@ -111,6 +111,22 @@ const sites = [
       "Ottawa practice for taxes, bookkeeping, wealth management, and income replacement — financial services under one roof.",
   },
   {
+    id: "beitsitteh",
+    url: "https://beitsitteh.com/",
+    name: "Beit Sitteh",
+    category: "company",
+    description:
+      "Authentic Lebanese resto-café on Dekwaneh Square — saj manakish, mezze, coffee, garden seating, and a full house menu.",
+  },
+  {
+    id: "oceanair",
+    url: "https://oceanair-leb.com/",
+    name: "Oceanair",
+    category: "company",
+    description:
+      "Independent Lebanese NVOCC and consolidation partner since 1998, with LCL import, worldwide export, and warehousing at Beirut Port.",
+  },
+  {
     id: "santa-maria-bouar",
     url: "https://santamariabouar.com/",
     name: "Santa Maria Bouar",

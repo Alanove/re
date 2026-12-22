@@ -13,6 +13,23 @@ export function params<T extends z.ZodType>(schema: T, req: Request): z.infer<T>
   return parseOrThrow(schema, req.params, 'The address is not valid.');
 }
 
+export function formFields(req: Request): Record<string, unknown> {
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    return req.body as Record<string, unknown>;
+  }
+  return {};
+}
+
+export function fieldText(fields: Record<string, unknown>, key: string): string {
+  const value = fields[key];
+  return typeof value === 'string' ? value : '';
+}
+
+export function fieldPresent(fields: Record<string, unknown>, key: string): boolean {
+  const value = fields[key];
+  return Boolean(value);
+}
+
 export function formErrorState(error: unknown): { message: string; fields: FieldErrors } | null {
   if (error instanceof HttpError && error.status < 500) {
     return { message: error.message, fields: error.fields ?? {} };

@@ -5,7 +5,7 @@ import { settingsFormSchema } from '../../schemas/adminSchemas.js';
 import { mailService } from '../../services/mailService.js';
 import { mediaService } from '../../services/mediaService.js';
 import { settingsService } from '../../services/settingsService.js';
-import { formErrorState, render, setFlash } from './helpers.js';
+import { fieldPresent, fieldText, formErrorState, formFields, render, setFlash } from './helpers.js';
 
 export class SettingsAdminController {
   public static async editForm(_req: Request, res: Response): Promise<void> {
@@ -22,7 +22,7 @@ export class SettingsAdminController {
       res.status(422);
       render(res, 'settings/liteweb-edit', {
         pageTitle: 'Site Settings',
-        settings: { ...(await settingsService.get()), ...req.body },
+        settings: { ...(await settingsService.get()), ...formFields(req) },
         mailConfigured: mailService.isConfigured(),
         error: 'Please correct the highlighted fields.',
         errors: parsed.fields
@@ -33,24 +33,25 @@ export class SettingsAdminController {
     const uploads: { url: string }[] = [];
     try {
       const current = await settingsService.get();
-      let logo = String(req.body.logo || current.logo || '');
-      let favicon = String(req.body.favicon || current.favicon || '');
-      let seoImage = String(req.body.seoImage || current.seoImage || '');
-      let brochureUrl = String(req.body.brochureUrl || current.brochureUrl || '');
+      const fields = formFields(req);
+      let logo = fieldText(fields, 'logo') || current.logo || '';
+      let favicon = fieldText(fields, 'favicon') || current.favicon || '';
+      let seoImage = fieldText(fields, 'seoImage') || current.seoImage || '';
+      let brochureUrl = fieldText(fields, 'brochureUrl') || current.brochureUrl || '';
 
-      if (req.body.removeLogo) {
+      if (fieldPresent(fields, 'removeLogo')) {
         if (logo.startsWith('/uploads/')) await mediaService.discard([{ url: logo }]);
         logo = '';
       }
-      if (req.body.removeFavicon) {
+      if (fieldPresent(fields, 'removeFavicon')) {
         if (favicon.startsWith('/uploads/')) await mediaService.discard([{ url: favicon }]);
         favicon = '';
       }
-      if (req.body.removeSeoImage) {
+      if (fieldPresent(fields, 'removeSeoImage')) {
         if (seoImage.startsWith('/uploads/')) await mediaService.discard([{ url: seoImage }]);
         seoImage = '';
       }
-      if (req.body.removeBrochure) {
+      if (fieldPresent(fields, 'removeBrochure')) {
         if (brochureUrl.startsWith('/uploads/')) await mediaService.discard([{ url: brochureUrl }]);
         brochureUrl = '';
       }
@@ -104,7 +105,7 @@ export class SettingsAdminController {
       res.status(422);
       render(res, 'settings/liteweb-edit', {
         pageTitle: 'Site Settings',
-        settings: { ...(await settingsService.get()), ...req.body },
+        settings: { ...(await settingsService.get()), ...formFields(req) },
         mailConfigured: mailService.isConfigured(),
         error: state?.message ?? 'Save failed.',
         errors: state?.fields ?? {}

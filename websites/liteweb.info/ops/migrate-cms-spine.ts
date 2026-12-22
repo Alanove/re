@@ -12,9 +12,11 @@ const dataDir = path.join(root, 'data');
 type Loc = { en: string; ar: string };
 const loc = (en = '', ar = ''): Loc => ({ en, ar });
 const pick = (v: unknown): Loc => {
-  if (v && typeof v === 'object' && 'en' in (v as object)) {
-    const o = v as Loc;
-    return loc(String(o.en ?? ''), String(o.ar ?? ''));
+  if (v && typeof v === 'object' && 'en' in v) {
+    const record = v as Record<string, unknown>;
+    const en = typeof record.en === 'string' ? record.en : '';
+    const ar = typeof record.ar === 'string' ? record.ar : '';
+    return loc(en, ar);
   }
   if (typeof v === 'string') return loc(v, v);
   return loc();
@@ -34,7 +36,7 @@ function htmlFromSection(section: Record<string, unknown>): Loc {
     if (['title', 'description', 'crumb', 'heading', 'lead', 'heroTitle', 'heroLead', 'heroAlt', 'heroEyebrow'].includes(key)) {
       continue;
     }
-    if (value && typeof value === 'object' && !Array.isArray(value) && 'en' in (value as object)) {
+    if (value && typeof value === 'object' && !Array.isArray(value) && 'en' in value) {
       const l = pick(value);
       if (l.en && l.en.length > 40) partsEn.push(`<p>${l.en}</p>`);
       if (l.ar && l.ar.length > 40) partsAr.push(`<p>${l.ar}</p>`);
@@ -76,7 +78,7 @@ function main(): void {
   const backup = path.join(dataDir, 'pages.blob-backup.json');
   if (!existsSync(backup)) {
     copyFileSync(pagesPath, backup);
-    console.log('Backed up pages.json → pages.blob-backup.json');
+    console.info('Backed up pages.json → pages.blob-backup.json');
   }
 
   const now = new Date().toISOString();
@@ -254,7 +256,7 @@ function main(): void {
   writeFileSync(path.join(dataDir, 'menus.json'), `${JSON.stringify(menus, null, 2)}\n`);
   writeFileSync(path.join(dataDir, 'page-images.json'), '[]\n');
   writeFileSync(path.join(dataDir, 'redirects.json'), `${JSON.stringify(redirects, null, 2)}\n`);
-  console.log(`Migrated ${pages.length} pages, home sections, menus, redirects.`);
+  console.info(`Migrated ${pages.length} pages, home sections, menus, redirects.`);
 }
 
 main();

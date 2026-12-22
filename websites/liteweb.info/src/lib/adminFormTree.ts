@@ -12,7 +12,7 @@ const PATH_VALUE = /^(?:\/|https?:\/\/|images\/|uploads\/).+\.(?:webp|jpe?g|png|
 
 export function isLocalizedString(value: unknown): value is { en: string; ar: string } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const keys = Object.keys(value as object);
+  const keys = Object.keys(value);
   if (!keys.includes('en')) return false;
   const record = value as Record<string, unknown>;
   return typeof record.en === 'string' && (record.ar === undefined || typeof record.ar === 'string');
@@ -51,7 +51,7 @@ export function bracketName(parts: Array<string | number>): string {
 
 export function parseBracketPath(name: string): string[] {
   const parts: string[] = [];
-  const re = /([^\[\]]+)|\[([^\]]*)\]/g;
+  const re = /([^[\]]+)|\[([^\]]*)\]/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(name))) {
     parts.push(match[1] ?? match[2] ?? '');
@@ -62,7 +62,7 @@ export function parseBracketPath(name: string): string[] {
 export function getAtPath(root: unknown, path: Array<string | number>): unknown {
   let current: unknown = root;
   for (const part of path) {
-    if (current == null || typeof current !== 'object') return undefined;
+    if (current === null || current === undefined || typeof current !== 'object') return undefined;
     current = (current as Record<string | number, unknown>)[part as keyof typeof current];
   }
   return current;
@@ -72,15 +72,18 @@ export function setAtPath(root: Record<string, unknown>, path: Array<string | nu
   if (path.length === 0) return;
   let current: Record<string | number, unknown> = root;
   for (let i = 0; i < path.length - 1; i += 1) {
-    const part = path[i]!;
-    const next = path[i + 1]!;
+    const part = path[i];
+    const next = path[i + 1];
+    if (part === undefined || next === undefined) return;
     const existing = current[part];
-    if (existing == null || typeof existing !== 'object') {
+    if (existing === null || existing === undefined || typeof existing !== 'object') {
       current[part] = typeof next === 'number' || /^\d+$/.test(String(next)) ? [] : {};
     }
     current = current[part] as Record<string | number, unknown>;
   }
-  current[path[path.length - 1]!] = value;
+  const last = path[path.length - 1];
+  if (last === undefined) return;
+  current[last] = value;
 }
 
 /** Express/multer may give files as a dict or as an array (.any()). */
@@ -123,7 +126,7 @@ export function collectImagePaths(value: unknown, path: Array<string | number> =
   if (isPlainObject(value)) {
     for (const [key, child] of Object.entries(value)) {
       const next = [...path, key];
-      if (typeof child === 'string' || child === '' || child == null) {
+      if (typeof child === 'string' || child === '' || child === null || child === undefined) {
         if (isImageField(key, child ?? '')) found.push(next);
       } else {
         found.push(...collectImagePaths(child, next));

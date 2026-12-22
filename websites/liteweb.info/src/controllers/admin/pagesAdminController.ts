@@ -37,7 +37,8 @@ function locFrom(body: Record<string, unknown>, key: string): LocalizedString {
   const raw = body[key];
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const record = raw as Record<string, unknown>;
-    return { en: String(record.en ?? ''), ar: String(record.ar ?? '') };
+    const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+    return { en: text(record.en), ar: text(record.ar) };
   }
   return emptyLocalized();
 }

@@ -6,7 +6,7 @@ import { safeParseFields } from '../../middleware/validate.js';
 import { blogIndexFormSchema, blogPostFormSchema, stringIdParamSchema } from '../../schemas/adminSchemas.js';
 import { blogService } from '../../services/blogService.js';
 import { mediaService } from '../../services/mediaService.js';
-import { formErrorState, params, render, setFlash } from './helpers.js';
+import { fieldPresent, fieldText, formErrorState, formFields, params, render, setFlash } from './helpers.js';
 
 export class BlogAdminController {
   public static async list(_req: Request, res: Response): Promise<void> {
@@ -39,7 +39,7 @@ export class BlogAdminController {
     if (!parsed.ok) {
       render(res, 'blog/index-edit', {
         pageTitle: 'Blog page copy',
-        index: req.body,
+        index: formFields(req),
         error: 'Fix the highlighted fields.',
         errors: parsed.fields
       });
@@ -50,7 +50,7 @@ export class BlogAdminController {
     res.redirect('/admin/blog');
   }
 
-  public static async createForm(_req: Request, res: Response): Promise<void> {
+  public static createForm(_req: Request, res: Response): void {
     render(res, 'blog/liteweb-edit', {
       pageTitle: 'New blog post',
       post: emptyPost(),
@@ -80,7 +80,7 @@ export class BlogAdminController {
     if (!parsed.ok) {
       render(res, 'blog/liteweb-edit', {
         pageTitle: 'Blog post',
-        post: { ...emptyPost(), ...req.body },
+        post: { ...emptyPost(), ...formFields(req) },
         errors: parsed.fields,
         error: 'Fix the highlighted fields.',
         includeCustomEditor: true
@@ -91,8 +91,9 @@ export class BlogAdminController {
     let heroUpload: { url: string } | null = null;
     try {
       const existing = await blogService.getPost(parsed.data.id);
-      let heroImage = String(req.body.heroImage || existing?.heroImage || '');
-      if (req.body.removeHeroImage) {
+      const fields = formFields(req);
+      let heroImage = fieldText(fields, 'heroImage') || existing?.heroImage || '';
+      if (fieldPresent(fields, 'removeHeroImage')) {
         if (heroImage) await mediaService.discard([{ url: heroImage }]);
         heroImage = '';
       }
@@ -120,7 +121,7 @@ export class BlogAdminController {
       const state = formErrorState(error);
       render(res, 'blog/liteweb-edit', {
         pageTitle: 'Blog post',
-        post: { ...parsed.data, heroImage: req.body.heroImage },
+        post: { ...parsed.data, heroImage: fieldText(formFields(req), 'heroImage') },
         errors: state?.fields ?? {},
         error: state?.message ?? 'Save failed.',
         includeCustomEditor: true

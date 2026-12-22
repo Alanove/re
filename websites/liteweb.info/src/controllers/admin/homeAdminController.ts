@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { homeSectionKeys, type Home, type HomeSectionKey } from '../../domain/models.js';
+import { homeSectionKeys, type Home } from '../../domain/models.js';
 import { firstFile } from '../../middleware/upload.js';
 import { safeParseFields } from '../../middleware/validate.js';
 import { homeSectionParamSchema, homeSectionSchemas } from '../../schemas/adminSchemas.js';
@@ -38,7 +38,7 @@ export class HomeAdminController {
   }
 
   public static async update(req: Request, res: Response): Promise<void> {
-    const { key } = params(homeSectionParamSchema, req) as { key: HomeSectionKey };
+    const { key } = params(homeSectionParamSchema, req);
     const schema = homeSectionSchemas[key];
     const parsed = safeParseFields(schema, req.body);
     if (!parsed.ok) {
@@ -58,7 +58,7 @@ export class HomeAdminController {
     const home = await homeService.get();
     const uploads: { url: string }[] = [];
     try {
-      const next = { ...home } as Home;
+      const next: Home = { ...home };
       if (key === 'hero') {
         const data = parsed.data as zHero;
         next.hero = {
