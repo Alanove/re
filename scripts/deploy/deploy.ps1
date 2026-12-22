@@ -313,9 +313,9 @@ if ($trackedProdEnv.Count -gt 0) {
 
 Step "Reading live server .env"
 if ($script:SshUser -eq $runAs) {
-  $envReadCmd = "test -f '$serverPath/.env' && grep -E '^(PORT|NODE_ENV)=' '$serverPath/.env'"
+  $envReadCmd = "grep -e ^PORT= -e ^NODE_ENV= $serverPath/.env"
 } else {
-  $envReadCmd = "sudo -n -u $runAs -H bash -c `"test -f '$serverPath/.env' && grep -E '^(PORT|NODE_ENV)=' '$serverPath/.env'`""
+  $envReadCmd = "sudo -n -u $runAs grep -e ^PORT= -e ^NODE_ENV= $serverPath/.env"
 }
 $envRead = Invoke-RemoteCommand $envReadCmd
 if ($envRead.ExitCode -ne 0) {
