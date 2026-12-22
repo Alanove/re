@@ -211,9 +211,9 @@ if ($scpCode -ne 0) {
 }
 
 $ErrorActionPreference = 'Continue'
-& ssh @($sshBase + @($sshTarget, "chmod a+r '$remoteTmp'"))
+& ssh @($sshBase + @($sshTarget, "chmod a+r '$remoteTmp' && sudo -n chown ${runAs}:${runAs} '$remoteTmp'"))
 if ($LASTEXITCODE -ne 0) {
-  Fail "Could not chmod $remoteTmp for $runAs to read."
+  Fail "Could not hand $remoteTmp to $runAs."
 }
 $ErrorActionPreference = 'Stop'
 
@@ -259,6 +259,11 @@ fi
 install -m 600 "$remote_tmp" "$server_path/.env"
 rm -f "$remote_tmp"
 echo "APPLIED=$server_path/.env"
+
+if [[ ! -f "$server_path/package.json" ]]; then
+  echo "Site code is not on the server yet; skip restart until the first deploy."
+  exit 0
+fi
 
 regex_escape() { printf '%s' "$1" | sed 's/[][\.*^$+?(){}|/]/\\&/g'; }
 kill_tree() {

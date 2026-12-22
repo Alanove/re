@@ -247,7 +247,7 @@ main() {
     git -C "$repo_dir" fetch --quiet --prune "$repo_url" '+refs/heads/*:refs/heads/*' || die "git fetch failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
     git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null || die "Commit $sha is not on GitHub. Push it first."
   fi
-  git -C "$repo_dir" cat-file -e "$sha:websites/$site/.env.production" 2>/dev/null || die "websites/$site/.env.production is not in commit $sha."
+  [[ -f "$server_path/.env" ]] || die "Server $server_path/.env is missing. Run push-env.ps1 before deploying."
 
   local previous_sha="" previous_build=""
   [[ -f "$state_dir/current.sha" ]] && previous_sha="$(tr -dc '0-9a-f' < "$state_dir/current.sha")"
@@ -359,11 +359,17 @@ main() {
   for entry in "${overwrite_items[@]}"; do
     [[ -f "$build_dir/$entry" ]] || die "$entry is not in commit $sha, so it cannot overwrite the server copy."
   done
+  # Staging needs the live secrets for migrations and apps that load .env.production.
+  install -m 600 "$server_path/.env" "$build_dir/.env" || die "Could not copy the live .env into the staging build."
+  install -m 600 "$server_path/.env" "$build_dir/.env.production" || die "Could not stage the live .env as .env.production."
   local env_port
-  env_port="$(sed -nE 's/^[[:space:]]*PORT[[:space:]]*=[[:space:]]*["'\'']?([0-9]+).*/\1/p' "$build_dir/.env.production" | head -n 1)"
+  env_port="$(sed -nE 's/^[[:space:]]*PORT[[:space:]]*=[[:space:]]*["'\'']?([0-9]+).*/\1/p' "$build_dir/.env" | head -n 1)"
   if [[ -n "$env_port" && "$env_port" != "$port" ]]; then
-    die ".env.production sets PORT=$env_port but deploy.json port is $port."
+    die "Server .env sets PORT=$env_port but deploy.json port is $port."
   fi
+  local env_node
+  env_node="$(sed -nE 's/^[[:space:]]*NODE_ENV[[:space:]]*=[[:space:]]*["'\'']?([^"'\''[:space:]]+).*/\1/p' "$build_dir/.env" | head -n 1)"
+  [[ "$env_node" == "production" ]] || die "Server .env must set NODE_ENV=production."
 
   ensure_dev_deps() {
     if [[ -x "$build_dir/node_modules/.bin/tsc" || -x "$build_dir/node_modules/.bin/tsx" ]]; then
@@ -493,12 +499,6 @@ main() {
     die "Build did not produce dist/src/server.js, dist/src/app.js, or .next/."
   fi
 
-  if [[ -f "$server_path/.env" ]] && ! cmp -s "$server_path/.env" "$build_dir/.env.production"; then
-    local backup="$state_dir/env-backups/.env.$(date +%Y%m%d-%H%M%S)"
-    install -m 600 "$server_path/.env" "$backup"
-    log "Server .env differs from .env.production; previous copy saved to $backup"
-  fi
-
   local -a excludes=(
     --exclude=/.env --exclude='/.env.*' --exclude=/deploy.json
     --exclude=/data/ --exclude=/content/ --exclude=/public/uploads/
@@ -624,7 +624,6 @@ main() {
     if [[ "$with_overwrite" == "yes" && "$overwrite_spec" != "-" ]]; then
       overwrite_data "$source" || return 1
     fi
-    sed '1s/^\xEF\xBB\xBF//' "$source/.env.production" | install -m 600 /dev/stdin "$server_path/.env" || return 1
     sync_live_node_modules "$source" "$force_npm" || return 1
   }
 
@@ -661,7 +660,6 @@ main() {
     if [[ "$with_overwrite" == "yes" && "$overwrite_spec" != "-" ]]; then
       overwrite_data "$source" || return 1
     fi
-    sed '1s/^\xEF\xBB\xBF//' "$source/.env.production" | install -m 600 /dev/stdin "$server_path/.env" || return 1
     sync_live_node_modules "$source" "$force_npm" || return 1
   }
 

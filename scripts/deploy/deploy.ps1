@@ -306,20 +306,32 @@ if ($Ref) {
   $sha = $remoteSha
 }
 
-if (-not (Test-Git cat-file -e "${sha}:websites/$Site/.env.production")) {
-  Fail "websites/$Site/.env.production is not committed at $($sha.Substring(0, 8)). It becomes the server .env."
+$trackedProdEnv = @(Invoke-Git ls-files -- "websites/$Site/.env.production" | Where-Object { $_ })
+if ($trackedProdEnv.Count -gt 0) {
+  Fail "websites/$Site/.env.production is still tracked in git. Untrack it before deploying."
 }
-$prodEnv = Invoke-Git show "${sha}:websites/$Site/.env.production"
-$envPortLine = $prodEnv | Where-Object { $_ -match '^\s*PORT\s*=' } | Select-Object -First 1
+
+Step "Reading live server .env"
+if ($script:SshUser -eq $runAs) {
+  $envReadCmd = "test -f '$serverPath/.env' && grep -E '^(PORT|NODE_ENV)=' '$serverPath/.env'"
+} else {
+  $envReadCmd = "sudo -n -u $runAs -H bash -c `"test -f '$serverPath/.env' && grep -E '^(PORT|NODE_ENV)=' '$serverPath/.env'`""
+}
+$envRead = Invoke-RemoteCommand $envReadCmd
+if ($envRead.ExitCode -ne 0) {
+  Fail "Server $serverPath/.env is missing. Run push-env.ps1 -Site $Site before deploying."
+}
+$liveEnvLines = @($envRead.Output | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+$envPortLine = $liveEnvLines | Where-Object { $_ -match '^\s*PORT\s*=' } | Select-Object -First 1
 if ($envPortLine) {
   $envPort = ($envPortLine -replace '^\s*PORT\s*=\s*', '').Trim().Trim('"', "'")
   if ($envPort -ne "$port") {
-    Fail ".env.production sets PORT=$envPort but deploy.json port is $port. Make them match."
+    Fail "Server .env sets PORT=$envPort but deploy.json port is $port. Make them match."
   }
 }
-$envNode = $prodEnv | Where-Object { $_ -match '^\s*NODE_ENV\s*=' } | Select-Object -First 1
+$envNode = $liveEnvLines | Where-Object { $_ -match '^\s*NODE_ENV\s*=' } | Select-Object -First 1
 if (-not $envNode -or $envNode -notmatch 'production') {
-  Fail '.env.production must set NODE_ENV=production.'
+  Fail 'Server .env must set NODE_ENV=production.'
 }
 
 $overwriteSpec = '-'
