@@ -36,6 +36,7 @@ export {
   SettledScreen,
 } from "./section-screens.js";
 export type { ScreenHandlers } from "./section-screens.js";
+export { CategoryPeriodReport } from "./category-period-report.js";
 export { FinanceWorkspace } from "./app-router.js";
 export { AddSheet } from "./add-sheet.js";
 export { MarkPayslipSheet } from "./mark-payslip-sheet.js";

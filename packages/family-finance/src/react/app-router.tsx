@@ -93,6 +93,17 @@ export function FinanceWorkspace({
       .catch(() => {
         /* Home already includes a short activity list. */
       });
+    if (path.startsWith("/reports")) {
+      books
+        .spending()
+        .then((rows) => {
+          if (cancelled) return;
+          setHome((current) => (current ? { ...current, spending: rows } : current));
+        })
+        .catch(() => {
+          /* Reports can still show the latest activity list. */
+        });
+    }
     return () => {
       cancelled = true;
     };

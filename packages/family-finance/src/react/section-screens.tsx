@@ -3,6 +3,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, CreditCard, Plus, Search, Wallet } from "lucide-react";
 import { formatMoney, type HomeView } from "../home.js";
+import type { SpendingRangeId } from "../reports.js";
+import { CategoryPeriodReport } from "./category-period-report.js";
 import { cn } from "./cn.js";
 import { ThemeToggle } from "./theme-toggle.js";
 
@@ -882,14 +884,17 @@ export function PricesScreen({ onNavigate, onAction }: ScreenHandlers) {
 export function ReportsScreen({ home, route = "/reports", onNavigate, onAction }: ScreenHandlers) {
   const money = moneyOf(home);
   const active = activeHref(pathOf(route), REPORT_LINKS);
-  const [range, setRange] = useState("this_month");
-  const ranges = [
+  const [range, setRange] = useState<SpendingRangeId>("this_month");
+  const ranges: Array<{ id: SpendingRangeId; label: string }> = [
     { id: "this_month", label: "This month" },
     { id: "last_month", label: "Last month" },
     { id: "this_year", label: "This year" },
+    { id: "last_year", label: "Last year" },
+    { id: "all", label: "All time" },
   ];
   const income = home.activity.filter((row) => row.positive);
   const spending = home.activity.filter((row) => !row.positive);
+  const spendingRows = home.spending ?? [];
   return (
     <div>
       <SectionTabs items={REPORT_LINKS} active={active} onNavigate={onNavigate} />
@@ -917,12 +922,15 @@ export function ReportsScreen({ home, route = "/reports", onNavigate, onAction }
           </div>
         </header>
         {active === "/reports" ? (
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Cash" value={money(home.cash)} tone="ok" />
-            <Stat label="Safe to spend" value={money(home.safe)} tone={home.safe < 0 ? "short" : "ink"} />
-            <Stat label="Still owe" value={money(home.owed)} />
-            <Stat label="Position" value={money(home.position)} tone={home.position < 0 ? "short" : "ok"} />
-          </section>
+          <div className="space-y-6">
+            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <Stat label="Cash" value={money(home.cash)} tone="ok" />
+              <Stat label="Safe to spend" value={money(home.safe)} tone={home.safe < 0 ? "short" : "ink"} />
+              <Stat label="Still owe" value={money(home.owed)} />
+              <Stat label="Position" value={money(home.position)} tone={home.position < 0 ? "short" : "ok"} />
+            </section>
+            <CategoryPeriodReport rows={spendingRows} currency={home.currency} range={range} />
+          </div>
         ) : null}
         {active === "/reports/cashflow" ? (
           <section className="space-y-3">
@@ -940,7 +948,12 @@ export function ReportsScreen({ home, route = "/reports", onNavigate, onAction }
           </section>
         ) : null}
         {active === "/reports/income" ? <ActivityBlock title="Income" rows={income} empty="No income in the latest activity." money={money} /> : null}
-        {active === "/reports/spending" ? <ActivityBlock title="Spending" rows={spending} empty="No spending in the latest activity." money={money} /> : null}
+        {active === "/reports/spending" ? (
+          <div className="space-y-6">
+            <CategoryPeriodReport rows={spendingRows} currency={home.currency} range={range} />
+            <ActivityBlock title="Spending" rows={spending} empty="No spending in the latest activity." money={money} />
+          </div>
+        ) : null}
         {active === "/reports/invoices" ? (
           <section className="space-y-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Open invoices</h2>

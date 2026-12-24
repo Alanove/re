@@ -1,3 +1,4 @@
+import { CategoryOverTime } from "@/components/category-over-time";
 import { ReportRangeBar } from "@/components/report-range-bar";
 import { ReportsCharts } from "@/components/reports-charts";
 import { prisma } from "@/lib/db";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/reports";
 import { metalValueBooks, potBalance } from "@/lib/savings";
 import { requireAdult } from "@/lib/session";
+import type { SpendingReportRow } from "@/vendor/family-finance/index.js";
 
 export default async function ReportsPage({
   searchParams,
@@ -239,6 +241,15 @@ export default async function ReportsPage({
     memberId: chartSpend.find((expense) => expense.memberName === row.name)?.memberId ?? "",
   }));
 
+  const spendingRows: SpendingReportRow[] = chartSpend.map((row) => ({
+    amount: row.amount,
+    date: row.date,
+    categoryId: row.categoryId,
+    categoryName: row.categoryName,
+    excludeFromSpending: row.excludeFromSpending,
+    isCardPayoff: row.isCardPayoff,
+  }));
+
   let invoiced = 0;
   let collected = 0;
   const outstandingByCustomer = new Map<string, number>();
@@ -360,6 +371,13 @@ export default async function ReportsPage({
         businessByBusiness={businessByBusiness}
         byMember={byMember}
         accounts={accountBalances}
+        rangeQuery={rangeQuery}
+      />
+
+      <CategoryOverTime
+        rows={spendingRows}
+        monthKeys={chartMonths}
+        currency={currency}
         rangeQuery={rangeQuery}
       />
 

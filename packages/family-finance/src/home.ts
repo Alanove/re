@@ -39,6 +39,15 @@ export type HomeView = {
   debts: Array<{ id: string; person: string; borrowed: number; left: number }>;
   /** Present when the connector already knows spending labels. */
   categories?: Array<{ id: string; name: string }>;
+  /** Expense rows for category-by-month and category-by-year reports. */
+  spending?: Array<{
+    amount: number;
+    date: string;
+    categoryId: string;
+    categoryName: string;
+    excludeFromSpending?: boolean;
+    isCardPayoff?: boolean;
+  }>;
 };
 
 export function formatMoney(amount: number, currency: string): string {

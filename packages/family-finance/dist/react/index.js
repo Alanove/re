@@ -8,6 +8,7 @@ export { ThemeToggle } from "./theme-toggle.js";
 export { AppShell } from "./shell.js";
 export { HomeScreen } from "./home-screen.js";
 export { ActivityScreen, BillsScreen, BusinessesScreen, CardsScreen, CategoriesScreen, CustomersScreen, DebtsScreen, ForecastsScreen, InvoicesScreen, LoansScreen, MoneyScreen, PricesScreen, RenewalsScreen, ReportsScreen, SettingsScreen, SettledScreen, } from "./section-screens.js";
+export { CategoryPeriodReport } from "./category-period-report.js";
 export { FinanceWorkspace } from "./app-router.js";
 export { AddSheet } from "./add-sheet.js";
 export { MarkPayslipSheet } from "./mark-payslip-sheet.js";

@@ -7,3 +7,4 @@ export { setupInputSchema } from "./types.js";
 export { DEFAULT_TENANT_ORIGIN, homeFromSnapshot, loadConnectorActivity, loadConnectorHome, loginTenant, pairConnector, registerTenant, } from "./books.js";
 export { createApiBooks, createSqliteBooks } from "./connectors.js";
 export { formatMoney } from "./home.js";
+export { categorySpendByPeriod, defaultCategoryId, formatPeriodLabel, isSpendingReportRow, monthsBetween, periodKey, periodKeysForSpendingRange, periodKeysFromDates, periodKeysFromMonthKeys, spendingInRange, yearsBetween, } from "./reports.js";

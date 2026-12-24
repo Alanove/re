@@ -1,9 +1,11 @@
+import { CategoryOverTime } from "@/components/category-over-time";
 import { SpendingCharts } from "@/components/reports-detail-charts";
 import { ReportRangeBar } from "@/components/report-range-bar";
 import { formatMoney } from "@/lib/money";
 import { loadReportCashflow, type ReportPageSearch } from "@/lib/report-page";
 import { fundingSplit, isChartSpending, sumBy } from "@/lib/reports";
 import { requireAdult } from "@/lib/session";
+import type { SpendingReportRow } from "@/vendor/family-finance/index.js";
 
 export default async function SpendingReportPage({
   searchParams,
@@ -62,6 +64,15 @@ export default async function SpendingReportPage({
     memberId: chartSpend.find((expense) => expense.memberName === row.name)?.memberId ?? "",
   }));
 
+  const spendingRows: SpendingReportRow[] = chartSpend.map((row) => ({
+    amount: row.amount,
+    date: row.date,
+    categoryId: row.categoryId,
+    categoryName: row.categoryName,
+    excludeFromSpending: row.excludeFromSpending,
+    isCardPayoff: row.isCardPayoff,
+  }));
+
   return (
     <div className="space-y-6">
       <header className="space-y-3">
@@ -73,6 +84,13 @@ export default async function SpendingReportPage({
         </div>
         <ReportRangeBar range={data.range} from={data.from} to={data.to} />
       </header>
+
+      <CategoryOverTime
+        rows={spendingRows}
+        monthKeys={data.monthKeys}
+        currency={currency}
+        rangeQuery={data.activityQuery}
+      />
 
       <section className="grid gap-3 sm:grid-cols-3">
         <SummaryCard label="Pocket" value={formatMoney(split.pocket, currency)} />

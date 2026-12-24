@@ -13,4 +13,6 @@ export { createApiBooks, createSqliteBooks } from "./connectors.js";
 export type { BooksActionResult, BooksWithActions } from "./connectors.js";
 export { formatMoney } from "./home.js";
 export type { HomeView } from "./home.js";
+export { categorySpendByPeriod, defaultCategoryId, formatPeriodLabel, isSpendingReportRow, monthsBetween, periodKey, periodKeysForSpendingRange, periodKeysFromDates, periodKeysFromMonthKeys, spendingInRange, yearsBetween, } from "./reports.js";
+export type { CategoryPeriodSeries, PeriodGrain, SpendingRangeId, SpendingReportRow } from "./reports.js";
 export type { HouseholdSnapshot, HouseholdStore, ParsedSetup, SetupInput, StoredAccount, StoredSession, } from "./types.js";

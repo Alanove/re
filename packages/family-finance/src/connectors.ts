@@ -1,6 +1,7 @@
 import type { Books, ConnectorKind, RemoteSession } from "./books.js";
-import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome } from "./books.js";
+import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome, loadConnectorSpending } from "./books.js";
 import type { HomeView } from "./home.js";
+import type { SpendingReportRow } from "./reports.js";
 import type { SqlExecutor, SqlValue } from "./sqlite.js";
 import type { HouseholdSnapshot, HouseholdStore } from "./types.js";
 
@@ -53,6 +54,9 @@ export function createApiBooks(session: RemoteSession): BooksWithActions {
     activity(query) {
       return loadConnectorActivity(session, query);
     },
+    spending() {
+      return loadConnectorSpending(session);
+    },
   };
 }
 
@@ -77,6 +81,13 @@ export function createSqliteBooks(store: HouseholdStore, save: () => Promise<voi
       const snapshot = await store.readSnapshot();
       if (!snapshot) throw new Error("Create a household on this phone first.");
       return readSqliteActivity(db, snapshot.household.id, query);
+    },
+    async spending() {
+      const db = sqlWriter(store);
+      const snapshot = await store.readSnapshot();
+      if (!snapshot) throw new Error("Create a household on this phone first.");
+      if (!db) return [];
+      return readSqliteSpending(db, snapshot.household.id);
     },
     async runAction(action, payload) {
       if (action === "sign-out" || action === "lock") {
@@ -421,6 +432,34 @@ async function readSqliteActivity(db: SqlExecutor, householdId: string, query?: 
     .slice(0, 100)
     .map((row) => ({ id: row.id, label: row.label, detail: row.detail, amount: row.amount, positive: row.positive }));
   return filterActivity(rows, query);
+}
+
+async function readSqliteSpending(db: SqlExecutor, householdId: string): Promise<SpendingReportRow[]> {
+  const expenses = await db.all<{
+    amount: number | string;
+    date: string;
+    categoryId: string;
+    categoryName: string;
+    excludeFromSpending: number | string | null;
+    isCardPayoff: number | string | null;
+  }>(
+    `SELECT Expense.amount as amount, Expense.date as date, Expense.categoryId as categoryId,
+            Category.name as categoryName, Category.excludeFromSpending as excludeFromSpending,
+            Expense.isCardPayoff as isCardPayoff
+     FROM Expense
+     JOIN Category ON Category.id = Expense.categoryId
+     WHERE Expense.householdId = ?
+     ORDER BY Expense.date ASC`,
+    [householdId],
+  );
+  return expenses.map((row) => ({
+    amount: Number(row.amount) || 0,
+    date: String(row.date ?? ""),
+    categoryId: String(row.categoryId ?? ""),
+    categoryName: String(row.categoryName ?? ""),
+    excludeFromSpending: Number(row.excludeFromSpending) === 1,
+    isCardPayoff: Number(row.isCardPayoff) === 1,
+  }));
 }
 
 function requiredText(raw: string | undefined, noun: string, max: number): { ok: true; value: string } | { ok: false; error: string } {

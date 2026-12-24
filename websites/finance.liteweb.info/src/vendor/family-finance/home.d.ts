@@ -82,5 +82,14 @@ export type HomeView = {
         id: string;
         name: string;
     }>;
+    /** Expense rows for category-by-month and category-by-year reports. */
+    spending?: Array<{
+        amount: number;
+        date: string;
+        categoryId: string;
+        categoryName: string;
+        excludeFromSpending?: boolean;
+        isCardPayoff?: boolean;
+    }>;
 };
 export declare function formatMoney(amount: number, currency: string): string;

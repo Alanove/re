@@ -1,5 +1,6 @@
 import { decodePairingPayload } from "./pairing.js";
 import type { HomeView } from "./home.js";
+import type { SpendingReportRow } from "./reports.js";
 import type { HouseholdSnapshot } from "./types.js";
 
 /** Where the books are stored. Screens depend on this, not on a database or a host name. */
@@ -10,6 +11,8 @@ export interface Books {
   home(): Promise<HomeView>;
   /** Latest income and expenses. `query` keeps rows whose label or detail contains that text. */
   activity(query?: string): Promise<HomeView["activity"]>;
+  /** All spending rows used by category reports. */
+  spending(): Promise<SpendingReportRow[]>;
 }
 
 /** Default online service for sign up and login. Passed into the tenant connector by the first screen. */
@@ -87,6 +90,33 @@ export async function loadConnectorActivity(session: RemoteSession, query?: stri
     amount: Number(row.amount) || 0,
     positive: Boolean(row.positive),
   }));
+}
+
+function mapSpendingRow(row: Partial<SpendingReportRow> | null | undefined): SpendingReportRow {
+  return {
+    amount: Number(row?.amount) || 0,
+    date: String(row?.date ?? ""),
+    categoryId: String(row?.categoryId ?? ""),
+    categoryName: String(row?.categoryName ?? ""),
+    excludeFromSpending: Boolean(row?.excludeFromSpending),
+    isCardPayoff: Boolean(row?.isCardPayoff),
+  };
+}
+
+export async function loadConnectorSpending(session: RemoteSession): Promise<SpendingReportRow[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${session.origin}/api/app/spending`, {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+  } catch {
+    throw new Error("Could not reach the online books. Try again when you are online.");
+  }
+  const body = (await response.json().catch(() => null)) as { spending?: SpendingReportRow[]; error?: string } | null;
+  if (!response.ok || !body || !Array.isArray(body.spending)) {
+    throw new Error(body?.error || "Could not load spending.");
+  }
+  return body.spending.map((row) => mapSpendingRow(row));
 }
 
 export async function loadConnectorHome(session: RemoteSession): Promise<HomeView> {

@@ -1,4 +1,4 @@
-import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome } from "./books.js";
+import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome, loadConnectorSpending } from "./books.js";
 async function postAction(session, action, payload) {
     let response;
     try {
@@ -43,6 +43,9 @@ export function createApiBooks(session) {
         activity(query) {
             return loadConnectorActivity(session, query);
         },
+        spending() {
+            return loadConnectorSpending(session);
+        },
     };
 }
 export function createSqliteBooks(store, save) {
@@ -68,6 +71,15 @@ export function createSqliteBooks(store, save) {
             if (!snapshot)
                 throw new Error("Create a household on this phone first.");
             return readSqliteActivity(db, snapshot.household.id, query);
+        },
+        async spending() {
+            const db = sqlWriter(store);
+            const snapshot = await store.readSnapshot();
+            if (!snapshot)
+                throw new Error("Create a household on this phone first.");
+            if (!db)
+                return [];
+            return readSqliteSpending(db, snapshot.household.id);
         },
         async runAction(action, payload) {
             if (action === "sign-out" || action === "lock") {
@@ -388,6 +400,23 @@ async function readSqliteActivity(db, householdId, query) {
         .slice(0, 100)
         .map((row) => ({ id: row.id, label: row.label, detail: row.detail, amount: row.amount, positive: row.positive }));
     return filterActivity(rows, query);
+}
+async function readSqliteSpending(db, householdId) {
+    const expenses = await db.all(`SELECT Expense.amount as amount, Expense.date as date, Expense.categoryId as categoryId,
+            Category.name as categoryName, Category.excludeFromSpending as excludeFromSpending,
+            Expense.isCardPayoff as isCardPayoff
+     FROM Expense
+     JOIN Category ON Category.id = Expense.categoryId
+     WHERE Expense.householdId = ?
+     ORDER BY Expense.date ASC`, [householdId]);
+    return expenses.map((row) => ({
+        amount: Number(row.amount) || 0,
+        date: String(row.date ?? ""),
+        categoryId: String(row.categoryId ?? ""),
+        categoryName: String(row.categoryName ?? ""),
+        excludeFromSpending: Number(row.excludeFromSpending) === 1,
+        isCardPayoff: Number(row.isCardPayoff) === 1,
+    }));
 }
 function requiredText(raw, noun, max) {
     const value = (raw ?? "").trim();
