@@ -14,7 +14,12 @@ export interface PublicMenuCategory extends FoodMenuCategory {
 }
 
 function isOwnedUpload(url: string): boolean {
-  return url.startsWith('/uploads/') && !url.startsWith('/uploads/legacy/') && !url.startsWith('/uploads/site/');
+  return (
+    url.startsWith('/uploads/') &&
+    !url.startsWith('/uploads/legacy/') &&
+    !url.startsWith('/uploads/site/') &&
+    !url.startsWith('/uploads/menu/categories/')
+  );
 }
 
 function cleanVariants(variants: ItemInput['variants']): MenuPriceVariant[] {
@@ -58,7 +63,7 @@ export class FoodMenuService {
     return item;
   }
 
-  public async createCategory(input: CategoryInput): Promise<FoodMenuCategory> {
+  public async createCategory(input: CategoryInput, image: UploadedImage | null = null): Promise<FoodMenuCategory> {
     return foodMenuRepository.update((menu) => {
       if (menu.categories.some((category) => category.key === input.key)) {
         throw new ConflictError('A category with this key already exists.');
@@ -69,6 +74,9 @@ export class FoodMenuService {
         key: input.key,
         nameAr: input.nameAr,
         nameEn: input.nameEn,
+        image: image?.url ?? input.image,
+        imageWidth: image?.width ?? null,
+        imageHeight: image?.height ?? null,
         published: input.published,
         sort: input.sort,
         createdAt: now,
@@ -78,37 +86,47 @@ export class FoodMenuService {
     });
   }
 
-  public async updateCategory(id: number, input: CategoryInput): Promise<FoodMenuCategory> {
-    return foodMenuRepository.update((menu) => {
-      const existing = menu.categories.find((category) => category.id === id);
-      if (!existing) {
-        throw new NotFoundError('Menu category not found.');
-      }
+  public async updateCategory(id: number, input: CategoryInput, image: UploadedImage | null = null): Promise<FoodMenuCategory> {
+    const existing = await this.getCategory(id);
+    const saved = await foodMenuRepository.update((menu) => {
       if (menu.categories.some((category) => category.key === input.key && category.id !== id)) {
         throw new ConflictError('A category with this key already exists.');
       }
-      const saved: FoodMenuCategory = {
+      const nextImage = image?.url ?? (input.removeImage ? '' : input.image || existing.image);
+      const keptSize = nextImage === existing.image;
+      const next: FoodMenuCategory = {
         ...existing,
         key: input.key,
         nameAr: input.nameAr,
         nameEn: input.nameEn,
+        image: nextImage,
+        imageWidth: image?.width ?? (keptSize ? existing.imageWidth : null),
+        imageHeight: image?.height ?? (keptSize ? existing.imageHeight : null),
         published: input.published,
         sort: input.sort,
         updatedAt: new Date().toISOString()
       };
-      return { next: { ...menu, categories: menu.categories.map((category) => (category.id === id ? saved : category)) }, result: saved };
+      return { next: { ...menu, categories: menu.categories.map((category) => (category.id === id ? next : category)) }, result: next };
     });
+    if (existing.image && existing.image !== saved.image && isOwnedUpload(existing.image)) {
+      await mediaRepository.remove(existing.image);
+    }
+    return saved;
   }
 
   public async deleteCategory(id: number): Promise<void> {
     const menu = await foodMenuRepository.read();
-    if (!menu.categories.some((category) => category.id === id)) {
+    const existing = menu.categories.find((category) => category.id === id);
+    if (!existing) {
       throw new NotFoundError('Menu category not found.');
     }
     if (menu.items.some((item) => item.categoryId === id)) {
       throw new BadRequestError('Move or delete the dishes in this category first.');
     }
     await foodMenuRepository.save({ ...menu, categories: menu.categories.filter((category) => category.id !== id) });
+    if (existing.image && isOwnedUpload(existing.image)) {
+      await mediaRepository.remove(existing.image);
+    }
   }
 
   public async createItem(input: ItemInput, image: UploadedImage | null): Promise<FoodMenuItem> {

@@ -346,6 +346,8 @@ export const foodMenuCategoryFormSchema = z.object({
   key: menuKey,
   nameAr: requiredTrimmed(120, 'Arabic name'),
   nameEn: optionalTrimmed(120),
+  image: imagePath,
+  removeImage: checkbox,
   published: checkbox,
   sort: intField(0, 10_000)
 });

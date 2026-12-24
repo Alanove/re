@@ -2,7 +2,7 @@
 	const action = isCreate ? '/admin/menu/categories/create' : '/admin/menu/categories/' + category.id + '/edit';
 	const fieldClass = function (name) { return errors[name] ? 'form-control is-invalid' : 'form-control'; };
 %>
-<form method="POST" action="<%= action %>" novalidate>
+<form method="POST" action="<%= action %>" enctype="multipart/form-data" novalidate>
 	<input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 	<div class="row">
 		<div class="col-xl-8">
@@ -39,12 +39,27 @@
 				</div>
 			</div>
 		</div>
-		<div class="col-xl-4">
-			<div class="panel panel-inverse admin-sticky">
+		<div class="col-xl-4 admin-sticky-stack">
+			<div class="panel panel-inverse">
 				<div class="panel-heading"><h4 class="panel-title">Save</h4></div>
 				<div class="panel-body d-flex gap-2">
 					<button type="submit" class="btn btn-success flex-fill"><i class="fa fa-save me-1"></i> Save</button>
 					<a href="/admin/menu" class="btn btn-default">Cancel</a>
+				</div>
+			</div>
+			<div class="panel panel-inverse">
+				<div class="panel-heading"><h4 class="panel-title">Section graphic</h4></div>
+				<div class="panel-body">
+					<%- include('../partials/media-picker', {
+						id: 'categoryImageFile',
+						field: 'imageFile',
+						valueName: 'image',
+						removeName: 'removeImage',
+						current: category.image || '',
+						label: 'section graphic',
+						hint: 'Optional hand-drawn graphic or photo shown beside this menu section.'
+					}) %>
+					<%- include('../partials/field-error', { name: 'image' }) %>
 				</div>
 			</div>
 		</div>

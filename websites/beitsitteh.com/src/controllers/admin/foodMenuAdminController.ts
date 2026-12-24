@@ -12,7 +12,7 @@ function text(body: Record<string, unknown>, key: string): string {
 }
 
 function blankCategory(): Record<string, unknown> {
-  return { id: null, key: '', nameAr: '', nameEn: '', published: true, sort: 100 };
+  return { id: null, key: '', nameAr: '', nameEn: '', image: '', published: true, sort: 100 };
 }
 
 function blankItem(categoryId: number | null): Record<string, unknown> {
@@ -37,6 +37,7 @@ function categoryFromBody(body: Record<string, unknown>, id: number | null): Rec
     key: text(body, 'key'),
     nameAr: text(body, 'nameAr'),
     nameEn: text(body, 'nameEn'),
+    image: text(body, 'image'),
     published: Boolean(body.published),
     sort: text(body, 'sort')
   };
@@ -156,11 +157,18 @@ export class FoodMenuAdminController {
       renderInvalid('Please correct the highlighted fields.', parsed.fields);
       return;
     }
+    let image: UploadedImage | null = null;
     try {
-      const category = id === null ? await foodMenuService.createCategory(parsed.data) : await foodMenuService.updateCategory(id, parsed.data);
+      const file = firstFile(req, 'imageFile');
+      image = file ? await mediaService.saveImage(file, 'menu', 'card') : null;
+      const category =
+        id === null ? await foodMenuService.createCategory(parsed.data, image) : await foodMenuService.updateCategory(id, parsed.data, image);
       setFlash(req, 'success', `${category.nameEn || category.nameAr} saved.`);
       res.redirect('/admin/menu');
     } catch (error) {
+      if (image) {
+        await mediaService.discard([image]);
+      }
       const state = formErrorState(error);
       if (!state) {
         throw error;

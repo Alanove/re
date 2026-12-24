@@ -60,6 +60,8 @@ async function main(): Promise<void> {
   await save(path.join(docs, 'interrior 5.jpg'), 'interior-spirits', 'gallery');
   await save(path.join(docs, 'front to be used for location or contact.jpg'), 'front-exterior', 'hero');
   await save(path.join(docs, 'b883a49f-5ca0-42a6-bbdd-670159a4b6e8.jpg'), 'poster-stone', 'gallery');
+  await save(path.join(docs, 'sitteh-sayings-breakfast.png'), 'sitteh-breakfast', 'hero');
+  await save(path.join(docs, 'sitteh-sayings-mezze.png'), 'sitteh-mezze', 'hero');
   await save(path.join(docs, 'WhatsApp Image 2026-12-21 at 14.38.22.jpeg'), 'triptych-arches', 'hero');
 
   // Legacy aliases kept for backwards compatibility

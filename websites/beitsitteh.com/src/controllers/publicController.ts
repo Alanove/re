@@ -30,31 +30,31 @@ const MENU_MOMENT_DEFINITIONS: Array<{
 }> = [
   {
     id: 'morning',
-    titleAr: 'ترويقة الصبح والصاج',
-    titleEn: 'Morning & Saj',
-    subtitleAr: 'مناقيش عالصاج، معجنات، لبنة وبيض وفطور بيتوتي',
-    keys: ['manakish', 'mouajanat', 'cold-platters', 'breakfast-sandwiches', 'eggs', 'healthy-bites']
+    titleAr: 'ترويقة',
+    titleEn: 'Breakfast & Saj',
+    subtitleAr: 'مناقيش عالصاج، معجنات، مشروحة، سندويشات فطور، بيض، وأطباق باردة',
+    keys: ['manakish', 'mouajanat', 'mashrouha', 'breakfast-sandwiches', 'eggs', 'cold-platters', 'healthy-bites']
   },
   {
     id: 'table',
-    titleAr: 'المازة والغدا',
-    titleEn: 'Mezze & Table',
-    subtitleAr: 'سلطات، مازة باردة وساخنة، أطباق رئيسية، بيتزا وسندويشات',
+    titleAr: 'طبخ ستّي',
+    titleEn: "Grandmother's Kitchen",
+    subtitleAr: 'سلطات، مازة باردة وساخنة، أطباق رئيسية، باستا، بيتزا، سندويشات وبرغر',
     keys: ['salads', 'cold-mezza', 'hot-section', 'platters', 'pasta', 'pizza', 'sandwiches', 'burgers']
   },
   {
     id: 'sweets',
-    titleAr: 'تحلاية وأركيلة',
+    titleAr: 'حلوينة ستّي',
     titleEn: 'Sweets & Shisha',
-    subtitleAr: 'حلويات بيتوتية وأركيلة عالقعدة',
+    subtitleAr: 'كريب وحلويات وأركيلة عالقعدة',
     keys: ['desserts', 'shisha']
   },
   {
     id: 'drinks',
-    titleAr: 'قهوة وسهرة',
-    titleEn: 'Coffee, Bar & Arak',
-    subtitleAr: 'قهوة ومشروبات باردة، عرق، نبيذ لبناني ومشروبات السهرة',
-    keys: ['coffee', 'cold-beverages', 'arak', 'wine', 'whiskey', 'vodka', 'liqueurs-beer']
+    titleAr: 'بلّ ريقك',
+    titleEn: 'Coffee, Drinks & Bar',
+    subtitleAr: 'مشروبات باردة، قهوة وشاي، عرق، نبيذ لبناني ومشروبات السهرة',
+    keys: ['cold-beverages', 'coffee', 'whiskey', 'arak', 'vodka', 'wine', 'liqueurs-beer']
   }
 ];
 

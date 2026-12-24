@@ -203,11 +203,13 @@
 
 		<figure class="triptych-banner">
 			<div class="triptych-banner__frame">
-				<img src="/uploads/site/triptych-arches.webp" alt="البيت هو البيت، والحكاية بعدا حلوة، بس بنفس جديد" width="781" height="271" loading="lazy" />
+				<a href="/uploads/site/sitteh-breakfast.webp" data-gallery-item data-caption="ستّي كانت تقول: ما بتاكل إلّا الصحّة — ترويقة ومناقيش بيت ستي">
+					<img src="/uploads/site/sitteh-breakfast.webp" alt="ستّي كانت تقول: ما بتاكل إلّا الصحّة — ترويقة ومناقيش على حجر لبناني" width="1080" height="438" loading="lazy" />
+				</a>
 			</div>
 			<figcaption>
-				<span>«البيت هو البيت… والحكاية بعدا حلوة، بس بنفس جديد»</span>
-				<small lang="en" dir="ltr">The house is still the house — the story lives on with a fresh spirit</small>
+				<span>«ستّي كانت تقول: ما بتاكل إلّا الصحّة»</span>
+				<small lang="en" dir="ltr">Grandmother’s morning table — warm saj, labneh, and freshly brewed tea</small>
 			</figcaption>
 		</figure>
 	</div>
@@ -297,7 +299,13 @@
 
 					<div class="moment-panel__grid">
 						<% group.categories.slice(0, 2).forEach(function (cat) { %>
+							<% const homeFlip = /mouajanat|cold-platters|mezza|pizza|sandwiches|coffee/.test(cat.image || ''); %>
 							<div class="printed-col">
+								<% if (cat.image) { %>
+									<div class="printed-col__bg<%= homeFlip ? ' is-flipped' : '' %>" aria-hidden="true">
+										<img src="<%= cat.image %>" alt="" loading="lazy" />
+									</div>
+								<% } %>
 								<div class="printed-col__head">
 									<h3><%= cat.nameAr %></h3>
 									<% if (cat.nameEn) { %><span lang="en" dir="ltr"><%= cat.nameEn %></span><% } %>
@@ -345,6 +353,18 @@
 				<% } %>
 			</div>
 		</div>
+
+		<figure class="triptych-banner triptych-banner--dark">
+			<div class="triptych-banner__frame">
+				<a href="/uploads/site/sitteh-mezze.webp" data-gallery-item data-caption="ستّي كانت تقول: الدايت ما بطعمي خبز — سفرة مازة بيت ستي">
+					<img src="/uploads/site/sitteh-mezze.webp" alt="ستّي كانت تقول: سفرة المازة اللبنانية في بيت ستي" width="1049" height="427" loading="lazy" />
+				</a>
+			</div>
+			<figcaption>
+				<span>«سفرة المازة على أصولها… الدايت ما بطعمي خبز»</span>
+				<small lang="en" dir="ltr">Authentic Lebanese mezze crafted for unhurried sharing</small>
+			</figcaption>
+		</figure>
 	</div>
 </section>
 <% } %>

@@ -1,6 +1,15 @@
 <%
 	const groups = locals.menuGroups || [];
 	const telHref = function (value) { return 'tel:' + String(value || '').replace(/[^+\d]/g, ''); };
+	// Map each graphic's natural cut edge to a flush card-edge anchor so cut lines never float in mid-air
+	const artAnchorClass = function (src) {
+		const s = String(src || '');
+		if (/hot-section|breakfast-sandwiches/.test(s)) return 'menu-bg-art--bottom-wide';
+		if (/mouajanat|cold-platters|mezza|pizza|sandwiches|coffee/.test(s)) return 'menu-bg-art--bleed-left-flip';
+		if (/burgers|desserts/.test(s)) return 'menu-bg-art--bleed-left';
+		if (/platters|drinks-bottles|drinks-cocktail|shisha|healthy-bites/.test(s)) return 'menu-bg-art--bottom-left';
+		return 'menu-bg-art--corner-left';
+	};
 %>
 <%- include('partials/page-hero') %>
 
@@ -8,10 +17,10 @@
 	<div class="container">
 		<div class="menu-order-bar">
 			<div class="menu-order-bar__copy">
-				<img src="/uploads/site/logo-olive.webp" alt="" width="48" height="44" aria-hidden="true" />
+				<img class="menu-order-bar__mascot" src="/uploads/menu/categories/sitteh-apron.webp" alt="في أطيب من أكل ستّي؟" width="56" height="78" />
 				<div>
-					<strong>الأسعار بالدولار الأميركي · التوصيل متوفر يومياً</strong>
-					<span lang="en" dir="ltr">Prices in USD as on our house menu · Dine-in & Delivery until midnight</span>
+					<strong>في أطيب من أكل ستّي؟ · الأسعار بالدولار الأميركي</strong>
+					<span lang="en" dir="ltr">Prices in USD as on our house menu · Dine-in & Delivery daily until midnight</span>
 				</div>
 			</div>
 			<div class="menu-order-bar__actions">
@@ -39,7 +48,7 @@
 						id="menu-search-input"
 						type="search"
 						class="menu-search__input"
-						placeholder="ابحث عن طبق… منقوشة، لبنة، حلوم، عرق، Pizza…"
+						placeholder="ابحث عن طبق… منقوشة، مشروحة، لبنة، عرق، Pizza…"
 						autocomplete="off"
 						data-menu-search
 					/>
@@ -91,16 +100,23 @@
 					</header>
 
 					<% group.categories.forEach(function (category) { %>
-						<section class="menu-card-block" id="<%= category.key %>" data-category-block="<%= category.key %>" data-group="<%= group.id %>">
+						<% const bgClass = category.image ? artAnchorClass(category.image) : ''; %>
+						<section class="menu-card-block<%= category.image ? ' has-bg-art' : '' %><%= bgClass === 'menu-bg-art--bottom-wide' ? ' has-bottom-frieze' : '' %>" id="<%= category.key %>" data-category-block="<%= category.key %>" data-group="<%= group.id %>">
+							<% if (category.image) { %>
+								<div class="menu-bg-art <%= bgClass %>" aria-hidden="true">
+									<img src="<%= category.image %>" alt=""<% if (category.imageWidth && category.imageHeight) { %> width="<%= category.imageWidth %>" height="<%= category.imageHeight %>"<% } %> loading="lazy" />
+								</div>
+							<% } %>
+
 							<header class="menu-card-block__head">
-								<div>
+								<div class="menu-card-block__titles">
 									<h3><%= category.nameAr %></h3>
 									<% if (category.nameEn) { %><p lang="en" dir="ltr"><%= category.nameEn %></p><% } %>
 								</div>
 								<span class="menu-card-block__count"><%= formatItemCount(category.items.length) %></span>
 							</header>
 
-							<ul class="dish-grid">
+							<ul class="dish-grid<%= category.items.length <= 3 ? ' dish-grid--single' : '' %>">
 								<% category.items.forEach(function (item) { %>
 									<%
 										const searchBlob = [category.nameAr, category.nameEn, item.nameAr, item.nameEn, item.descriptionAr, item.descriptionEn].filter(Boolean).join(' ').toLowerCase();

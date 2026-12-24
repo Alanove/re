@@ -70,9 +70,9 @@ export function createAdminRouter(): Router {
 
   router.get('/menu', asyncHandler(FoodMenuAdminController.list));
   router.get('/menu/categories/create', FoodMenuAdminController.createCategoryForm);
-  router.post('/menu/categories/create', asyncHandler(FoodMenuAdminController.createCategory));
+  router.post('/menu/categories/create', menuImage, asyncHandler(FoodMenuAdminController.createCategory));
   router.get('/menu/categories/:id/edit', asyncHandler(FoodMenuAdminController.editCategoryForm));
-  router.post('/menu/categories/:id/edit', asyncHandler(FoodMenuAdminController.updateCategory));
+  router.post('/menu/categories/:id/edit', menuImage, asyncHandler(FoodMenuAdminController.updateCategory));
   router.delete('/menu/categories/:id', asyncHandler(FoodMenuAdminController.removeCategory));
   router.get('/menu/items/create', asyncHandler(FoodMenuAdminController.createItemForm));
   router.post('/menu/items/create', menuImage, asyncHandler(FoodMenuAdminController.createItem));

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { PATHS } from '../src/config/paths.js';
 import { foodMenuFileSchema, type FoodMenuCategory, type FoodMenuItem, type MenuPriceVariant } from '../src/domain/models.js';
 
-const NOW = '2026-12-21T12:00:00.000Z';
+const NOW = '2026-12-24T05:30:00.000Z';
 
 interface Dish {
   ar: string;
@@ -18,6 +18,9 @@ interface CategorySeed {
   key: string;
   ar: string;
   en: string;
+  image: string;
+  imageWidth: number;
+  imageHeight: number;
   dishes: Dish[];
 }
 
@@ -30,13 +33,16 @@ const categories: CategorySeed[] = [
     key: 'manakish',
     ar: 'مناقيش',
     en: 'Manakish',
+    image: '/uploads/menu/categories/manakish.webp',
+    imageWidth: 837,
+    imageHeight: 850,
     dishes: [
       { ar: 'زعتر', en: 'Zaatar', price: '$1' },
       { ar: 'زعتر وجبنة', en: 'Zaatar & Cheese', price: '$2.5' },
       { ar: 'زعتر وخضار مشكلة', en: 'Zaatar Mixed Vegetables', price: '$2' },
       { ar: 'كشك', en: 'Keshek', price: '$3' },
       { ar: 'زعتر إكسترا', en: 'Zaatar Extra', price: '$2' },
-      { ar: 'جبنة عكاوي', en: 'Cheese Akkawi', price: '$4' },
+      { ar: 'جبنة عكاوي', en: 'Cheese Akkawi', price: '$4.5' },
       { ar: 'جبنة إيمنتال', en: 'Cheese Emmental', price: '$4' },
       { ar: 'جبنة ولحم مقدد', en: 'Cheese & Ham', price: '$5' },
       { ar: 'كفتة وإيمنتال', en: 'Kafta & Emmental', price: '$6' },
@@ -45,42 +51,52 @@ const categories: CategorySeed[] = [
       { ar: 'سلامي وجبنة', en: 'Salami & Cheese', price: '$6' },
       { ar: 'أربع أجبان', en: 'Four Cheese', price: '$4' },
       { ar: 'لحمة بعجين', en: 'Lahme b aajin', price: '$3' },
-      { ar: 'محمرة', en: 'Mouhammara', price: '$2' }
+      { ar: 'محمرة', en: 'Mouhammara', price: '$2' },
+      { ar: 'محمرة مع جبنة', en: 'Mouhammara with cheese', price: '$3.5' }
     ]
   },
   {
     key: 'mouajanat',
     ar: 'معجنات',
     en: 'Mouajanat',
+    image: '/uploads/menu/categories/mouajanat.webp',
+    imageWidth: 632,
+    imageHeight: 850,
     dishes: [
-      { ar: 'حلوم', en: 'Halloumi', price: '$7' },
-      { ar: 'هوت دوغ', en: 'Hot Dog', price: '$7' },
-      { ar: 'سبانخ', en: 'Spinach', price: '$5' },
-      { ar: 'لحمة بعجين', en: 'Lahme b aajin', price: '$7' },
-      { ar: 'زعتر', en: 'Zaatar', price: '$5' },
-      { ar: 'كشك', en: 'Keshek', price: '$5' },
-      { ar: 'محمرة مع إيمنتال', en: 'Mouhammara with Emmental', price: '$7' }
+      { ar: 'حلوم', en: 'Halloumi', variants: [v('دزينة', 'Doz', '$7'), v('قطعة', 'Pc', '$1')] },
+      { ar: 'هوت دوغ', en: 'Hot Dog', variants: [v('دزينة', 'Doz', '$7'), v('قطعة', 'Pc', '$1')] },
+      { ar: 'سبانخ', en: 'Spinach', variants: [v('دزينة', 'Doz', '$7'), v('قطعة', 'Pc', '$1')] },
+      { ar: 'لحمة بعجين', en: 'Lahme b aajin', variants: [v('دزينة', 'Doz', '$7'), v('قطعة', 'Pc', '$1')] },
+      { ar: 'زعتر', en: 'Zaatar', variants: [v('دزينة', 'Doz', '$5'), v('قطعة', 'Pc', '$0.5')] },
+      { ar: 'كشك', en: 'Keshek', variants: [v('دزينة', 'Doz', '$5'), v('قطعة', 'Pc', '$0.5')] },
+      { ar: 'محمرة مع إيمنتال', en: 'Mouhammara with Emmental', variants: [v('دزينة', 'Doz', '$7'), v('قطعة', 'Pc', '$1')] },
+      { ar: 'جبنة', en: 'Cheese', variants: [v('دزينة', 'Doz', '$6'), v('قطعة', 'Pc', '$0.5')] },
+      { ar: 'بيتزا', en: 'Pizza', variants: [v('دزينة', 'Doz', '$6'), v('قطعة', 'Pc', '$0.5')] },
+      { ar: 'عكاوي', en: 'Akkewe', variants: [v('دزينة', 'Doz', '$6'), v('قطعة', 'Pc', '$0.5')] }
     ]
   },
   {
-    key: 'cold-platters',
-    ar: 'أطباق باردة',
-    en: 'Cold platters',
+    key: 'mashrouha',
+    ar: 'مشروحة',
+    en: 'Mashrouha',
+    image: '/uploads/menu/categories/olive-oil.svg',
+    imageWidth: 79,
+    imageHeight: 125,
     dishes: [
-      { ar: 'لبنة', en: 'Labneh', price: '$4' },
-      { ar: 'لبنة زعقلت', en: 'Labneh Zaqalit', price: '$5' },
-      { ar: 'زعتر', en: 'Zaatar', price: '$3' },
-      { ar: 'حلوم مشوي', en: 'Grilled Halloumi', price: '$6' },
-      { ar: 'مكدوس', en: 'Makdous', price: '$3' },
-      { ar: 'خضار مشكلة', en: 'Mixed Vegetables', price: '$4' },
-      { ar: 'عسل صافي', en: 'Pure Honey', price: '$3' },
-      { ar: 'فواكه الموسم', en: 'Season Fruits', price: '$7' }
+      { ar: 'مشروحة لحمة', en: 'Mashrouha Lahme', price: '$6' },
+      { ar: 'مشروحة زعتر', en: 'Mashrouha Zaatar', price: '$2' },
+      { ar: 'مشروحة جبنة', en: 'Mashrouha Jebneh', price: '$6' },
+      { ar: 'مشروحة كشك', en: 'Mashrouha Keshek', price: '$5' },
+      { ar: 'مشروحة جبنة وجامبون', en: 'Mashrouha Jebneh & Jambon', price: '$6' }
     ]
   },
   {
     key: 'breakfast-sandwiches',
     ar: 'سندويشات الفطور',
     en: 'Breakfast sandwiches',
+    image: '/uploads/menu/categories/breakfast-sandwiches.svg',
+    imageWidth: 575,
+    imageHeight: 130,
     dishes: [
       { ar: 'بيض وقورما', en: 'Egg & Awarma', price: '$8' },
       { ar: 'لبنة وقورما', en: 'Labneh & Awarma', price: '$7' },
@@ -94,6 +110,9 @@ const categories: CategorySeed[] = [
     key: 'eggs',
     ar: 'بيض',
     en: 'Eggs',
+    image: '/uploads/menu/categories/eggs.svg',
+    imageWidth: 349,
+    imageHeight: 344,
     dishes: [
       {
         ar: 'بيض مخفوق',
@@ -108,9 +127,30 @@ const categories: CategorySeed[] = [
     ]
   },
   {
+    key: 'cold-platters',
+    ar: 'أطباق باردة',
+    en: 'Cold platters',
+    image: '/uploads/menu/categories/cold-platters.webp',
+    imageWidth: 690,
+    imageHeight: 850,
+    dishes: [
+      { ar: 'لبنة', en: 'Labneh', price: '$4' },
+      { ar: 'لبنة زعقلت', en: 'Labneh Zaqalit', price: '$5' },
+      { ar: 'زعتر', en: 'Zaatar', price: '$3' },
+      { ar: 'حلوم مشوي', en: 'Grilled Halloumi', price: '$6' },
+      { ar: 'مكدوس', en: 'Makdous', price: '$3' },
+      { ar: 'خضار مشكلة', en: 'Mixed Vegetables', price: '$2' },
+      { ar: 'عسل صافي', en: 'Pure Honey', price: '$3' },
+      { ar: 'فواكه الموسم', en: 'Season Fruits', price: '$7' }
+    ]
+  },
+  {
     key: 'healthy-bites',
     ar: 'لقيمات صحية',
     en: 'Healthy bites',
+    image: '/uploads/menu/categories/healthy-bites.svg',
+    imageWidth: 249,
+    imageHeight: 288,
     dishes: [
       { ar: 'لبن بالزنجبيل', en: 'Ginger Yogurt', price: '$6', descAr: 'مع الغرانولا والتوت.', descEn: 'Served with granola & berries' },
       { ar: 'بودينغ جوز الهند والشيا', en: 'Coconut Chia Pudding', price: '$6', descAr: 'مع رقائق جوز الهند والفواكه.', descEn: 'Served with coconut flakes & fruits' },
@@ -121,6 +161,9 @@ const categories: CategorySeed[] = [
     key: 'salads',
     ar: 'سلطات',
     en: 'Salads',
+    image: '/uploads/menu/categories/mezza.svg',
+    imageWidth: 418,
+    imageHeight: 295,
     dishes: [
       { ar: 'فتوش', en: 'Fattoush', price: '$7' },
       { ar: 'تبولة', en: 'Tabbouleh', price: '$6' },
@@ -132,6 +175,9 @@ const categories: CategorySeed[] = [
     key: 'cold-mezza',
     ar: 'مازة باردة',
     en: 'Cold Mezza',
+    image: '/uploads/menu/categories/mezza.svg',
+    imageWidth: 418,
+    imageHeight: 295,
     dishes: [
       { ar: 'حمص', en: 'Hummus', price: '$5' },
       { ar: 'حمص باللحمة', en: 'Hummus with Meat', price: '$7' },
@@ -144,6 +190,9 @@ const categories: CategorySeed[] = [
     key: 'hot-section',
     ar: 'القسم الساخن',
     en: 'Hot section',
+    image: '/uploads/menu/categories/hot-section.svg',
+    imageWidth: 603,
+    imageHeight: 184,
     dishes: [
       { ar: 'بطاطا مقلية', en: 'French Fries', price: '$5' },
       { ar: 'ودجز', en: 'Wedges', price: '$6' },
@@ -161,6 +210,9 @@ const categories: CategorySeed[] = [
     key: 'platters',
     ar: 'أطباق رئيسية',
     en: 'Platters',
+    image: '/uploads/menu/categories/platters.svg',
+    imageWidth: 162,
+    imageHeight: 179,
     dishes: [
       { ar: 'ستيك بيت ستي', en: 'Steak Beit Sitteh', price: '$20', descEn: 'Ribeye Wagyu Steak' },
       {
@@ -211,25 +263,44 @@ const categories: CategorySeed[] = [
         ar: 'ناغتس دجاج',
         en: 'Chicken Nuggets',
         price: '$6',
-        descEn: 'All chicken plates served with fries, coleslaw & cocktail sauce'
+        descAr: 'تُقدَّم أطباق الدجاج مع البطاطا والكولسلو وصلصة الكوكتيل.',
+        descEn: 'Served with Fries, Coleslaw & Cocktail Sauce'
       },
-      { ar: 'إسكالوب دجاج', en: 'Chicken Escaloppe', price: '$11' },
-      { ar: 'كوردون بلو', en: 'Chicken Cordon Bleu', price: '$12' }
+      {
+        ar: 'إسكالوب دجاج',
+        en: 'Chicken Escaloppe',
+        price: '$11',
+        descAr: 'يُقدَّم مع البطاطا والكولسلو وصلصة الكوكتيل.',
+        descEn: 'Served with Fries, Coleslaw & Cocktail Sauce'
+      },
+      {
+        ar: 'كوردون بلو',
+        en: 'Chicken Cordon Bleu',
+        price: '$12',
+        descAr: 'يُقدَّم مع البطاطا والكولسلو وصلصة الكوكتيل.',
+        descEn: 'Served with Fries, Coleslaw & Cocktail Sauce'
+      }
     ]
   },
   {
     key: 'pasta',
     ar: 'باستا',
     en: 'Pasta',
+    image: '/uploads/menu/categories/pasta.svg',
+    imageWidth: 236,
+    imageHeight: 144,
     dishes: [
-      { ar: 'سباغيتي بالصلصة الحمراء', en: 'Red Sauce Spaghetti', price: '$8', descEn: 'Add chicken or shrimp $2' },
-      { ar: 'بيني بالصلصة البيضاء', en: 'White Sauce Penne', price: '$8', descEn: 'Add chicken or shrimp $2' }
+      { ar: 'سباغيتي بالصلصة الحمراء', en: 'Red Sauce Spaghetti', price: '$8', descAr: 'إضافة دجاج أو قريدس $2.', descEn: 'Add chicken or shrimp $2' },
+      { ar: 'بيني بالصلصة البيضاء', en: 'White Sauce Penne', price: '$8', descAr: 'إضافة دجاج أو قريدس $2.', descEn: 'Add chicken or shrimp $2' }
     ]
   },
   {
     key: 'pizza',
     ar: 'بيتزا',
     en: 'Pizza',
+    image: '/uploads/menu/categories/pizza.svg',
+    imageWidth: 188,
+    imageHeight: 203,
     dishes: [
       { ar: 'مارغريتا', en: 'Margherita', variants: [v('صغير', 'S', '$5'), v('وسط', 'M', '$7'), v('كبير', 'L', '$10')] },
       { ar: 'نباتية', en: 'Vegetarian', variants: [v('صغير', 'S', '$6'), v('وسط', 'M', '$8'), v('كبير', 'L', '$11')] },
@@ -237,8 +308,7 @@ const categories: CategorySeed[] = [
       { ar: 'بيبروني', en: 'Pepperoni', variants: [v('صغير', 'S', '$6'), v('وسط', 'M', '$9'), v('كبير', 'L', '$12')] },
       { ar: 'دجاج رانش', en: 'Chicken Ranch', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$9'), v('كبير', 'L', '$12')] },
       { ar: 'دجاج باربكيو', en: 'Chicken Barbecue', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$9'), v('كبير', 'L', '$12')] },
-      { ar: 'قريدس بيت ستي', en: 'Our Signature Shrimp', variants: [v('صغير', 'S', '$5'), v('وسط', 'M', '$7'), v('كبير', 'L', '$9')] },
-      { ar: 'سادة', en: 'Plain', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$10'), v('كبير', 'L', '$13')] },
+      { ar: 'قريدس بيت ستي', en: 'Our Signature Shrimp', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$10'), v('كبير', 'L', '$13')] },
       { ar: 'إضافة زيادة', en: 'Extra Topping', price: '$0.5' }
     ]
   },
@@ -246,6 +316,9 @@ const categories: CategorySeed[] = [
     key: 'sandwiches',
     ar: 'سندويشات',
     en: 'Sandwiches',
+    image: '/uploads/menu/categories/sandwiches.svg',
+    imageWidth: 199,
+    imageHeight: 157,
     dishes: [
       {
         ar: 'طاووق',
@@ -295,6 +368,9 @@ const categories: CategorySeed[] = [
     key: 'burgers',
     ar: 'برغر',
     en: 'Burgers',
+    image: '/uploads/menu/categories/burgers.svg',
+    imageWidth: 526,
+    imageHeight: 351,
     dishes: [
       {
         ar: 'برغر دجاج',
@@ -323,6 +399,9 @@ const categories: CategorySeed[] = [
     key: 'desserts',
     ar: 'حلويات',
     en: 'Desserts',
+    image: '/uploads/menu/categories/desserts.svg',
+    imageWidth: 256,
+    imageHeight: 109,
     dishes: [
       { ar: 'كريب نوتيلا', en: 'Nutella Crêpe', price: '$7', descAr: 'مع الفراولة والبندق.', descEn: 'Served with Strawberry & Hazelnut' },
       { ar: 'كريب نوتيلا وشوكولا بيضاء', en: 'Nutella & White Chocolate Crêpe', price: '$8', descAr: 'مع أوريو أو كيندر.', descEn: 'Served with Oreo or Kinder' },
@@ -333,6 +412,9 @@ const categories: CategorySeed[] = [
     key: 'shisha',
     ar: 'أركيلة',
     en: 'Shisha',
+    image: '/uploads/menu/categories/shisha.svg',
+    imageWidth: 240,
+    imageHeight: 399,
     dishes: [
       { ar: 'أركيلة معسل', en: 'Shisha Mou3assal', price: '$7' },
       { ar: 'تغيير رأس المعسل', en: 'Change Ras Mou3assal', price: '$3' }
@@ -342,10 +424,13 @@ const categories: CategorySeed[] = [
     key: 'cold-beverages',
     ar: 'مشروبات باردة',
     en: 'Cold beverages',
+    image: '/uploads/menu/categories/cold-beverages.svg',
+    imageWidth: 142,
+    imageHeight: 206,
     dishes: [
       { ar: 'مياه صغيرة', en: 'Small Water', price: '$0.5' },
       { ar: 'مياه كبيرة', en: 'Large Water', price: '$2' },
-      { ar: 'مياه غازية', en: 'Sparkling Water', price: '$1.5' },
+      { ar: 'مياه غازية', en: 'Sparkling Water', price: '$2' },
       { ar: 'مشروبات غازية', en: 'Soft Drinks', price: '$2' },
       { ar: 'شاي مثلج', en: 'Ice Tea', price: '$2' },
       { ar: 'عصير', en: 'Juice', price: '$2' },
@@ -356,6 +441,9 @@ const categories: CategorySeed[] = [
     key: 'coffee',
     ar: 'قهوة',
     en: 'Coffee section',
+    image: '/uploads/menu/categories/coffee.svg',
+    imageWidth: 252,
+    imageHeight: 249,
     dishes: [
       { ar: 'إسبريسو', en: 'Espresso', price: '$3' },
       { ar: 'أميركانو', en: 'Americano', price: '$6' },
@@ -364,13 +452,16 @@ const categories: CategorySeed[] = [
       { ar: 'لاتيه إسباني ساخن', en: 'Hot Spanish Latte', price: '$6' },
       { ar: 'لاتيه إسباني مثلج', en: 'Iced Spanish Latte', price: '$6' },
       { ar: 'قهوة تركية ركوة', en: 'Turkish Coffee Raqwe', variants: [v('ركوة', 'Raqwe', '$3.5'), v('كبير', 'Large', '$5')] },
-      { ar: 'إبريق شاي', en: 'Tea Kettle', variants: [v('ركوة', 'Small', '$3.5'), v('كبير', 'Large', '$5')] }
+      { ar: 'إبريق شاي', en: 'Tea Kettle', variants: [v('صغير', 'Small', '$3.5'), v('كبير', 'Large', '$5')] }
     ]
   },
   {
     key: 'whiskey',
     ar: 'ويسكي',
     en: 'Whiskey',
+    image: '/uploads/menu/categories/drinks-bottles.svg',
+    imageWidth: 324,
+    imageHeight: 287,
     dishes: [
       { ar: 'جيمسون', en: 'Jameson', variants: [v('كأس', 'Glass', '$4'), v('قنينة', 'Bottle', '$40')] },
       { ar: 'ريد ليبل', en: 'Red Label', variants: [v('كأس', 'Glass', '$5'), v('قنينة', 'Bottle', '$50')] },
@@ -386,6 +477,9 @@ const categories: CategorySeed[] = [
     key: 'arak',
     ar: 'عرق',
     en: 'Arak',
+    image: '/uploads/menu/categories/drinks-bottles.svg',
+    imageWidth: 324,
+    imageHeight: 287,
     dishes: [
       { ar: 'برون', en: 'Brun', variants: [v('إبريق', 'Pitcher', '$10'), v('قنينة', 'Bottle', '$40')] },
       { ar: 'كسارة', en: 'Ksara', variants: [v('إبريق', 'Pitcher', '$8'), v('قنينة', 'Bottle', '$30')] },
@@ -397,6 +491,9 @@ const categories: CategorySeed[] = [
     key: 'vodka',
     ar: 'فودكا',
     en: 'Vodka',
+    image: '/uploads/menu/categories/drinks-cocktail.svg',
+    imageWidth: 214,
+    imageHeight: 341,
     dishes: [
       { ar: 'زوبروفكا', en: 'Zubrowka', variants: [v('كأس', 'Glass', '$3'), v('قنينة', 'Bottle', '$40')] },
       { ar: 'روسيان ستاندرد', en: 'Russian Standard', variants: [v('كأس', 'Glass', '$5'), v('قنينة', 'Bottle', '$60')] },
@@ -407,6 +504,9 @@ const categories: CategorySeed[] = [
     key: 'wine',
     ar: 'نبيذ',
     en: 'Wine',
+    image: '/uploads/menu/categories/drinks-bottles.svg',
+    imageWidth: 324,
+    imageHeight: 287,
     dishes: [
       { ar: 'شاتو كفريا أحمر', en: 'Château Kefraya Red', variants: [v('كأس', 'Glass', '$4'), v('قنينة', 'Bottle', '$25')] },
       { ar: 'شاتو كفريا أبيض', en: 'Château Kefraya Blanc', variants: [v('كأس', 'Glass', '$4'), v('قنينة', 'Bottle', '$25')] },
@@ -421,6 +521,9 @@ const categories: CategorySeed[] = [
     key: 'liqueurs-beer',
     ar: 'ليكور وبيرة',
     en: 'Liqueurs & Beer',
+    image: '/uploads/menu/categories/drinks-cocktail.svg',
+    imageWidth: 214,
+    imageHeight: 341,
     dishes: [
       { ar: 'ياغرمايستر', en: 'Jägermeister', variants: [v('كأس', 'Glass', '$5'), v('قنينة', 'Bottle', '$30')] },
       { ar: 'بيرة عادية', en: 'Regular Beer', price: '$3' },
@@ -440,6 +543,9 @@ function buildMenu() {
       key: category.key,
       nameAr: category.ar,
       nameEn: category.en,
+      image: category.image,
+      imageWidth: category.imageWidth,
+      imageHeight: category.imageHeight,
       published: true,
       sort: (index + 1) * 10,
       createdAt: NOW,
