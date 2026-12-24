@@ -168,7 +168,6 @@ const devAdminBootstrapEnabled =
   process.env.DISABLE_DEV_ADMIN_BOOTSTRAP?.toLowerCase() !== '1';
 
 const devAdminEmailDefault = 'alanove@gmail.com';
-const devAdminPasswordDefault = 'sei4aBallout';
 const devAdminNameDefault = 'Dev Admin';
 
 const devAdminEmail =
@@ -177,7 +176,7 @@ const devAdminEmail =
     : '';
 const devAdminPassword =
   devLikeEnv
-    ? process.env.DEV_ADMIN_PASSWORD ?? devAdminPasswordDefault
+    ? (process.env.DEV_ADMIN_PASSWORD?.trim() || '')
     : '';
 const devAdminName =
   devLikeEnv

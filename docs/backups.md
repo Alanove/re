@@ -20,7 +20,7 @@ aaPanel’s old job `Backup Directory[/www/wwwroot]` built ~61 GB `path_wwwroo
 
 Per-site archives exclude rebuildable trees (`node_modules`, `logs`, `.git`, `dist`, `cache`). They **keep** `public/` (including images, pages, uploads), `data/`, and `content/`. Local site tars are **not** pruned by `backup-sites.sh`; `/www/backup.sh` removes them only after a verified Drive copy. A failed upload leaves the local files in place.
 
-Skipped wwwroot names: `default`, `public`, anything starting with `liteweb-backup-`, and junk names (spaces / quotes).
+Skipped wwwroot names: `default`, `public`, `lebanoninapicture.com`, `www.lebanoninapicture.com`, anything starting with `liteweb-backup-`, and junk names (spaces / quotes). `lebanoninapicture.com` is a stale 52G photo site; one full path archive is kept on Drive at `gdrive:/server-backups/ubuntuliteweb/pinned/lebanoninapicture.com/` so nightly tars cannot fill the disk. Dated Drive copies of that archive stay subject to the usual retention; the pinned folder is outside that cleanup.
 
 Stale monolith paths under `/www/backup/path/wwwroot/` stay **excluded** from rclone via `/www/backup-rclone-exclude.txt` (`path/wwwroot/**`) so a leftover archive is never re-uploaded.
 
@@ -71,6 +71,16 @@ sudo tar -xzf /www/backup/sites/guerrasports/site_guerrasports_YYYYMMDD_HHMMSS.t
 ```
 
 To avoid overwriting newer live files, extract to a staging directory first, then copy only the paths you need (for example `public/images`).
+
+`lebanoninapicture.com` is not in the nightly site backup. Restore it from the pinned archive:
+
+```bash
+sudo mkdir -p /www/backup/sites/lebanoninapicture.com
+sudo rclone copy \
+  gdrive:/server-backups/ubuntuliteweb/pinned/lebanoninapicture.com/ \
+  /www/backup/sites/lebanoninapicture.com/
+sudo tar -xzf /www/backup/sites/lebanoninapicture.com/site_lebanoninapicture.com_20261222_021501.tar.gz -C /www/wwwroot
+```
 
 Database restore is separate: use a dump from Drive under `…/database/` (or a local file under `/www/backup/database/` if the midnight clear has not run yet), not the site tar.
 

@@ -14,10 +14,13 @@ STAMP="$(date +%Y%m%d_%H%M%S)"
 # Local archives are removed by /www/backup.sh after a verified Drive copy.
 # Do not prune here — a failed upload must still leave the tars on disk.
 
-# First-level dirs under wwwroot that are not real sites.
+# First-level dirs under wwwroot that are not real sites, plus stale sites
+# kept as one pinned Drive archive (see docs/backups.md).
 SKIP_NAMES=(
   default
   public
+  lebanoninapicture.com
+  www.lebanoninapicture.com
 )
 SKIP_PREFIXES=(
   liteweb-backup-

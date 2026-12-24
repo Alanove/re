@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Site health</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <p class="eyebrow">Local only · 127.0.0.1</p>
+      <h1>Site health</h1>
+      <p class="lede">HTTPS checks for every live site. Alerts go out by email and Telegram when a site stays down, and again when it recovers.</p>
+      <p id="status" class="status" aria-live="polite">Loading…</p>
+    </header>
+
+    <section class="summary" id="summary">
+      <div class="stat">
+        <span class="stat-label">Up</span>
+        <strong id="up-count">–</strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Down</span>
+        <strong id="down-count">–</strong>
+      </div>
+      <div class="stat grow">
+        <span class="stat-label">Last check</span>
+        <strong id="checked-at">Never</strong>
+      </div>
+    </section>
+
+    <p id="down-banner" class="banner hidden" role="status"></p>
+    <p id="alert-note" class="muted"></p>
+
+    <div class="toolbar">
+      <button type="button" id="btn-check" class="btn btn-primary">Check now</button>
+      <button type="button" id="btn-email" class="btn">Send test email</button>
+      <button type="button" id="btn-telegram" class="btn">Send test Telegram</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Site</th>
+            <th>State</th>
+            <th>HTTP</th>
+            <th>Time</th>
+            <th>Last check</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

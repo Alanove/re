@@ -202,7 +202,9 @@ Admin emails and passwords for diagnosis (both laptops) live in the encrypted va
 
 ## Laptop setup (once per laptop)
 
-Run everything in PowerShell. Replace `<server-ip>` with the server's IP address. `litewebchatlb` is the SSH login user on the server.
+SSH key steps for Mac, Ubuntu, and Windows are in [ssh-laptop-keys.md](ssh-laptop-keys.md). Password login on the server is off, so add the new laptop's public key from a laptop that can already connect.
+
+The commands below are the Windows deploy setup. Replace `<server-ip>` with the server's IP address. `litewebchatlb` is the SSH login user on the server.
 
 1. **Get the repo and tools.** Install Git and Node.js 22.12 or newer. Windows 10 and 11 already include `ssh`; check with `ssh -V`. Then:
 
