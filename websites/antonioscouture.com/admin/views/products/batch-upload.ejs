@@ -12,36 +12,40 @@
 				</div>
 			</div>
 			<div class="panel-body">
-				<% if (typeof success !== 'undefined' && success) { %>
-					<div class="alert alert-success alert-dismissible fade show" role="alert">
-						<strong><%= typeof t !== 'undefined' ? t('messages.success') : 'Success!' %></strong> <%= success %>
-						<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-					</div>
-				<% } %>
+				<div id="batchUploadAlertSuccess" class="alert alert-success alert-dismissible fade show <%= (typeof success !== 'undefined' && success) ? '' : 'd-none' %>" role="alert">
+					<strong><%= typeof t !== 'undefined' ? t('messages.success') : 'Success!' %></strong>
+					<span id="batchUploadAlertSuccessText"><%= typeof success !== 'undefined' && success ? success : '' %></span>
+					<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+				</div>
 
-				<% if (typeof error !== 'undefined' && error) { %>
-					<div class="alert alert-danger alert-dismissible fade show" role="alert">
-						<strong>Error!</strong> <%= error %>
-						<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-					</div>
-				<% } %>
+				<div id="batchUploadAlertError" class="alert alert-danger alert-dismissible fade show <%= (typeof error !== 'undefined' && error) ? '' : 'd-none' %>" role="alert">
+					<strong>Error!</strong>
+					<span id="batchUploadAlertErrorText"><%= typeof error !== 'undefined' && error ? error : '' %></span>
+					<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+				</div>
 
 				<p class="text-muted">
-					<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadHelp') : 'Upload many product images at once. Name each file after the product slug, for example bridal-2013-look-1.jpg. Extra photos can use bridal-2013-look-1-2.jpg. You can also upload a ZIP of those files.' %>
+					<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadHelp') : 'Upload many product images at once. Choose a collection, then name files as look numbers such as 1.jpg or Look 1.jpg. Extra photos can use 1-2.jpg. If a look does not exist yet, a new product is created in that collection. You can also upload a ZIP of those files.' %>
 				</p>
 				<p class="text-muted">
-					<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadCategoryHelp') : 'If you choose a collection, files named Look 1.jpg or look-1.jpg are matched to that collection only.' %>
+					<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadCategoryHelp') : 'A collection is required. Files named 1.jpg, Look 1.jpg, or look-1.jpg are matched to that collection, and missing looks are created automatically.' %>
 				</p>
 
-				<form method="POST" action="/admin/products/batch-upload" enctype="multipart/form-data" id="batchUploadForm">
+				<form method="POST" action="/admin/products/batch-upload" enctype="multipart/form-data" id="batchUploadForm"
+					data-need-collection="<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadNeedCollection') : 'Please choose a collection before uploading.' %>"
+					data-need-files="<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadNeedFiles') : 'Please choose at least one image or a ZIP file.' %>"
+					data-zip-too-large="<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadZipTooLarge') : 'This ZIP is too large to upload in one request. Please upload the images directly instead.' %>"
+					data-uploading="<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadUploading') : 'Uploading' %>"
+					data-progress="<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadProgress') : 'Uploading batch' %>"
+					data-failed="<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadFailed') : 'Failed to process batch upload.' %>">
 					<input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
 
 					<div class="mb-3">
 						<label for="category_id" class="form-label">
-							<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadCategory') : 'Collection (optional)' %>
+							<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadCategory') : 'Collection' %>
 						</label>
-						<select class="form-select" name="category_id" id="category_id">
-							<option value=""><%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadAllCollections') : 'All collections' %></option>
+						<select class="form-select" name="category_id" id="category_id" required>
+							<option value=""><%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadChooseCollection') : 'Choose a collection' %></option>
 							<% if (typeof categories !== 'undefined' && categories) { %>
 								<% categories.forEach(function(category) { %>
 									<option value="<%= category.id %>" <%= typeof categoryId !== 'undefined' && categoryId == category.id ? 'selected' : '' %>>
@@ -58,17 +62,24 @@
 						</label>
 						<input type="file" class="form-control" id="files" name="files" accept="image/jpeg,image/png,image/gif,image/webp,.zip,application/zip" multiple required />
 						<small class="form-text text-muted">
-							<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadFilesHelp') : 'JPEG, PNG, GIF, WebP, or one ZIP. Up to 100 files, 50MB each.' %>
+							<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadFilesHelp') : 'JPEG, PNG, GIF, WebP, or one ZIP. Each file can be up to 50MB. Large image sets are uploaded in smaller batches automatically.' %>
 						</small>
+					</div>
+
+					<div id="batchUploadProgressWrap" class="mb-3 d-none">
+						<div class="progress">
+							<div id="batchUploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+						</div>
+						<small id="batchUploadProgressText" class="form-text text-muted"></small>
 					</div>
 
 					<button type="submit" class="btn btn-primary" id="batchUploadSubmit">
 						<i class="fa fa-cloud-upload-alt"></i>
-						<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadSubmit') : 'Upload and attach' %>
+						<%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadSubmit') : 'Upload and create products' %>
 					</button>
 				</form>
 
-				<% if (typeof result !== 'undefined' && result && result.files && result.files.length > 0) { %>
+				<div id="batchUploadResultsWrap" class="<%= (typeof result !== 'undefined' && result && result.files && result.files.length > 0) ? '' : 'd-none' %>">
 					<hr />
 					<h5><%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadResults') : 'Results' %></h5>
 					<div class="table-responsive">
@@ -81,34 +92,37 @@
 									<th><%= typeof t !== 'undefined' ? t('ecommerce.products.batchUploadMessage') : 'Details' %></th>
 								</tr>
 							</thead>
-							<tbody>
-								<% result.files.forEach(function(file) { %>
-									<tr>
-										<td><%= file.originalName %></td>
-										<td>
-											<% if (file.status === 'attached') { %>
-												<span class="badge bg-success"><%= file.status %></span>
-											<% } else if (file.status === 'unmatched') { %>
-												<span class="badge bg-warning text-dark"><%= file.status %></span>
-											<% } else { %>
-												<span class="badge bg-secondary"><%= file.status %></span>
-											<% } %>
-										</td>
-										<td>
-											<% if (file.productId) { %>
-												<a href="/admin/products/<%= file.productId %>/edit"><%= file.productName %> (<%= file.productSlug %>)</a>
-											<% } else { %>
-												<span class="text-muted">-</span>
-											<% } %>
-										</td>
-										<td><%= file.message %></td>
-									</tr>
-								<% }); %>
+							<tbody id="batchUploadResultsBody">
+								<% if (typeof result !== 'undefined' && result && result.files) { %>
+									<% result.files.forEach(function(file) { %>
+										<tr>
+											<td><%= file.originalName %></td>
+											<td>
+												<% if (file.status === 'attached' || file.status === 'created') { %>
+													<span class="badge bg-success"><%= file.status %></span>
+												<% } else if (file.status === 'unmatched') { %>
+													<span class="badge bg-warning text-dark"><%= file.status %></span>
+												<% } else { %>
+													<span class="badge bg-secondary"><%= file.status %></span>
+												<% } %>
+											</td>
+											<td>
+												<% if (file.productId) { %>
+													<a href="/admin/products/<%= file.productId %>/edit"><%= file.productName %> (<%= file.productSlug %>)</a>
+												<% } else { %>
+													<span class="text-muted">-</span>
+												<% } %>
+											</td>
+											<td><%= file.message %></td>
+										</tr>
+									<% }); %>
+								<% } %>
 							</tbody>
 						</table>
 					</div>
-				<% } %>
+				</div>
 			</div>
 		</div>
 	</div>
 </div>
+<script src="/admin/js/batch-upload.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>"></script>

@@ -4,11 +4,12 @@ import AdmZip from 'adm-zip';
 import { db } from '../../src/config/database';
 import { DATA_PATHS, getPublicUrl } from '../../src/constants/data-paths';
 import { generateThumbForPublicUrl } from '../../src/services/imageThumbService';
+import { CategoryManagementService } from './categoryManagementService';
 import { ProductManagementService } from './productManagementService';
 
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp']);
-const MAX_ZIP_ENTRIES = 200;
-const MAX_ZIP_UNCOMPRESSED_BYTES = 250 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 500;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 1024 * 1024 * 1024;
 
 export interface BatchMatchProduct {
   id: number;
@@ -19,7 +20,7 @@ export interface BatchMatchProduct {
 
 export interface BatchUploadFileResult {
   originalName: string;
-  status: 'attached' | 'unmatched' | 'ambiguous' | 'skipped';
+  status: 'created' | 'attached' | 'unmatched' | 'ambiguous' | 'skipped';
   productId?: number;
   productName?: string;
   productSlug?: string;
@@ -28,6 +29,7 @@ export interface BatchUploadFileResult {
 }
 
 export interface BatchUploadResult {
+  created: number;
   attached: number;
   unmatched: number;
   ambiguous: number;
@@ -56,11 +58,11 @@ function isImageFilename(filename: string): boolean {
 }
 
 function lookNumberFromToken(token: string): number | null {
-  const lookMatch = token.match(/(?:^|-)look-0*(\d+)(?:-|$)/);
+  const lookMatch = token.match(/(?:^|-)look-0*(\d+)(?:-\d+)*$/);
   if (lookMatch) {
     return parseInt(lookMatch[1], 10);
   }
-  const bareMatch = token.match(/^0*(\d+)$/);
+  const bareMatch = token.match(/^0*(\d+)(?:-\d+)*$/);
   if (bareMatch) {
     return parseInt(bareMatch[1], 10);
   }
@@ -82,6 +84,7 @@ function productLookNumber(product: BatchMatchProduct): number | null {
 export class ProductBatchUploadService {
   private static instance: ProductBatchUploadService;
   private readonly productService = ProductManagementService.getInstance();
+  private readonly categoryService = CategoryManagementService.getInstance();
 
   private constructor() {}
 
@@ -169,82 +172,106 @@ export class ProductBatchUploadService {
     uploadedFiles: Express.Multer.File[],
     categoryId?: number
   ): Promise<BatchUploadResult> {
+    if (!categoryId) {
+      throw new Error('Please choose a collection before uploading.');
+    }
+
+    const category = await this.categoryService.getCategoryById(categoryId);
+    if (!category) {
+      throw new Error('The selected collection was not found.');
+    }
+
     const products = await this.listMatchProducts(categoryId);
     const collected = await this.collectImages(uploadedFiles);
     try {
       const incoming = collected.images;
       const files: BatchUploadFileResult[] = [];
+      const createdProductIds = new Set<number>();
+      const createdByLook = new Map<number, BatchMatchProduct>();
 
       incoming.sort((a, b) => a.originalName.localeCompare(b.originalName, undefined, { numeric: true }));
 
       for (const image of incoming) {
-      try {
-        const match = this.matchProduct(image.originalName, products, Boolean(categoryId));
-        if (match.ambiguous) {
+        try {
+          const token = normalizeToken(path.basename(image.originalName));
+          const lookNumber = lookNumberFromToken(token);
+          let match = this.matchProduct(image.originalName, products, true);
+
+          if (!match.product && !match.ambiguous && lookNumber !== null && createdByLook.has(lookNumber)) {
+            match = { product: createdByLook.get(lookNumber) || null, ambiguous: false };
+          }
+
+          if (match.ambiguous) {
+            files.push({
+              originalName: image.originalName,
+              status: 'ambiguous',
+              message: 'More than one product matches this file name.'
+            });
+            continue;
+          }
+
+          let createdNow = false;
+          if (!match.product) {
+            if (lookNumber === null) {
+              files.push({
+                originalName: image.originalName,
+                status: 'unmatched',
+                message: 'No product matched this file name, and it is not a look number that can create a new product.'
+              });
+              continue;
+            }
+
+            const created = await this.createLookProduct(category.id, category.slug, category.name, lookNumber);
+            products.push(created);
+            createdByLook.set(lookNumber, created);
+            createdProductIds.add(created.id);
+            match = { product: created, ambiguous: false };
+            createdNow = true;
+          }
+
+          if (!match.product) {
+            files.push({
+              originalName: image.originalName,
+              status: 'unmatched',
+              message: 'No product matched this file name.'
+            });
+            continue;
+          }
+
+          const storedUrl = await this.attachImage(match.product, image);
+
+          const wasCreated = createdNow || createdProductIds.has(match.product.id);
           files.push({
             originalName: image.originalName,
-            status: 'ambiguous',
-            message: 'More than one product matches this file name.'
+            status: wasCreated ? 'created' : 'attached',
+            productId: match.product.id,
+            productName: match.product.name,
+            productSlug: match.product.slug,
+            imageUrl: storedUrl,
+            message: wasCreated
+              ? `Created ${match.product.name} (${match.product.slug}) and attached this image.`
+              : `Attached to ${match.product.name} (${match.product.slug}).`
           });
-          continue;
-        }
-        if (!match.product) {
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Failed to process file.';
           files.push({
             originalName: image.originalName,
-            status: 'unmatched',
-            message: 'No product matched this file name.'
+            status: 'skipped',
+            message
           });
-          continue;
-        }
-
-        const stored = await this.storeProductImage(image);
-        const existingImages = await this.productService.getProductImages(match.product.id);
-        const [orderRows] = await db.query(
-          'SELECT MAX(order_index) as max_order FROM product_images WHERE product_id = ?',
-          [match.product.id]
-        );
-        const orderIndex = (((orderRows as any[])[0]?.max_order) ?? -1) + 1;
-        const setAsPrimary = existingImages.length === 0;
-        const thumbUrl = await generateThumbForPublicUrl(stored.publicUrl);
-
-        await this.productService.addProductImage(
-          match.product.id,
-          null,
-          stored.publicUrl,
-          match.product.name,
-          setAsPrimary,
-          orderIndex,
-          thumbUrl
-        );
-
-        files.push({
-          originalName: image.originalName,
-          status: 'attached',
-          productId: match.product.id,
-          productName: match.product.name,
-          productSlug: match.product.slug,
-          imageUrl: stored.publicUrl,
-          message: `Attached to ${match.product.name} (${match.product.slug}).`
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Failed to process file.';
-        files.push({
-          originalName: image.originalName,
-          status: 'skipped',
-          message
-        });
-      } finally {
-        if (image.cleanup && fs.existsSync(image.absolutePath)) {
-          try {
-            fs.unlinkSync(image.absolutePath);
-          } catch {
-            /* ignore temp cleanup errors */
+        } finally {
+          if (image.cleanup && fs.existsSync(image.absolutePath)) {
+            try {
+              fs.unlinkSync(image.absolutePath);
+            } catch {
+              /* ignore temp cleanup errors */
+            }
           }
         }
       }
-    }
 
       return {
+        created: createdProductIds.size,
         attached: files.filter((file) => file.status === 'attached').length,
         unmatched: files.filter((file) => file.status === 'unmatched').length,
         ambiguous: files.filter((file) => file.status === 'ambiguous').length,
@@ -258,6 +285,70 @@ export class ProductBatchUploadService {
     }
   }
 
+  private async createLookProduct(
+    categoryId: number,
+    categorySlug: string,
+    categoryName: string,
+    lookNumber: number
+  ): Promise<BatchMatchProduct> {
+    const collectionToken = normalizeToken(categorySlug) || normalizeToken(categoryName) || `collection-${categoryId}`;
+    const slug = await this.uniqueProductSlug(`${collectionToken}-look-${lookNumber}`);
+    const name = `Look ${lookNumber}`;
+    const product = await this.productService.createProduct({
+      name,
+      slug,
+      price: 0,
+      status: 'published',
+      is_active: true,
+      category_id: categoryId,
+      category_ids: [categoryId]
+    });
+
+    return {
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      sku: product.sku || null
+    };
+  }
+
+  private async uniqueProductSlug(baseSlug: string): Promise<string> {
+    let slug = baseSlug;
+    let suffix = 2;
+    while (true) {
+      const [rows] = await db.query('SELECT id FROM products WHERE slug = ? LIMIT 1', [slug]);
+      if (!((rows as Array<{ id: number }>) || []).length) {
+        return slug;
+      }
+      slug = `${baseSlug}-${suffix}`;
+      suffix += 1;
+    }
+  }
+
+  private async attachImage(product: BatchMatchProduct, image: IncomingImage): Promise<string> {
+    const stored = await this.storeProductImage(image);
+    const existingImages = await this.productService.getProductImages(product.id);
+    const [orderRows] = await db.query(
+      'SELECT MAX(order_index) as max_order FROM product_images WHERE product_id = ?',
+      [product.id]
+    );
+    const orderIndex = (((orderRows as any[])[0]?.max_order) ?? -1) + 1;
+    const setAsPrimary = existingImages.length === 0;
+    const thumbUrl = await generateThumbForPublicUrl(stored.publicUrl);
+
+    await this.productService.addProductImage(
+      product.id,
+      null,
+      stored.publicUrl,
+      product.name,
+      setAsPrimary,
+      orderIndex,
+      thumbUrl
+    );
+
+    return stored.publicUrl;
+  }
+
   private async collectImages(uploadedFiles: Express.Multer.File[]): Promise<{ images: IncomingImage[]; extractRoots: string[] }> {
     const images: IncomingImage[] = [];
     const extractRoots: string[] = [];
@@ -265,30 +356,30 @@ export class ProductBatchUploadService {
 
     try {
       for (const file of uploadedFiles) {
-      const ext = path.extname(file.originalname).toLowerCase();
-      if (ext === '.zip' || file.mimetype === 'application/zip' || file.mimetype === 'application/x-zip-compressed') {
-        extractRoots.push(extractRoot);
-        const extracted = this.extractZipImages(file.path, extractRoot);
-        images.push(...extracted);
-        if (fs.existsSync(file.path)) {
-          fs.unlinkSync(file.path);
+        const ext = path.extname(file.originalname).toLowerCase();
+        if (ext === '.zip' || file.mimetype === 'application/zip' || file.mimetype === 'application/x-zip-compressed') {
+          extractRoots.push(extractRoot);
+          const extracted = this.extractZipImages(file.path, extractRoot);
+          images.push(...extracted);
+          if (fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+          continue;
         }
-        continue;
-      }
 
-      if (!isImageFilename(file.originalname)) {
-        if (fs.existsSync(file.path)) {
-          fs.unlinkSync(file.path);
+        if (!isImageFilename(file.originalname)) {
+          if (fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+          continue;
         }
-        continue;
-      }
 
-      images.push({
-        originalName: path.basename(file.originalname),
-        absolutePath: file.path,
-        cleanup: true
-      });
-    }
+        images.push({
+          originalName: path.basename(file.originalname),
+          absolutePath: file.path,
+          cleanup: true
+        });
+      }
 
       return { images, extractRoots };
     } catch (error) {

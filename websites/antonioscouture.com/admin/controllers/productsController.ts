@@ -1136,12 +1136,13 @@ export class ProductsController {
    */
   public static async batchUploadPost(req: Request, res: Response): Promise<void> {
     const upload = storageService.createProductBatchUploadConfig().array('files', 100);
+    const wantsJson = ProductsController.wantsBatchUploadJson(req);
 
     upload(req as any, res as any, async (err: unknown) => {
       try {
         if (err) {
           const message = err instanceof Error ? err.message : 'File upload error occurred.';
-          await ProductsController.renderBatchUploadPage(req, res, { error: message });
+          await ProductsController.respondBatchUpload(req, res, wantsJson, { error: message }, 400);
           return;
         }
 
@@ -1150,41 +1151,44 @@ export class ProductsController {
           _csrf: req.body?._csrf
         });
         if (!parsed.success) {
-          await ProductsController.renderBatchUploadPage(req, res, {
-            error: 'Security token missing or the form is invalid. Please refresh the page and try again.',
+          const missingCollection = !ProductsController.parseOptionalCategoryId(req.body?.category_id);
+          await ProductsController.respondBatchUpload(req, res, wantsJson, {
+            error: missingCollection
+              ? 'Please choose a collection before uploading.'
+              : 'Security token missing or the form is invalid. Please refresh the page and try again.',
             categoryId: ProductsController.parseOptionalCategoryId(req.body?.category_id)
-          });
+          }, 400);
           return;
         }
 
         const csrfOk = await ProductsController.validateMultipartCsrf(req, res, parsed.data._csrf);
         if (!csrfOk) {
-          await ProductsController.renderBatchUploadPage(req, res, {
+          await ProductsController.respondBatchUpload(req, res, wantsJson, {
             error: 'Invalid security token. Please refresh the page and try again.',
             categoryId: parsed.data.category_id
-          });
+          }, 403);
           return;
         }
 
         const files = (req.files as Express.Multer.File[]) || [];
         if (files.length === 0) {
-          await ProductsController.renderBatchUploadPage(req, res, {
+          await ProductsController.respondBatchUpload(req, res, wantsJson, {
             error: 'Please choose at least one image or a ZIP file.',
             categoryId: parsed.data.category_id
-          });
+          }, 400);
           return;
         }
 
         const result = await productBatchUploadService.processUploads(files, parsed.data.category_id);
-        await ProductsController.renderBatchUploadPage(req, res, {
+        await ProductsController.respondBatchUpload(req, res, wantsJson, {
           categoryId: parsed.data.category_id,
           result,
-          success: `Attached ${result.attached} image(s). ${result.unmatched} unmatched, ${result.ambiguous} ambiguous, ${result.skipped} skipped.`
+          success: `Created ${result.created} product(s) and attached ${result.attached} image(s). ${result.unmatched} unmatched, ${result.ambiguous} ambiguous, ${result.skipped} skipped.`
         });
       } catch (error) {
         console.error('Error processing batch upload:', error);
         const message = error instanceof Error ? error.message : 'Failed to process batch upload.';
-        await ProductsController.renderBatchUploadPage(req, res, { error: message });
+        await ProductsController.respondBatchUpload(req, res, wantsJson, { error: message }, 500);
       }
     });
   }
@@ -1195,6 +1199,40 @@ export class ProductsController {
     }
     const parsed = parseInt(String(value), 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  }
+
+  private static wantsBatchUploadJson(req: Request): boolean {
+    const accept = String(req.headers.accept || '');
+    const requestedWith = String(req.headers['x-requested-with'] || '');
+    return accept.includes('application/json') || requestedWith === 'XMLHttpRequest';
+  }
+
+  private static async respondBatchUpload(
+    req: Request,
+    res: Response,
+    wantsJson: boolean,
+    extras: {
+      error?: string;
+      success?: string;
+      categoryId?: number | undefined;
+      result?: BatchUploadResult;
+    },
+    statusCode: number = 200
+  ): Promise<void> {
+    if (wantsJson) {
+      if (extras.error) {
+        res.status(statusCode).json({ success: false, error: extras.error });
+        return;
+      }
+      res.status(statusCode).json({
+        success: true,
+        message: extras.success || '',
+        result: extras.result || null
+      });
+      return;
+    }
+
+    await ProductsController.renderBatchUploadPage(req, res, extras);
   }
 
   private static async validateMultipartCsrf(req: Request, res: Response, csrfToken: string): Promise<boolean> {

@@ -1,17 +1,17 @@
 import { z } from 'zod';
 
-const optionalCategoryId = z
-  .union([z.string(), z.number(), z.undefined(), z.null()])
+const requiredCategoryId = z
+  .union([z.string(), z.number()])
   .transform((value) => {
-    if (value === undefined || value === null || value === '') {
-      return undefined;
-    }
     const parsed = typeof value === 'number' ? value : parseInt(String(value), 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  })
+  .refine((value): value is number => typeof value === 'number' && value > 0, {
+    message: 'Please choose a collection.'
   });
 
 export const productBatchUploadBodySchema = z.object({
-  category_id: optionalCategoryId,
+  category_id: requiredCategoryId,
   _csrf: z.string().min(1)
 });
 
