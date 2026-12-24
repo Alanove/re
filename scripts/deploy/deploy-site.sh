@@ -19,6 +19,38 @@ log() { printf '[deploy %s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 warn() { printf '[deploy %s] WARNING: %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() { printf '[deploy %s] ERROR: %s\n' "$(date +%H:%M:%S)" "$*" >&2; exit 1; }
 
+# Keep git from starting a 20-minute pack, and keep children from inheriting deploy.lock.
+git_deploy() {
+  git -c gc.auto=0 -c gc.autoDetach=false "$@" 9>&-
+}
+
+mark_deploy_lock_cloexec() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import fcntl; flags = fcntl.fcntl(9, fcntl.F_GETFD); fcntl.fcntl(9, fcntl.F_SETFD, flags | fcntl.FD_CLOEXEC)' \
+      || warn "Could not mark deploy.lock close-on-exec; a leftover git gc could hold the lock."
+  else
+    warn "python3 is missing; leftover git gc may inherit deploy.lock."
+  fi
+}
+
+warn_if_site_backup_running() {
+  if pgrep -f '[/]www/backup-sites.sh' >/dev/null 2>&1 || pgrep -f '[b]ackup-sites.sh' >/dev/null 2>&1; then
+    warn "Nightly site backup is running (cron 02:15 UTC). This deploy will be slower until the backup finishes."
+  fi
+}
+
+warn_if_repo_needs_gc() {
+  local repo="$1" counts packs loose
+  counts="$(git_deploy -C "$repo" count-objects -v 2>/dev/null || true)"
+  packs="$(printf '%s\n' "$counts" | awk '/^packs:/{print $2}')"
+  loose="$(printf '%s\n' "$counts" | awk '/^count:/{print $2}')"
+  packs="${packs:-0}"
+  loose="${loose:-0}"
+  if (( packs > 5 || loose > 6700 )); then
+    warn "Deploy repo has ${packs} pack(s) and ${loose} loose object(s). Pack it off-peak; do not run git gc during a deploy."
+  fi
+}
+
 regex_escape() { printf '%s' "$1" | sed 's/[][\.*^$+?(){}|/]/\\&/g'; }
 
 kill_tree() {
@@ -142,7 +174,7 @@ extract_git_path() {
   local git_path="websites/$site_name/$rel"
   rm -f "$dest/$rel"
   mkdir -p "$(dirname "$dest/$rel")"
-  git -C "$repo" archive "$commit" "$git_path" | tar -x -C "$dest" --strip-components=2 \
+  git_deploy -C "$repo" archive "$commit" "$git_path" | tar -x -C "$dest" --strip-components=2 \
     || die "Could not extract $git_path from ${commit:0:8}."
 }
 
@@ -187,7 +219,7 @@ main() {
   fi
 
   local tool
-  for tool in git rsync flock tar ss base64 pgrep; do
+  for tool in git rsync flock tar ss base64 pgrep curl; do
     command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed on the server."
   done
 
@@ -200,16 +232,18 @@ main() {
 
   exec 9>"$state_dir/deploy.lock"
   flock -n 9 || die "Another deploy of $site is already running."
+  mark_deploy_lock_cloexec
+  warn_if_site_backup_running
 
   [[ -d "$server_path" ]] || die "Site folder $server_path does not exist. Create the site in aaPanel first."
   [[ -w "$server_path" ]] || die "$REQUIRED_USER cannot write to $server_path. Run: chown -R $REQUIRED_USER:$REQUIRED_USER $server_path"
 
-  local project_script=""
+  local project_script="" project_log=""
   if [[ -z "$restart_command" ]]; then
     project_script="$(find_project_script "$project" "$server_path" || true)"
     [[ -n "$project_script" ]] || die "No aaPanel Node project found for $server_path in $NODE_ROOT/vhost/scripts. Set aapanelProject or restartCommand in deploy.json."
     log "aaPanel project script: $project_script"
-    local project_log project_log_dir
+    local project_log_dir
     project_log="$(grep -oE '>>[[:space:]]*/[^[:space:]]+' "$project_script" | head -n 1 | sed -E 's/^>>[[:space:]]*//' || true)"
     if [[ -n "$project_log" ]]; then
       project_log_dir="$(dirname "$project_log")"
@@ -238,15 +272,17 @@ main() {
 
   if [[ ! -d "$repo_dir" ]]; then
     log "Cloning $repo_url into $repo_dir"
-    git clone --bare --quiet "$repo_url" "$repo_dir" || die "git clone failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
+    git_deploy clone --bare --quiet "$repo_url" "$repo_dir" || die "git clone failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
+    git_deploy -C "$repo_dir" config gc.auto 0
   fi
-  if git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null; then
+  if git_deploy -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null; then
     log "Commit ${sha:0:8} already in $repo_dir; skipping git fetch"
   else
-    log "Fetching from $repo_url"
-    git -C "$repo_dir" fetch --quiet --prune "$repo_url" '+refs/heads/*:refs/heads/*' || die "git fetch failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
-    git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null || die "Commit $sha is not on GitHub. Push it first."
+    log "Fetching main from $repo_url (gc.auto=0)"
+    git_deploy -C "$repo_dir" fetch --quiet --prune "$repo_url" '+refs/heads/main:refs/heads/main' || die "git fetch failed. Check the deploy key in $DEPLOY_ROOT/.ssh."
+    git_deploy -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null || die "Commit $sha is not on GitHub. Push it first."
   fi
+  warn_if_repo_needs_gc "$repo_dir"
   [[ -f "$server_path/.env" ]] || die "Server $server_path/.env is missing. Run push-env.ps1 before deploying."
 
   local previous_sha="" previous_build=""
@@ -255,7 +291,7 @@ main() {
     previous_build="$(cat "$state_dir/current")"
     [[ -d "$previous_build" ]] || previous_build=""
   fi
-  if [[ -n "$previous_sha" ]] && ! git -C "$repo_dir" cat-file -e "$previous_sha^{commit}" 2>/dev/null; then
+  if [[ -n "$previous_sha" ]] && ! git_deploy -C "$repo_dir" cat-file -e "$previous_sha^{commit}" 2>/dev/null; then
     warn "Previous deploy SHA ${previous_sha:0:8} is not in the bare repo; treating this as a full build"
     previous_sha=""
   fi
@@ -312,7 +348,7 @@ main() {
       elif path_needs_build "$rel"; then
         need_build=1
       fi
-    done < <(git -C "$repo_dir" diff --name-status -M "$previous_sha" "$sha" -- "websites/$site")
+    done < <(git_deploy -C "$repo_dir" diff --name-status -M "$previous_sha" "$sha" -- "websites/$site")
 
     if [[ $need_deps -eq 1 ]]; then
       log "Dependencies changed since ${previous_sha:0:8}; running npm ci and build"
@@ -338,7 +374,7 @@ main() {
       need_build=1
       mkdir -p "$build_dir"
       log "Extracting websites/$site at ${sha:0:8} into $build_dir"
-      git -C "$repo_dir" archive "$sha" "websites/$site" | tar -x -C "$build_dir" --strip-components=2
+      git_deploy -C "$repo_dir" archive "$sha" "websites/$site" | tar -x -C "$build_dir" --strip-components=2
     else
       local rel
       for rel in "${deleted_rels[@]}"; do
@@ -352,7 +388,7 @@ main() {
   else
     mkdir -p "$build_dir"
     log "Extracting websites/$site at ${sha:0:8} into $build_dir"
-    git -C "$repo_dir" archive "$sha" "websites/$site" | tar -x -C "$build_dir" --strip-components=2
+    git_deploy -C "$repo_dir" archive "$sha" "websites/$site" | tar -x -C "$build_dir" --strip-components=2
   fi
 
   [[ -f "$build_dir/package-lock.json" ]] || die "websites/$site has no package-lock.json in commit $sha."
@@ -380,7 +416,7 @@ main() {
     if [[ -d "$build_dir/node_modules" ]]; then
       rm -rf "$build_dir/node_modules"
     fi
-    (cd "$build_dir" && npm install --include=dev --no-audit --no-fund) || die "npm install --include=dev failed."
+    (cd "$build_dir" && npm install --include=dev --no-audit --no-fund) 9>&- || die "npm install --include=dev failed."
   }
 
   if [[ $need_deps -eq 1 ]]; then
@@ -389,7 +425,7 @@ main() {
       rm -rf "$build_dir/node_modules"
     fi
     log "Installing dependencies (npm ci)"
-    (cd "$build_dir" && npm ci --include=dev --no-audit --no-fund) || die "npm ci failed."
+    (cd "$build_dir" && npm ci --include=dev --no-audit --no-fund) 9>&- || die "npm ci failed."
   elif [[ $need_build -eq 1 ]]; then
     if [[ $use_delta -eq 0 ]]; then
       if [[ -n "$previous_build" && -d "$previous_build/node_modules" ]]; then
@@ -417,7 +453,7 @@ main() {
       done
     fi
     log "Building (npm run build)"
-    (cd "$build_dir" && npm run build) || die "npm run build failed."
+    (cd "$build_dir" && npm run build) 9>&- || die "npm run build failed."
   else
     if [[ $use_delta -eq 0 ]]; then
       log "Reusing dist/.next and compiled CSS from $(basename "$previous_build")"
@@ -451,7 +487,7 @@ main() {
     elif [[ -z "$previous_sha" ]]; then
       log "No earlier deploy of $site is recorded; running migrations"
       migrations_needed=1
-    elif ! git -C "$repo_dir" diff --quiet "$previous_sha" "$sha" -- "websites/$site/$migrations_dir"; then
+    elif ! git_deploy -C "$repo_dir" diff --quiet "$previous_sha" "$sha" -- "websites/$site/$migrations_dir"; then
       log "$migrations_dir changed since ${previous_sha:0:8}; running migrations"
       migrations_needed=1
     else
@@ -473,7 +509,7 @@ main() {
       db_backup="$state_dir/db-backups/db-$(date +%Y%m%d-%H%M%S).sql.gz"
       log "Backing up database $db_name to $db_backup"
       if ! (umask 077 && MYSQL_PWD="$db_password" mysqldump --host="$db_host" --port="$db_port" --user="$db_user" \
-          --single-transaction --routines --triggers --no-tablespaces -- "$db_name" | gzip > "$db_backup.partial"); then
+          --single-transaction --routines --triggers --no-tablespaces -- "$db_name" | gzip > "$db_backup.partial") 9>&-; then
         rm -f "$db_backup.partial"
         die "Database backup failed, so migrations were not run. Nothing was changed."
       fi
@@ -482,7 +518,7 @@ main() {
 
       ensure_dev_deps
       log "Running npm run $migrations_script"
-      (cd "$build_dir" && npm run "$migrations_script") || die "Migrations failed. The live site was not changed. Database backup from before the migrations: $db_backup"
+      (cd "$build_dir" && npm run "$migrations_script") 9>&- || die "Migrations failed. The live site was not changed. Database backup from before the migrations: $db_backup"
       migrations_ran=1
     fi
   fi
@@ -567,7 +603,7 @@ main() {
       return 0
     fi
     log "Installing production dependencies in $server_path (npm ci --omit=dev)"
-    (cd "$server_path" && npm ci --omit=dev --no-audit --no-fund) || return 1
+    (cd "$server_path" && npm ci --omit=dev --no-audit --no-fund) 9>&- || return 1
   }
 
   sync_path_to_live() {
@@ -712,15 +748,20 @@ main() {
   }
 
   site_healthy() {
-    local url="http://127.0.0.1:$port$health_path" waited
+    local url="http://127.0.0.1:$port$health_path" waited code
     for ((waited = 0; waited < HEALTH_TIMEOUT_SECONDS; waited++)); do
-      if node --input-type=module -e "try { const r = await fetch(process.argv[1], { redirect: 'manual' }); process.exit(r.status < 400 ? 0 : 1); } catch { process.exit(1); }" "$url"; then
+      code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)"
+      if [[ "$code" =~ ^[0-9]+$ ]] && (( code >= 200 && code < 400 )); then
         log "Health check passed: $url"
         return 0
       fi
       sleep 1
     done
     warn "Health check failed after ${HEALTH_TIMEOUT_SECONDS}s: $url"
+    if [[ -n "$project_log" && -r "$project_log" ]]; then
+      warn "Last 40 lines of $project_log:"
+      tail -n 40 "$project_log" >&2 || true
+    fi
     return 1
   }
 
@@ -730,7 +771,7 @@ main() {
       return 0
     fi
     log "Running npm run media:check:prod"
-    (cd "$server_path" && npm run --silent media:check:prod) || return 1
+    (cd "$server_path" && npm run --silent media:check:prod) 9>&- || return 1
   }
 
   if [[ $use_delta -eq 1 ]]; then
@@ -761,9 +802,20 @@ main() {
     fi
     warn "Deploy failed; rolling back to $previous_build"
     # Rollback always uses a full sync from the previous build directory.
+    # Skip live npm ci when the restored lockfile still matches what is already installed.
     use_delta=0
-    need_deps=1
-    if restore_data && sync_build_full "$previous_build" no yes && restart_site && site_healthy; then
+    local rollback_force_npm=yes
+    if [[ -d "$server_path/node_modules" \
+        && -f "$server_path/package-lock.json" \
+        && -f "$previous_build/package-lock.json" ]] \
+      && cmp -s "$server_path/package-lock.json" "$previous_build/package-lock.json"; then
+      need_deps=0
+      rollback_force_npm=no
+      log "Rollback lockfile matches live package-lock.json; skipping npm ci"
+    else
+      need_deps=1
+    fi
+    if restore_data && sync_build_full "$previous_build" no "$rollback_force_npm" && restart_site && site_healthy; then
       die "Deploy of ${sha:0:8} failed. $site was rolled back to $(basename "$previous_build")."
     fi
     die "Deploy failed AND rollback failed. $site may be down; check the aaPanel project log."

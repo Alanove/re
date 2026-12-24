@@ -334,6 +334,12 @@ if (-not $envNode -or $envNode -notmatch 'production') {
   Fail 'Server .env must set NODE_ENV=production.'
 }
 
+$backupRead = Invoke-RemoteCommand "pgrep -f '[b]ackup-sites.sh' >/dev/null && echo running || echo idle"
+$backupState = (($backupRead.Output | Out-String) -replace '\s', '').Trim()
+if ($backupState -eq 'running') {
+  Write-Host 'WARNING: Nightly site backup is running (cron 02:15 UTC). This deploy will be slower until the backup finishes.' -ForegroundColor Yellow
+}
+
 $overwriteSpec = '-'
 $overwriteText = 'kept (server copies of data/ and content/ are not overwritten)'
 if ($DataFiles) {
@@ -402,7 +408,20 @@ if ($Ref) {
 } else {
   Push-Location $siteDir
   try {
-    foreach ($gate in 'typecheck', 'lint') {
+    $sitePackage = Get-Content -Raw (Join-Path $siteDir 'package.json') | ConvertFrom-Json
+    $typecheckScript = ''
+    $lintScript = ''
+    if ($null -ne $sitePackage.scripts) {
+      $typecheckScript = [string](Get-OptionalProperty $sitePackage.scripts 'typecheck')
+      $lintScript = [string](Get-OptionalProperty $sitePackage.scripts 'lint')
+    }
+    $gates = @('typecheck')
+    if ($lintScript -and $typecheckScript -and ($lintScript.Trim() -eq $typecheckScript.Trim())) {
+      Write-Host "Skipping npm run lint: same command as typecheck ($($lintScript.Trim()))." -ForegroundColor Yellow
+    } else {
+      $gates += 'lint'
+    }
+    foreach ($gate in $gates) {
       Step "npm run $gate"
       & npm run $gate
       if ($LASTEXITCODE -ne 0) { Fail "npm run $gate failed. Nothing was deployed." }

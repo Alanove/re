@@ -17,12 +17,13 @@ If PowerShell blocks the script, run it as
    - reads only `PORT` and `NODE_ENV` from the live server `.env` (must be `production`, and `PORT` must match `deploy.json`)
    - reads the last successful deploy from `/www/deploy/state/<domain>/current.sha` (server wins if it disagrees with `deploy.json` `lastDeploy`)
    - prints the `git diff --name-status` for `websites/<domain>` since that snapshot
-   - runs `npm run typecheck` and `npm run lint` (no local `npm run build` or `npm install`; those run on the server)
+   - runs `npm run typecheck` and `npm run lint` (no local `npm run build` or `npm install`; those run on the server). If `lint` is the same command as `typecheck`, lint is skipped
+   - warns when the nightly site backup (`/www/backup-sites.sh`, cron 02:15 UTC) is still running; the deploy continues, but disk-heavy steps take longer
    - asks you to confirm with `y` or `n` (any other answer asks again)
    - with `-UpdateEnv`, uploads the local gitignored `.env.production` first (same as `push-env.ps1`)
 2. Connects over SSH and runs [scripts/deploy/deploy-site.sh](../scripts/deploy/deploy-site.sh) on the server as `www`. The script is sent each time, so nothing has to be updated on the server.
 3. On the server:
-   - fetches the commit from GitHub into `/www/deploy/repo`
+   - fetches `main` from GitHub into `/www/deploy/repo` with `gc.auto=0`, so a fetch cannot start a long `git gc` that holds the deploy lock
    - requires a live `$serverPath/.env` (production secrets live only on the server; use `push-env.ps1` before the first deploy)
    - compares the commit to the last successful deploy (`/www/deploy/state/<domain>/current.sha`). If they are the same, exits without rebuilding (use `-Full` to force a rebuild anyway)
    - when a previous build exists: hardlinks it into `/www/deploy/builds/<domain>/<time>-<sha>/`, then applies only the git file delta for `websites/<domain>` (unlink before extract so previous-build inodes stay intact). Otherwise extracts the whole site tree
@@ -37,8 +38,8 @@ If PowerShell blocks the script, run it as
    - **`.env`** is never replaced by a code deploy. Change it with `pull-env.ps1` / `push-env.ps1` or `deploy.ps1 -UpdateEnv`.
    - **Never touched**: `deploy.json`, `logs/`, `.user.ini`, `.htaccess`, `.well-known/` and anything listed in `protect`.
 5. Stops the running process from aaPanel's PID file and starts it again with aaPanel's own start script, so the panel still shows the right status.
-6. Checks `http://127.0.0.1:<port><healthPath>` for up to 30 seconds, then runs `npm run media:check:prod` if the site has that script.
-7. If any step after the copy fails, the script restores the previous build with a full sync, restarts it and exits with an error. The last 3 builds are kept.
+6. Checks `http://127.0.0.1:<port><healthPath>` with curl for up to 120 seconds, then runs `npm run media:check:prod` if the site has that script. A failed health check prints the last 40 lines of the aaPanel project log.
+7. If any step after the copy fails, the script restores the previous build with a full sync, restarts it and exits with an error. Rollback skips live `npm ci` when the restored `package-lock.json` still matches the live lockfile. The last 3 builds are kept.
 8. On success, the laptop writes `lastDeploy` `{ sha, at }` into `websites/<domain>/deploy.json` (left uncommitted on purpose so the next deploy can show the diff).
 
 ## Intentionally overwriting live data
@@ -86,6 +87,19 @@ The server hardlinks the previous build under `/www/deploy/builds/<domain>/` and
 | No previous build, hardlink failure, or `-Full` | Full extract, `npm ci` and `npm run build` |
 
 Linux sharp binaries still come from the lockfile when `npm ci` runs. Staging keeps devDependencies so the next incremental build does not reinstall them. The live site gets its own production `npm ci` on the server when the lockfile changed; template-only and source-only deploys skip that live install when `package-lock.json` is unchanged.
+
+A typical source-only deploy finishes in a few minutes when the nightly backup is not running. Avoid deploying from 02:15 UTC until `/www/backup-sites.sh` finishes; the deploy warns if that backup is still going.
+
+## Deploy git repo maintenance
+
+`/www/deploy/repo` is a bare clone of the whole monorepo. Fetch during deploy never runs `git gc`. If the repo grows many packs or loose objects, pack it off-peak as `www`, after backups and with no deploy running:
+
+```bash
+sudo -u www git -C /www/deploy/repo config gc.auto 0
+sudo -u www git -C /www/deploy/repo gc --prune=now
+```
+
+Leave `gc.auto=0` so the next deploy fetch cannot start a pack that holds `deploy.lock`. Run the `gc` about once a week, or when a deploy warns that the repo has many packs or loose objects.
 
 ## Database migrations
 
@@ -263,7 +277,7 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy\provision.ps1 -Site rein
 
 Run these as root, or as a user with sudo.
 
-1. **Tools**: `apt install -y git rsync` (`flock`, `ss` and `pgrep` are already part of Ubuntu). Sites with database migrations also need `mysqldump`: `apt install -y mysql-client`, or put the aaPanel MySQL `bin` folder on `www`'s `PATH`.
+1. **Tools**: `apt install -y git rsync curl python3` (`flock`, `ss` and `pgrep` are already part of Ubuntu). Sites with database migrations also need `mysqldump`: `apt install -y mysql-client`, or put the aaPanel MySQL `bin` folder on `www`'s `PATH`.
 2. **SSH user**: create or choose the login user, add your laptop's public key to `~<user>/.ssh/authorized_keys`, and let it run commands as `www` without a password:
 
    ```bash
@@ -307,10 +321,13 @@ Run these as root, or as a user with sudo.
 | `IP validation failed` | The laptop's public IP is not on the aaPanel API whitelist. Add the address shown in the message. |
 | `sudo: a password is required` | The sudoers rule from server setup step 2 is missing. |
 | `git fetch failed` | The deploy key is not on GitHub, or `/www/deploy/.ssh` is not owned by `www`. |
+| `Another deploy of $site is already running` | A previous deploy still holds `/www/deploy/state/<domain>/deploy.lock`. Wait for it to finish. After this change, leftover `git gc` should not keep that lock. |
+| Nightly site backup warning | `/www/backup-sites.sh` is still running after the 02:15 UTC cron. Deploys continue, but fetch, hardlink, build and health checks take longer. Wait until the backup finishes for a normal deploy time. |
+| Deploy repo pack/loose-object warning | Pack `/www/deploy/repo` off-peak as in "Deploy git repo maintenance". |
 | `The aaPanel start script logs to ... which www cannot write` | The project is set to run as root. In aaPanel, edit the project, set the run user to `www` and the start command to `npm start`, and save. aaPanel then rewrites the start script. |
 | `No aaPanel Node project found` | Set `aapanelProject` to the project name shown in `/www/server/nodejs/vhost/scripts`. |
 | `Port ... held by a process www cannot stop` | The site was started as root. Stop it once in aaPanel, set the run user to `www`, and deploy again. |
-| `Health check failed` | Read the aaPanel project log. The path is on the `nohup` line of `/www/server/nodejs/vhost/scripts/<project>.sh`, usually `/www/server/nodejs/vhost/logs/<project>.log` or `/www/wwwlogs/nodejs/<project>.log`. The previous build is already back online. |
+| `Health check failed` | The deploy prints the last 40 lines of the aaPanel project log. The path is on the `nohup` line of `/www/server/nodejs/vhost/scripts/<project>.sh`, usually `/www/server/nodejs/vhost/logs/<project>.log` or `/www/wwwlogs/nodejs/<project>.log`. The previous build is already back online. |
 | `deploy.json port is not set yet` | Set `port` in the site's `deploy.json` to its aaPanel project port, and the same `PORT` in the live server `.env`. |
 | `Server .../.env is missing` | Run `push-env.ps1 -Site <domain>` before deploying. |
 | `websites/.../.env.production is still tracked` | Run `migrate-env-off-git.ps1`, commit the untrack, and pull on every laptop before deploying. |
