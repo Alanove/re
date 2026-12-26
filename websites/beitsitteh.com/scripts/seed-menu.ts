@@ -158,6 +158,25 @@ const categories: CategorySeed[] = [
     ]
   },
   {
+    key: 'saj',
+    ar: 'صاج',
+    en: 'Saj',
+    image: '/uploads/menu/categories/saj.svg',
+    imageWidth: 506,
+    imageHeight: 309,
+    dishes: [
+      { ar: 'زعتر', en: 'Zaatar', price: '$1' },
+      { ar: 'زعتر وجبنة', en: 'Zaatar & cheese', price: '$2.5' },
+      { ar: 'زعتر وخضار', en: 'Zaatar with vegetables', price: '$2' },
+      { ar: 'جبنة عكاوي', en: 'Akkawi cheese', price: '$4.5' },
+      { ar: 'محمرة', en: 'Mouhammara', price: '$2' },
+      { ar: 'محمرة مع جبنة', en: 'Mouhammara with cheese', price: '$3.5' },
+      { ar: 'جبنة وحبش', en: 'Cheese & turkey', price: '$6' },
+      { ar: 'جبنة وجامبون', en: 'Jebne & Jambon', price: '$5' },
+      { ar: 'كشك', en: 'Keshek', price: '$3' }
+    ]
+  },
+  {
     key: 'salads',
     ar: 'سلطات',
     en: 'Salads',
@@ -214,7 +233,7 @@ const categories: CategorySeed[] = [
     imageWidth: 162,
     imageHeight: 179,
     dishes: [
-      { ar: 'ستيك بيت ستي', en: 'Steak Beit Sitteh', price: '$20', descEn: 'Ribeye Wagyu Steak' },
+      { ar: 'ستيك بيت ستي', en: 'Steak Beit Sitteh', price: '$20', descEn: 'Ribeye Steak' },
       {
         ar: 'دجاج مشوي بصلصة الفطر',
         en: 'Grilled Chicken with Mushroom Sauce',

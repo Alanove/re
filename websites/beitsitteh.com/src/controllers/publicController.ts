@@ -32,19 +32,19 @@ const MENU_MOMENT_DEFINITIONS: Array<{
     id: 'morning',
     titleAr: 'ترويقة',
     titleEn: 'Breakfast & Saj',
-    subtitleAr: 'مناقيش عالصاج، معجنات، مشروحة، سندويشات فطور، بيض، وأطباق باردة',
-    keys: ['manakish', 'mouajanat', 'mashrouha', 'breakfast-sandwiches', 'eggs', 'cold-platters', 'healthy-bites']
+    subtitleAr: 'مناقيش، معجنات، مشروحة، صاج عالنار، سندويشات فطور، بيض وأطباق باردة',
+    keys: ['manakish', 'mouajanat', 'mashrouha', 'breakfast-sandwiches', 'eggs', 'cold-platters', 'healthy-bites', 'saj']
   },
   {
     id: 'table',
-    titleAr: 'طبخ ستّي',
+    titleAr: 'لقمة ستّي',
     titleEn: "Grandmother's Kitchen",
     subtitleAr: 'سلطات، مازة باردة وساخنة، أطباق رئيسية، باستا، بيتزا، سندويشات وبرغر',
     keys: ['salads', 'cold-mezza', 'hot-section', 'platters', 'pasta', 'pizza', 'sandwiches', 'burgers']
   },
   {
     id: 'sweets',
-    titleAr: 'حلوينة ستّي',
+    titleAr: 'مين عامل Diet؟',
     titleEn: 'Sweets & Shisha',
     subtitleAr: 'كريب وحلويات وأركيلة عالقعدة',
     keys: ['desserts', 'shisha']
