@@ -11,19 +11,19 @@ import { Label } from "@/components/ui/label";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { listMoneyPlaceBalances } from "@/lib/money-places";
-import { openCardCycles } from "@/lib/money-service";
+import { openCardBalances } from "@/lib/money-service";
 import { requireAdult } from "@/lib/session";
 
 export default async function PlanCardsPage() {
   const { member } = await requireAdult();
   const currency = member.household.currency;
 
-  const [cards, cycles, moneyPlaces] = await Promise.all([
+  const [cards, balances, moneyPlaces] = await Promise.all([
     prisma.creditCard.findMany({
       where: { householdId: member.householdId, archivedAt: null },
       orderBy: { name: "asc" },
     }),
-    openCardCycles(member.householdId),
+    openCardBalances(member.householdId),
     listMoneyPlaceBalances(member.householdId),
   ]);
   const defaultPlaceId =
@@ -33,12 +33,12 @@ export default async function PlanCardsPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-2xl font-semibold">Credit cards</h1>
-        <p className="text-sm text-muted">Cards and open cycles waiting to be paid.</p>
+        <p className="text-sm text-muted">Cards and open balances waiting to be paid.</p>
       </header>
 
       <section className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => {
-          const open = cycles.find((cycle) => cycle.creditCardId === card.id);
+          const open = balances.find((balance) => balance.id === card.id);
           return (
             <div key={card.id} className="space-y-3 rounded-2xl border border-line bg-card p-4 shadow-card">
               <div className="flex items-start justify-between gap-3">
@@ -51,7 +51,7 @@ export default async function PlanCardsPage() {
                 </div>
                 {open && open.total > 0 && (
                   <form action={payCardCycleAction} className="flex flex-col gap-2 items-end">
-                    <input type="hidden" name="cycleId" value={open.id} />
+                    <input type="hidden" name="cardId" value={open.id} />
                     <MoneyPlaceSelect
                       places={moneyPlaces}
                       defaultPlaceId={defaultPlaceId}

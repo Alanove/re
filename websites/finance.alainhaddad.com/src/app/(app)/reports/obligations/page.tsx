@@ -4,6 +4,7 @@ import { billActiveInMonth, billMonthState } from "@/lib/bills";
 import { prisma } from "@/lib/db";
 import { consolidateHouseholdDebts } from "@/lib/debt-service";
 import { formatMoney } from "@/lib/money";
+import { groupOpenCardBalances } from "@/lib/cards";
 import { openCardCycles, openDebts } from "@/lib/money-service";
 import {
   defaultReportMonthKeys,
@@ -69,7 +70,7 @@ export default async function ObligationsReportPage({
     cards.reduce((sum, card) => sum + card.total, 0) +
     debts.reduce((sum, debt) => sum + Math.max(0, debt.amount - debt.repaid), 0);
 
-  const cardsChart = cards.map((card) => ({
+  const cardsChart = groupOpenCardBalances(cards).map((card) => ({
     name: card.cardName,
     amount: card.total / 100,
   }));

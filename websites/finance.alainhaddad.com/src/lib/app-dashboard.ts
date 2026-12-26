@@ -9,6 +9,7 @@ import {
   forecastWithAdvice,
   householdCashSummary,
   householdPosition,
+  openCardBalances,
   safeToSpend,
   unpaidBillsThisMonth,
   unpaidLoansThisMonth,
@@ -101,6 +102,7 @@ export async function buildHomeView(input: {
 
   const unpaidBills = unpaidBillLists.flat();
   const unpaidLoans = unpaidLoanLists.flat();
+  const cardBalances = await openCardBalances(input.householdId);
   const nextMonthLabel = formatMonthName(spendSafe.nextMonth);
   const dueInvoiceRenewals = (await listPendingRenewals(input.householdId)).filter((row) => renewalIsDue(row.nextDate, today));
 
@@ -207,7 +209,7 @@ export async function buildHomeView(input: {
       detail: `Bill · due ${bill.dueDate}`,
       amount: Number(bill.amount),
     })),
-    ...summary.cards
+    ...cardBalances
       .filter((card) => card.total > 0)
       .map((card) => ({
         id: `card-${card.id}`,

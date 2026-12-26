@@ -126,7 +126,7 @@ export function HomeQuickPayButton({
               <input type="hidden" name="month" value={month ?? ""} />
             </>
           )}
-          {kind === "card" && <input type="hidden" name="cycleId" value={id} />}
+          {kind === "card" && <input type="hidden" name="cardId" value={id} />}
 
           {kind === "bill" ? (
             <BillSettleFields

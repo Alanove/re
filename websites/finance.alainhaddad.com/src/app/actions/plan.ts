@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { settleBill } from "@/lib/bill-settlement";
+import { loadOpenCardPayoff, settleOpenCardBalance } from "@/lib/card-settlement";
 import { parseBillSettleMode } from "@/lib/bills";
 import { debtLedgerTotals } from "@/lib/debt";
 import { prisma } from "@/lib/db";
@@ -167,30 +168,19 @@ export async function createCreditCardAction(formData: FormData): Promise<void> 
   return;
 }
 
+function cardPayoffId(formData: FormData): string {
+  return String(formData.get("cardId") ?? formData.get("cycleId") ?? "");
+}
+
 export async function payCardCycleAction(formData: FormData): Promise<void> {
   const { member } = await requireAdult();
-  const cycleId = String(formData.get("cycleId") ?? "");
-  if (!cycleId) {
+  const cardOrCycleId = cardPayoffId(formData);
+  if (!cardOrCycleId) {
     return;
   }
 
-  const cycle = await prisma.cardCycle.findFirst({
-    where: {
-      id: cycleId,
-      settledAt: null,
-      creditCard: { householdId: member.householdId },
-    },
-    include: {
-      expenses: { where: { isCardPayoff: false } },
-      creditCard: true,
-    },
-  });
-  if (!cycle) {
-    return;
-  }
-
-  const total = cycle.expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  if (total <= 0) {
+  const payoff = await loadOpenCardPayoff(member.householdId, cardOrCycleId);
+  if (!payoff) {
     return;
   }
 
@@ -204,44 +194,21 @@ export async function payCardCycleAction(formData: FormData): Promise<void> {
     redirect(`/?error=${encodeURIComponent(place.error)}`);
   }
   const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
-  if (total > available) {
+  if (payoff.total > available) {
     redirect(
       `/?error=${encodeURIComponent("Not enough in that place to pay the card. Add income or borrow first.")}`
     );
   }
 
-  const category =
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId, name: "Home" },
-    })) ??
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId },
-    }));
-  if (!category) {
+  const result = await settleOpenCardBalance({
+    householdId: member.householdId,
+    memberId: member.id,
+    cardOrCycleId,
+    moneyPlaceId: place.placeId,
+  });
+  if (!result.ok) {
     return;
   }
-
-  await prisma.$transaction(async (tx) => {
-    await tx.cardCycle.update({
-      where: { id: cycle.id },
-      data: { settledAt: new Date(), settledAmount: total },
-    });
-    await tx.expense.create({
-      data: {
-        householdId: member.householdId,
-        memberId: member.id,
-        moneyPlaceId: place.placeId,
-        categoryId: category.id,
-        amount: total,
-        date: todayIsoDate(),
-        description: `${cycle.creditCard.name} payoff`,
-        funding: "OWN",
-        creditCardId: cycle.creditCardId,
-        cardCycleId: cycle.id,
-        isCardPayoff: true,
-      },
-    });
-  });
 
   revalidatePlan();
   return;
@@ -804,24 +771,11 @@ export async function undoBillPaymentResultAction(formData: FormData): Promise<P
 
 export async function payCardCycleResultAction(formData: FormData): Promise<PlanActionResult> {
   const { member } = await requireAdult();
-  const cycleId = String(formData.get("cycleId") ?? "");
-  if (!cycleId) return { ok: false, error: "Missing card cycle." };
+  const cardOrCycleId = cardPayoffId(formData);
+  if (!cardOrCycleId) return { ok: false, error: "Missing card." };
 
-  const cycle = await prisma.cardCycle.findFirst({
-    where: {
-      id: cycleId,
-      settledAt: null,
-      creditCard: { householdId: member.householdId },
-    },
-    include: {
-      expenses: { where: { isCardPayoff: false } },
-      creditCard: true,
-    },
-  });
-  if (!cycle) return { ok: false, error: "Card cycle not found or already paid." };
-
-  const total = cycle.expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  if (total <= 0) return { ok: false, error: "Nothing to pay on this cycle." };
+  const payoff = await loadOpenCardPayoff(member.householdId, cardOrCycleId);
+  if (!payoff) return { ok: false, error: "Card balance not found or already paid." };
 
   const place = await resolveMoneyPlaceId({
     householdId: member.householdId,
@@ -832,43 +786,20 @@ export async function payCardCycleResultAction(formData: FormData): Promise<Plan
   if (!place.ok) return place;
 
   const available = await getMoneyPlaceBalance(member.householdId, place.placeId);
-  if (total > available) {
+  if (payoff.total > available) {
     return {
       ok: false,
       error: "Not enough in that account to pay the card. Pick another account or add funds first.",
     };
   }
 
-  const category =
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId, name: "Home" },
-    })) ??
-    (await prisma.category.findFirst({
-      where: { householdId: member.householdId },
-    }));
-  if (!category) return { ok: false, error: "No expense category found." };
-
-  await prisma.$transaction(async (tx) => {
-    await tx.cardCycle.update({
-      where: { id: cycle.id },
-      data: { settledAt: new Date(), settledAmount: total },
-    });
-    await tx.expense.create({
-      data: {
-        householdId: member.householdId,
-        memberId: member.id,
-        moneyPlaceId: place.placeId,
-        categoryId: category.id,
-        amount: total,
-        date: todayIsoDate(),
-        description: `${cycle.creditCard.name} payoff`,
-        funding: "OWN",
-        creditCardId: cycle.creditCardId,
-        cardCycleId: cycle.id,
-        isCardPayoff: true,
-      },
-    });
+  const result = await settleOpenCardBalance({
+    householdId: member.householdId,
+    memberId: member.id,
+    cardOrCycleId,
+    moneyPlaceId: place.placeId,
   });
+  if (!result.ok) return result;
 
   revalidatePlan();
   return { ok: true };

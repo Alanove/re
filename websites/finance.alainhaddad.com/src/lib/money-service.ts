@@ -1,4 +1,5 @@
 import { billActiveInMonth, billDueDate } from "@/lib/bills";
+import { groupOpenCardBalances, type OpenCardBalance } from "@/lib/cards";
 import { prisma } from "@/lib/db";
 import { readHouseholdCash } from "@/lib/cash-ledger-service";
 import { debtLedgerTotals, type DebtMove } from "@/lib/debt";
@@ -90,6 +91,11 @@ export async function openCardCycles(householdId: string) {
     dueDate: cycle.dueDate,
     total: cycle.expenses.reduce((sum, expense) => sum + expense.amount, 0),
   }));
+}
+
+/** One open balance per card: every unpaid cycle on that card adds up. */
+export async function openCardBalances(householdId: string): Promise<OpenCardBalance[]> {
+  return groupOpenCardBalances(await openCardCycles(householdId));
 }
 
 export type DebtEntryView = {

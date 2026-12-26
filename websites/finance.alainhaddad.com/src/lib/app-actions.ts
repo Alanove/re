@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { sha256Hex } from "@/vendor/family-finance/index.js";
+import { settleOpenCardBalance } from "@/lib/card-settlement";
 import { prisma } from "@/lib/db";
 import { lineAmountsFromFields, payslipTarget, recordPayslipReceived } from "@/lib/payslip-record";
+import { resolveMoneyPlaceId } from "@/lib/money-places";
 import { isAdultRole, type Role } from "@/lib/roles";
 
 export type AppActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -370,55 +372,23 @@ async function settleCard(
   cardOrCycleId: string,
   moneyPlaceId?: string
 ): Promise<AppActionResult> {
-  let cycle = await prisma.cardCycle.findFirst({
-    where: {
-      id: cardOrCycleId,
-      settledAt: null,
-      creditCard: { householdId: ctx.householdId },
-    },
-    include: { expenses: { where: { isCardPayoff: false } }, creditCard: true },
-  });
-  if (!cycle) {
-    cycle = await prisma.cardCycle.findFirst({
-      where: {
-        settledAt: null,
-        creditCardId: cardOrCycleId,
-        creditCard: { householdId: ctx.householdId },
-      },
-      include: { expenses: { where: { isCardPayoff: false } }, creditCard: true },
-      orderBy: { dueDate: "asc" },
-    });
-  }
-  if (!cycle) return { ok: false, error: "Card cycle not found or already paid." };
-  const total = cycle.expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  if (total <= 0) return { ok: false, error: "Nothing to pay on this cycle." };
   const placeId = await defaultPlaceId(ctx, moneyPlaceId);
   if (!placeId) return { ok: false, error: "Add a money account first." };
-  const category =
-    (await prisma.category.findFirst({ where: { householdId: ctx.householdId, name: "Home" } })) ??
-    (await prisma.category.findFirst({ where: { householdId: ctx.householdId } }));
-  if (!category) return { ok: false, error: "No expense category found." };
-  await prisma.$transaction(async (tx) => {
-    await tx.cardCycle.update({
-      where: { id: cycle!.id },
-      data: { settledAt: new Date(), settledAmount: total },
-    });
-    await tx.expense.create({
-      data: {
-        householdId: ctx.householdId,
-        memberId: ctx.memberId,
-        categoryId: category.id,
-        moneyPlaceId: placeId,
-        amount: total,
-        date: new Date().toISOString().slice(0, 10),
-        description: `Card payoff · ${cycle!.creditCard.name}`,
-        funding: "OWN",
-        isCardPayoff: true,
-        cardCycleId: cycle!.id,
-      },
-    });
+  const place = await resolveMoneyPlaceId({
+    householdId: ctx.householdId,
+    memberId: ctx.memberId,
+    displayName: ctx.displayName,
+    moneyPlaceId: placeId,
   });
-  return { ok: true, message: "Card cycle paid." };
+  if (!place.ok) return place;
+  const result = await settleOpenCardBalance({
+    householdId: ctx.householdId,
+    memberId: ctx.memberId,
+    cardOrCycleId,
+    moneyPlaceId: place.placeId,
+  });
+  if (!result.ok) return result;
+  return { ok: true, message: "Card paid." };
 }
 
 function isUniqueError(error: unknown): boolean {
