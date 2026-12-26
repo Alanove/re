@@ -1,7 +1,13 @@
 import type { Books, ConnectorKind, RemoteSession } from "./books.js";
-import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome, loadConnectorSpending } from "./books.js";
+import {
+  homeFromSnapshot,
+  loadConnectorActivity,
+  loadConnectorHome,
+  loadConnectorIncome,
+  loadConnectorSpending,
+} from "./books.js";
 import type { HomeView } from "./home.js";
-import type { SpendingReportRow } from "./reports.js";
+import type { IncomeReportRow, SpendingReportRow } from "./reports.js";
 import type { SqlExecutor, SqlValue } from "./sqlite.js";
 import type { HouseholdSnapshot, HouseholdStore } from "./types.js";
 
@@ -57,6 +63,9 @@ export function createApiBooks(session: RemoteSession): BooksWithActions {
     spending() {
       return loadConnectorSpending(session);
     },
+    income() {
+      return loadConnectorIncome(session);
+    },
   };
 }
 
@@ -88,6 +97,13 @@ export function createSqliteBooks(store: HouseholdStore, save: () => Promise<voi
       if (!snapshot) throw new Error("Create a household on this phone first.");
       if (!db) return [];
       return readSqliteSpending(db, snapshot.household.id);
+    },
+    async income() {
+      const db = sqlWriter(store);
+      const snapshot = await store.readSnapshot();
+      if (!snapshot) throw new Error("Create a household on this phone first.");
+      if (!db) return [];
+      return readSqliteIncome(db, snapshot.household.id);
     },
     async runAction(action, payload) {
       if (action === "sign-out" || action === "lock") {
@@ -459,6 +475,25 @@ async function readSqliteSpending(db: SqlExecutor, householdId: string): Promise
     categoryName: String(row.categoryName ?? ""),
     excludeFromSpending: Number(row.excludeFromSpending) === 1,
     isCardPayoff: Number(row.isCardPayoff) === 1,
+  }));
+}
+
+async function readSqliteIncome(db: SqlExecutor, householdId: string): Promise<IncomeReportRow[]> {
+  const incomes = await db.all<{
+    amount: number | string;
+    date: string;
+    kind: string;
+  }>(
+    `SELECT amount, date, kind
+     FROM Income
+     WHERE householdId = ?
+     ORDER BY date ASC`,
+    [householdId],
+  );
+  return incomes.map((row) => ({
+    amount: Number(row.amount) || 0,
+    date: String(row.date ?? ""),
+    kind: String(row.kind ?? ""),
   }));
 }
 

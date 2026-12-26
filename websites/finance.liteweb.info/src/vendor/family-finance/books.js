@@ -75,6 +75,29 @@ function mapSpendingRow(row) {
         isCardPayoff: Boolean(row?.isCardPayoff),
     };
 }
+function mapIncomeRow(row) {
+    return {
+        amount: Number(row?.amount) || 0,
+        date: String(row?.date ?? ""),
+        kind: String(row?.kind ?? ""),
+    };
+}
+export async function loadConnectorIncome(session) {
+    let response;
+    try {
+        response = await fetch(`${session.origin}/api/app/income`, {
+            headers: { Authorization: `Bearer ${session.token}` },
+        });
+    }
+    catch {
+        throw new Error("Could not reach the online books. Try again when you are online.");
+    }
+    const body = (await response.json().catch(() => null));
+    if (!response.ok || !body || !Array.isArray(body.income)) {
+        throw new Error(body?.error || "Could not load income.");
+    }
+    return body.income.map((row) => mapIncomeRow(row));
+}
 export async function loadConnectorSpending(session) {
     let response;
     try {

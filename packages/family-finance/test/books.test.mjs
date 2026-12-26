@@ -164,6 +164,11 @@ test("sqlite books save an expense and income", async () => {
   assert.equal(spending[0]?.categoryName.length > 0, true);
   assert.equal(spending[0]?.amount, 1250);
   assert.equal(spending[0]?.date, "2026-12-13");
+  const incomeRows = await books.income();
+  assert.equal(incomeRows.length, 1);
+  assert.equal(incomeRows[0]?.kind, "SALARY");
+  assert.equal(incomeRows[0]?.amount, 100000);
+  assert.equal(incomeRows[0]?.date, "2026-12-01");
 
   const bill = await books.runAction("add-bill", JSON.stringify({ name: "Rent", amount: "40", dueDay: "10" }));
   assert.equal(bill.ok, true);

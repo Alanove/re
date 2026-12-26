@@ -75,6 +75,16 @@ export function FinanceWorkspace({ books, role = "OWNER", displayName = "You", o
                 .catch(() => {
                 /* Reports can still show the latest activity list. */
             });
+            books
+                .income()
+                .then((rows) => {
+                if (cancelled)
+                    return;
+                setHome((current) => (current ? { ...current, income: rows } : current));
+            })
+                .catch(() => {
+                /* Reports can still show the latest activity list. */
+            });
         }
         return () => {
             cancelled = true;

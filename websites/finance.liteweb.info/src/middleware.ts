@@ -14,7 +14,8 @@ export async function middleware(request: NextRequest) {
     pathname === "/api/app/home" ||
     pathname === "/api/app/action" ||
     pathname === "/api/app/activity" ||
-    pathname === "/api/app/spending"
+    pathname === "/api/app/spending" ||
+    pathname === "/api/app/income"
   ) {
     return NextResponse.next();
   }

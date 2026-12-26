@@ -91,5 +91,11 @@ export type HomeView = {
         excludeFromSpending?: boolean;
         isCardPayoff?: boolean;
     }>;
+    /** Income rows for kind-by-month and kind-by-year reports. */
+    income?: Array<{
+        amount: number;
+        date: string;
+        kind: string;
+    }>;
 };
 export declare function formatMoney(amount: number, currency: string): string;

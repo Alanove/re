@@ -25,12 +25,22 @@ export function CategoryPeriodReport({
   range,
   showRange = false,
   onRangeChange,
+  title = "Category by month or year",
+  description = "Pick a category such as Fuel and see how much it cost across months or years.",
+  empty = "No category spending in this range.",
+  pickerLabel = "Category",
+  preferredName = "Fuel",
 }: {
   rows: SpendingReportRow[];
   currency: string;
   range: SpendingRangeId;
   showRange?: boolean;
   onRangeChange?: (range: SpendingRangeId) => void;
+  title?: string;
+  description?: string;
+  empty?: string;
+  pickerLabel?: string;
+  preferredName?: string;
 }) {
   const money = (amount: number) => formatMoney(amount, currency);
   const ranged = useMemo(() => spendingInRange(rows, range), [rows, range]);
@@ -38,7 +48,9 @@ export function CategoryPeriodReport({
   const periodKeys = useMemo(() => periodKeysForSpendingRange(ranged, range, grain), [ranged, range, grain]);
   const series = useMemo(() => categorySpendByPeriod(ranged, grain, periodKeys), [ranged, grain, periodKeys]);
   const [categoryId, setCategoryId] = useState("");
-  const selectedId = series.some((row) => row.categoryId === categoryId) ? categoryId : defaultCategoryId(series);
+  const selectedId = series.some((row) => row.categoryId === categoryId)
+    ? categoryId
+    : defaultCategoryId(series, preferredName);
   const selected = series.find((row) => row.categoryId === selectedId) ?? null;
   const max = selected ? Math.max(0, ...selected.amounts) : 0;
   const ranges: Array<{ id: SpendingRangeId; label: string }> = [
@@ -52,8 +64,8 @@ export function CategoryPeriodReport({
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-card p-4 shadow-card">
       <div className="space-y-1">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Category by month or year</h2>
-        <p className="text-sm text-muted">Pick a category such as Fuel and see how much it cost across months or years.</p>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{title}</h2>
+        <p className="text-sm text-muted">{description}</p>
       </div>
 
       {showRange ? (
@@ -94,12 +106,12 @@ export function CategoryPeriodReport({
 
       {series.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-surface/50 p-4 text-sm text-muted">
-          No category spending in this range.
+          {empty}
         </p>
       ) : (
         <>
           <label className="block max-w-sm space-y-1 text-sm">
-            <span className="font-medium text-ink">Category</span>
+            <span className="font-medium text-ink">{pickerLabel}</span>
             <select
               value={selectedId}
               onChange={(event) => setCategoryId(event.target.value)}
@@ -143,7 +155,7 @@ export function CategoryPeriodReport({
               <table className="min-w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
-                    <th className="py-2 pr-3 font-semibold">Category</th>
+                    <th className="py-2 pr-3 font-semibold">{pickerLabel}</th>
                     {periodKeys.map((period) => (
                       <th key={period} className="px-2 py-2 text-right font-semibold">
                         {formatPeriodLabel(period)}

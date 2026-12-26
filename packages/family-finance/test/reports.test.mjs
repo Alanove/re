@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   categorySpendByPeriod,
   defaultCategoryId,
+  incomeAsCategoryRows,
   periodKeysForSpendingRange,
   periodKeysFromMonthKeys,
   spendingInRange,
@@ -32,6 +33,18 @@ test("groups a category across years", () => {
   const series = categorySpendByPeriod(rows, "year", keys);
   const fuel = series.find((row) => row.categoryId === "fuel");
   assert.deepEqual(fuel?.amounts, [9000, 6500]);
+});
+
+test("groups income kinds across months", () => {
+  const income = incomeAsCategoryRows([
+    { amount: 120000, date: "2026-01-05", kind: "FREELANCE" },
+    { amount: 80000, date: "2026-02-02", kind: "FREELANCE" },
+    { amount: 50000, date: "2026-02-10", kind: "SALARY" },
+  ]);
+  const series = categorySpendByPeriod(income, "month", ["2026-01", "2026-02"]);
+  assert.equal(series[0]?.categoryName, "Freelance");
+  assert.deepEqual(series[0]?.amounts, [120000, 80000]);
+  assert.equal(defaultCategoryId(series, "Freelance"), "FREELANCE");
 });
 
 test("filters spending to this year and fills month keys", () => {

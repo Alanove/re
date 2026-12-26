@@ -121,6 +121,40 @@ export function defaultCategoryId(series: CategoryPeriodSeries[], preferredName 
   return preferred?.categoryId ?? series[0]?.categoryId ?? "";
 }
 
+/** One income row used by kind-over-time reports. Amounts are minor units. */
+export type IncomeReportRow = {
+  amount: number;
+  date: string;
+  kind: string;
+};
+
+export function incomeKindLabel(kind: string): string {
+  const key = kind.trim().toUpperCase();
+  if (key === "SALARY") return "Salary";
+  if (key === "FREELANCE") return "Freelance";
+  if (key === "OTHER") return "Other";
+  return kind.trim() || "Other";
+}
+
+export function incomeKindFilter(kind: string): string {
+  const key = kind.trim().toUpperCase();
+  if (key === "SALARY") return "salary";
+  if (key === "FREELANCE") return "freelance";
+  return "other";
+}
+
+export function incomeAsCategoryRows(rows: IncomeReportRow[]): SpendingReportRow[] {
+  return rows.map((row) => {
+    const kind = row.kind.trim().toUpperCase() || "OTHER";
+    return {
+      amount: row.amount,
+      date: row.date,
+      categoryId: kind,
+      categoryName: incomeKindLabel(kind),
+    };
+  });
+}
+
 export type SpendingRangeId = "this_month" | "last_month" | "this_year" | "last_year" | "all";
 
 function isoMonth(now: Date): string {

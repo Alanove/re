@@ -23,6 +23,15 @@ export declare function periodKeysFromMonthKeys(monthKeys: string[], grain: Peri
 export declare function formatPeriodLabel(period: string): string;
 export declare function categorySpendByPeriod(rows: SpendingReportRow[], grain: PeriodGrain, periodKeys: string[]): CategoryPeriodSeries[];
 export declare function defaultCategoryId(series: CategoryPeriodSeries[], preferredName?: string): string;
+/** One income row used by kind-over-time reports. Amounts are minor units. */
+export type IncomeReportRow = {
+    amount: number;
+    date: string;
+    kind: string;
+};
+export declare function incomeKindLabel(kind: string): string;
+export declare function incomeKindFilter(kind: string): string;
+export declare function incomeAsCategoryRows(rows: IncomeReportRow[]): SpendingReportRow[];
 export type SpendingRangeId = "this_month" | "last_month" | "this_year" | "last_year" | "all";
 export declare function spendingInRange(rows: SpendingReportRow[], range: SpendingRangeId, now?: Date): SpendingReportRow[];
 export declare function periodKeysForSpendingRange(rows: SpendingReportRow[], range: SpendingRangeId, grain: PeriodGrain, now?: Date): string[];

@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, CreditCard, Plus, Search, Wallet } from "lucide-react";
 import { formatMoney, type HomeView } from "../home.js";
-import type { SpendingRangeId } from "../reports.js";
+import { incomeAsCategoryRows, type SpendingRangeId } from "../reports.js";
 import { CategoryPeriodReport } from "./category-period-report.js";
 import { cn } from "./cn.js";
 import { ThemeToggle } from "./theme-toggle.js";
@@ -895,6 +895,7 @@ export function ReportsScreen({ home, route = "/reports", onNavigate, onAction }
   const income = home.activity.filter((row) => row.positive);
   const spending = home.activity.filter((row) => !row.positive);
   const spendingRows = home.spending ?? [];
+  const incomeRows = incomeAsCategoryRows(home.income ?? []);
   return (
     <div>
       <SectionTabs items={REPORT_LINKS} active={active} onNavigate={onNavigate} />
@@ -929,6 +930,16 @@ export function ReportsScreen({ home, route = "/reports", onNavigate, onAction }
               <Stat label="Still owe" value={money(home.owed)} />
               <Stat label="Position" value={money(home.position)} tone={home.position < 0 ? "short" : "ok"} />
             </section>
+            <CategoryPeriodReport
+              rows={incomeRows}
+              currency={home.currency}
+              range={range}
+              title="Income by month or year"
+              description="Pick a kind such as Freelance and see how much you made across months or years."
+              empty="No income in this range."
+              pickerLabel="Kind"
+              preferredName="Freelance"
+            />
             <CategoryPeriodReport rows={spendingRows} currency={home.currency} range={range} />
           </div>
         ) : null}
@@ -947,7 +958,21 @@ export function ReportsScreen({ home, route = "/reports", onNavigate, onAction }
             )}
           </section>
         ) : null}
-        {active === "/reports/income" ? <ActivityBlock title="Income" rows={income} empty="No income in the latest activity." money={money} /> : null}
+        {active === "/reports/income" ? (
+          <div className="space-y-6">
+            <CategoryPeriodReport
+              rows={incomeRows}
+              currency={home.currency}
+              range={range}
+              title="Income by month or year"
+              description="Pick a kind such as Freelance and see how much you made across months or years."
+              empty="No income in this range."
+              pickerLabel="Kind"
+              preferredName="Freelance"
+            />
+            <ActivityBlock title="Income" rows={income} empty="No income in the latest activity." money={money} />
+          </div>
+        ) : null}
         {active === "/reports/spending" ? (
           <div className="space-y-6">
             <CategoryPeriodReport rows={spendingRows} currency={home.currency} range={range} />

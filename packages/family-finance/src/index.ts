@@ -51,6 +51,9 @@ export {
   categorySpendByPeriod,
   defaultCategoryId,
   formatPeriodLabel,
+  incomeAsCategoryRows,
+  incomeKindFilter,
+  incomeKindLabel,
   isSpendingReportRow,
   monthsBetween,
   periodKey,
@@ -60,7 +63,13 @@ export {
   spendingInRange,
   yearsBetween,
 } from "./reports.js";
-export type { CategoryPeriodSeries, PeriodGrain, SpendingRangeId, SpendingReportRow } from "./reports.js";
+export type {
+  CategoryPeriodSeries,
+  IncomeReportRow,
+  PeriodGrain,
+  SpendingRangeId,
+  SpendingReportRow,
+} from "./reports.js";
 export type {
   HouseholdSnapshot,
   HouseholdStore,

@@ -1,4 +1,4 @@
-import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome, loadConnectorSpending } from "./books.js";
+import { homeFromSnapshot, loadConnectorActivity, loadConnectorHome, loadConnectorIncome, loadConnectorSpending, } from "./books.js";
 async function postAction(session, action, payload) {
     let response;
     try {
@@ -46,6 +46,9 @@ export function createApiBooks(session) {
         spending() {
             return loadConnectorSpending(session);
         },
+        income() {
+            return loadConnectorIncome(session);
+        },
     };
 }
 export function createSqliteBooks(store, save) {
@@ -80,6 +83,15 @@ export function createSqliteBooks(store, save) {
             if (!db)
                 return [];
             return readSqliteSpending(db, snapshot.household.id);
+        },
+        async income() {
+            const db = sqlWriter(store);
+            const snapshot = await store.readSnapshot();
+            if (!snapshot)
+                throw new Error("Create a household on this phone first.");
+            if (!db)
+                return [];
+            return readSqliteIncome(db, snapshot.household.id);
         },
         async runAction(action, payload) {
             if (action === "sign-out" || action === "lock") {
@@ -416,6 +428,17 @@ async function readSqliteSpending(db, householdId) {
         categoryName: String(row.categoryName ?? ""),
         excludeFromSpending: Number(row.excludeFromSpending) === 1,
         isCardPayoff: Number(row.isCardPayoff) === 1,
+    }));
+}
+async function readSqliteIncome(db, householdId) {
+    const incomes = await db.all(`SELECT amount, date, kind
+     FROM Income
+     WHERE householdId = ?
+     ORDER BY date ASC`, [householdId]);
+    return incomes.map((row) => ({
+        amount: Number(row.amount) || 0,
+        date: String(row.date ?? ""),
+        kind: String(row.kind ?? ""),
     }));
 }
 function requiredText(raw, noun, max) {

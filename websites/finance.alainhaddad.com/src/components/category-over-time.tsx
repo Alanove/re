@@ -39,22 +39,39 @@ export function CategoryOverTime({
   monthKeys,
   currency,
   rangeQuery,
+  title = "Category by month or year",
+  description = "Pick a category such as Fuel and see how much it cost across months or years.",
+  empty = "No category spending in this range.",
+  pickerLabel = "Category",
+  preferredName = "Fuel",
+  seriesName,
+  fill,
+  activityFor,
 }: {
   rows: SpendingReportRow[];
   monthKeys: string[];
   currency: string;
   rangeQuery: string;
+  title?: string;
+  description?: string;
+  empty?: string;
+  pickerLabel?: string;
+  preferredName?: string;
+  seriesName?: string;
+  fill?: string;
+  activityFor?: (categoryId: string) => Record<string, string>;
 }) {
   const router = useRouter();
   const colors = useChartColors();
   const tick = moneyTick(currency);
+  const barFill = fill ?? colors.spending;
   const [grain, setGrain] = useState<PeriodGrain>("month");
   const periodKeys = useMemo(() => periodKeysFromMonthKeys(monthKeys, grain), [monthKeys, grain]);
   const series = useMemo(() => categorySpendByPeriod(rows, grain, periodKeys), [rows, grain, periodKeys]);
   const [categoryId, setCategoryId] = useState("");
   const selectedId = series.some((row) => row.categoryId === categoryId)
     ? categoryId
-    : defaultCategoryId(series);
+    : defaultCategoryId(series, preferredName);
   const selected = series.find((row) => row.categoryId === selectedId) ?? null;
   const chartData =
     selected?.amounts.map((amount, index) => ({
@@ -65,12 +82,15 @@ export function CategoryOverTime({
 
   function openPeriod(period: string) {
     if (!selected) return;
+    const extra = activityFor?.(selected.categoryId) ?? {
+      filter: "all",
+      category: selected.categoryId,
+    };
     if (grain === "month") {
       const bounds = monthBounds(period);
       router.push(
         activityHref(rangeQuery, {
-          filter: "all",
-          category: selected.categoryId,
+          ...extra,
           range: "custom",
           from: bounds.from,
           to: bounds.to,
@@ -80,8 +100,7 @@ export function CategoryOverTime({
     }
     router.push(
       activityHref(rangeQuery, {
-        filter: "all",
-        category: selected.categoryId,
+        ...extra,
         range: "custom",
         from: `${period}-01-01`,
         to: `${period}-12-31`,
@@ -94,10 +113,10 @@ export function CategoryOverTime({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-            Category by month or year
+            {title}
           </h2>
           <p className="text-sm text-muted">
-            Pick a category such as Fuel and see how much it cost across months or years.
+            {description}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -119,12 +138,12 @@ export function CategoryOverTime({
 
       {series.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line bg-card p-4 text-sm text-muted">
-          No category spending in this range.
+          {empty}
         </div>
       ) : (
         <>
           <label className="block max-w-sm space-y-1 text-sm">
-            <span className="font-medium text-ink">Category</span>
+            <span className="font-medium text-ink">{pickerLabel}</span>
             <select
               value={selectedId}
               onChange={(event) => setCategoryId(event.target.value)}
@@ -139,7 +158,7 @@ export function CategoryOverTime({
           </label>
 
           <ChartCard
-            title={selected ? `${selected.categoryName} ${grain === "year" ? "by year" : "by month"}` : "Category"}
+            title={selected ? `${selected.categoryName} ${grain === "year" ? "by year" : "by month"}` : pickerLabel}
             subtitle="Tap a bar to open Activity"
             empty={!selected || chartData.every((row) => row.amount === 0)}
             heightClass="h-72"
@@ -173,8 +192,8 @@ export function CategoryOverTime({
                 />
                 <Bar
                   dataKey="amount"
-                  name={selected?.categoryName ?? "Spending"}
-                  fill={colors.spending}
+                  name={selected?.categoryName ?? seriesName ?? pickerLabel}
+                  fill={barFill}
                   radius={[6, 6, 0, 0]}
                   className="cursor-pointer"
                   onClick={(data) => openPeriod((data as { period?: string }).period ?? "")}
@@ -188,7 +207,7 @@ export function CategoryOverTime({
               <table className="min-w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
-                    <th className="py-2 pr-3 font-semibold">Category</th>
+                    <th className="py-2 pr-3 font-semibold">{pickerLabel}</th>
                     {periodKeys.map((period) => (
                       <th key={period} className="px-2 py-2 text-right font-semibold">
                         {formatPeriodLabel(period)}

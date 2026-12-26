@@ -6,8 +6,10 @@ import {
   categorySpendByPeriod,
   defaultCategoryId,
   formatPeriodLabel,
+  incomeAsCategoryRows,
   periodKeysForSpendingRange,
   spendingInRange,
+  type IncomeReportRow,
   type PeriodGrain,
   type SpendingRangeId,
   type SpendingReportRow,
@@ -28,26 +30,14 @@ const GRAINS: Array<{ id: PeriodGrain; label: string }> = [
 
 export function LitewebCategoryReport({
   rows,
+  incomeRows,
   currency,
 }: {
   rows: SpendingReportRow[];
+  incomeRows: IncomeReportRow[];
   currency: string;
 }) {
-  const money = (amount: number) => formatMoney(amount, currency);
   const [range, setRange] = useState<SpendingRangeId>("this_year");
-  const [grain, setGrain] = useState<PeriodGrain>("month");
-  const ranged = useMemo(() => spendingInRange(rows, range), [rows, range]);
-  const periodKeys = useMemo(
-    () => periodKeysForSpendingRange(ranged, range, grain),
-    [ranged, range, grain],
-  );
-  const series = useMemo(() => categorySpendByPeriod(ranged, grain, periodKeys), [ranged, grain, periodKeys]);
-  const [categoryId, setCategoryId] = useState("");
-  const selectedId = series.some((row) => row.categoryId === categoryId)
-    ? categoryId
-    : defaultCategoryId(series);
-  const selected = series.find((row) => row.categoryId === selectedId) ?? null;
-  const max = selected ? Math.max(0, ...selected.amounts) : 0;
 
   return (
     <div className="ff-screen">
@@ -60,6 +50,7 @@ export function LitewebCategoryReport({
         .lw-chips button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
         .lw-card { background: #fff; border: 1px solid #e2e5eb; border-radius: 1.25rem; padding: 1.1rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
         .lw-card h2 { margin: 0 0 0.35rem; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: #525866; }
+        .lw-card p.hint { margin: 0 0 0.75rem; color: #525866; font-size: 0.9rem; }
         .lw-card label { display: grid; gap: 0.35rem; max-width: 22rem; font-size: 0.9rem; font-weight: 600; }
         .lw-card select { font: inherit; font-weight: 500; min-height: 44px; border: 1px solid #e2e5eb; border-radius: 0.75rem; padding: 0.55rem 0.7rem; }
         .lw-bars { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
@@ -77,7 +68,10 @@ export function LitewebCategoryReport({
       <div className="lw-report">
         <header>
           <h1>Reports</h1>
-          <p className="lead">See how much a category such as Fuel costs across months or years.</p>
+          <p className="lead">
+            See how much a kind such as Freelance made, or a category such as Fuel cost, across
+            months or years.
+          </p>
         </header>
 
         <div className="lw-chips" role="group" aria-label="Date range">
@@ -94,100 +88,160 @@ export function LitewebCategoryReport({
           ))}
         </div>
 
-        <section className="lw-card">
-          <h2>Category by month or year</h2>
-          <div className="lw-chips" role="group" aria-label="Group by">
-            {GRAINS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={grain === item.id ? "on" : ""}
-                aria-pressed={grain === item.id}
-                onClick={() => setGrain(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+        <PeriodCard
+          rows={incomeAsCategoryRows(incomeRows)}
+          currency={currency}
+          range={range}
+          title="Income by month or year"
+          hint="Pick a kind such as Freelance and see how much you made across months or years."
+          empty="No income in this range."
+          pickerLabel="Kind"
+          preferredName="Freelance"
+        />
 
-          {series.length === 0 ? (
-            <p className="ff-muted" style={{ marginTop: "1rem" }}>
-              No category spending in this range.
-            </p>
-          ) : (
-            <>
-              <label style={{ marginTop: "1rem" }}>
-                Category
-                <select value={selectedId} onChange={(event) => setCategoryId(event.target.value)}>
-                  {series.map((row) => (
-                    <option key={row.categoryId} value={row.categoryId}>
-                      {row.categoryName} · {money(row.total)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {selected ? (
-                <>
-                  <p style={{ margin: "0.9rem 0 0" }}>
-                    {selected.categoryName} total {money(selected.total)}
-                  </p>
-                  <ul className="lw-bars">
-                    {periodKeys.map((period, index) => {
-                      const amount = selected.amounts[index] ?? 0;
-                      const widthPct = max > 0 ? Math.max(amount > 0 ? 3 : 0, Math.round((amount / max) * 100)) : 0;
-                      return (
-                        <li key={period}>
-                          <div className="lw-row">
-                            <span>{formatPeriodLabel(period)}</span>
-                            <span className="tabular">{money(amount)}</span>
-                          </div>
-                          <div className="lw-track">
-                            <div className="lw-fill" style={{ width: `${widthPct}%` }} />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : null}
-
-              {periodKeys.length > 1 ? (
-                <div className="lw-table-wrap" style={{ marginTop: "1.1rem" }}>
-                  <table className="lw-table">
-                    <thead>
-                      <tr>
-                        <th>Category</th>
-                        {periodKeys.map((period) => (
-                          <th key={period}>{formatPeriodLabel(period)}</th>
-                        ))}
-                        <th>Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {series.map((row) => (
-                        <tr key={row.categoryId}>
-                          <td>
-                            <button type="button" onClick={() => setCategoryId(row.categoryId)}>
-                              {row.categoryName}
-                            </button>
-                          </td>
-                          {row.amounts.map((amount, index) => (
-                            <td key={`${row.categoryId}-${periodKeys[index]}`} className="tabular">
-                              {amount ? money(amount) : "—"}
-                            </td>
-                          ))}
-                          <td className="tabular">{money(row.total)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
-            </>
-          )}
-        </section>
+        <PeriodCard
+          rows={rows}
+          currency={currency}
+          range={range}
+          title="Category by month or year"
+          hint="Pick a category such as Fuel and see how much it cost across months or years."
+          empty="No category spending in this range."
+          pickerLabel="Category"
+          preferredName="Fuel"
+        />
       </div>
     </div>
+  );
+}
+
+function PeriodCard({
+  rows,
+  currency,
+  range,
+  title,
+  hint,
+  empty,
+  pickerLabel,
+  preferredName,
+}: {
+  rows: SpendingReportRow[];
+  currency: string;
+  range: SpendingRangeId;
+  title: string;
+  hint: string;
+  empty: string;
+  pickerLabel: string;
+  preferredName: string;
+}) {
+  const money = (amount: number) => formatMoney(amount, currency);
+  const [grain, setGrain] = useState<PeriodGrain>("month");
+  const ranged = useMemo(() => spendingInRange(rows, range), [rows, range]);
+  const periodKeys = useMemo(
+    () => periodKeysForSpendingRange(ranged, range, grain),
+    [ranged, range, grain],
+  );
+  const series = useMemo(() => categorySpendByPeriod(ranged, grain, periodKeys), [ranged, grain, periodKeys]);
+  const [categoryId, setCategoryId] = useState("");
+  const selectedId = series.some((row) => row.categoryId === categoryId)
+    ? categoryId
+    : defaultCategoryId(series, preferredName);
+  const selected = series.find((row) => row.categoryId === selectedId) ?? null;
+  const max = selected ? Math.max(0, ...selected.amounts) : 0;
+
+  return (
+    <section className="lw-card">
+      <h2>{title}</h2>
+      <p className="hint">{hint}</p>
+      <div className="lw-chips" role="group" aria-label={`${title} group by`}>
+        {GRAINS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={grain === item.id ? "on" : ""}
+            aria-pressed={grain === item.id}
+            onClick={() => setGrain(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {series.length === 0 ? (
+        <p className="ff-muted" style={{ marginTop: "1rem" }}>
+          {empty}
+        </p>
+      ) : (
+        <>
+          <label style={{ marginTop: "1rem" }}>
+            {pickerLabel}
+            <select value={selectedId} onChange={(event) => setCategoryId(event.target.value)}>
+              {series.map((row) => (
+                <option key={row.categoryId} value={row.categoryId}>
+                  {row.categoryName} · {money(row.total)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {selected ? (
+            <>
+              <p style={{ margin: "0.9rem 0 0" }}>
+                {selected.categoryName} total {money(selected.total)}
+              </p>
+              <ul className="lw-bars">
+                {periodKeys.map((period, index) => {
+                  const amount = selected.amounts[index] ?? 0;
+                  const widthPct = max > 0 ? Math.max(amount > 0 ? 3 : 0, Math.round((amount / max) * 100)) : 0;
+                  return (
+                    <li key={period}>
+                      <div className="lw-row">
+                        <span>{formatPeriodLabel(period)}</span>
+                        <span className="tabular">{money(amount)}</span>
+                      </div>
+                      <div className="lw-track">
+                        <div className="lw-fill" style={{ width: `${widthPct}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : null}
+
+          {periodKeys.length > 1 ? (
+            <div className="lw-table-wrap" style={{ marginTop: "1.1rem" }}>
+              <table className="lw-table">
+                <thead>
+                  <tr>
+                    <th>{pickerLabel}</th>
+                    {periodKeys.map((period) => (
+                      <th key={period}>{formatPeriodLabel(period)}</th>
+                    ))}
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {series.map((row) => (
+                    <tr key={row.categoryId}>
+                      <td>
+                        <button type="button" onClick={() => setCategoryId(row.categoryId)}>
+                          {row.categoryName}
+                        </button>
+                      </td>
+                      {row.amounts.map((amount, index) => (
+                        <td key={`${row.categoryId}-${periodKeys[index]}`} className="tabular">
+                          {amount ? money(amount) : "—"}
+                        </td>
+                      ))}
+                      <td className="tabular">{money(row.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }

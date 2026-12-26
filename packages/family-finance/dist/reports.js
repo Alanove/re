@@ -97,6 +97,35 @@ export function defaultCategoryId(series, preferredName = "Fuel") {
     const preferred = series.find((row) => row.categoryName.toLowerCase() === preferredName.toLowerCase());
     return preferred?.categoryId ?? series[0]?.categoryId ?? "";
 }
+export function incomeKindLabel(kind) {
+    const key = kind.trim().toUpperCase();
+    if (key === "SALARY")
+        return "Salary";
+    if (key === "FREELANCE")
+        return "Freelance";
+    if (key === "OTHER")
+        return "Other";
+    return kind.trim() || "Other";
+}
+export function incomeKindFilter(kind) {
+    const key = kind.trim().toUpperCase();
+    if (key === "SALARY")
+        return "salary";
+    if (key === "FREELANCE")
+        return "freelance";
+    return "other";
+}
+export function incomeAsCategoryRows(rows) {
+    return rows.map((row) => {
+        const kind = row.kind.trim().toUpperCase() || "OTHER";
+        return {
+            amount: row.amount,
+            date: row.date,
+            categoryId: kind,
+            categoryName: incomeKindLabel(kind),
+        };
+    });
+}
 function isoMonth(now) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
