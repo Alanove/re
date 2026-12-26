@@ -263,12 +263,12 @@
           }
           const fields = result.data.fields || {};
           Object.keys(fields).forEach((name) => setFieldError(form, name, fields[name]));
-          showStatus('error', result.data.message || 'تعذر إرسال الرسالة. حاولوا مرة أخرى.');
+          showStatus('error', result.data.message || 'تعذّر إرسال الرسالة. حاولوا مرة أخرى.');
           const firstInvalid = form.querySelector('[aria-invalid="true"]');
           if (firstInvalid) firstInvalid.focus();
         })
         .catch(() => {
-          showStatus('error', 'تعذر إرسال الرسالة. تحققوا من الاتصال وحاولوا مرة أخرى.');
+          showStatus('error', 'تعذّر إرسال الرسالة. تحققوا من الاتصال وحاولوا مرة أخرى.');
         })
         .finally(() => {
           submit.disabled = false;

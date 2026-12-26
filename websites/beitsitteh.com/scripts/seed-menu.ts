@@ -233,7 +233,7 @@ const categories: CategorySeed[] = [
     imageWidth: 162,
     imageHeight: 179,
     dishes: [
-      { ar: 'ستيك بيت ستي', en: 'Steak Beit Sitteh', price: '$20', descEn: 'Ribeye Steak' },
+      { ar: 'ستيك بيت ستّي', en: 'Steak Beit Sitteh', price: '$20', descEn: 'Ribeye Steak' },
       {
         ar: 'دجاج مشوي بصلصة الفطر',
         en: 'Grilled Chicken with Mushroom Sauce',
@@ -327,7 +327,7 @@ const categories: CategorySeed[] = [
       { ar: 'بيبروني', en: 'Pepperoni', variants: [v('صغير', 'S', '$6'), v('وسط', 'M', '$9'), v('كبير', 'L', '$12')] },
       { ar: 'دجاج رانش', en: 'Chicken Ranch', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$9'), v('كبير', 'L', '$12')] },
       { ar: 'دجاج باربكيو', en: 'Chicken Barbecue', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$9'), v('كبير', 'L', '$12')] },
-      { ar: 'قريدس بيت ستي', en: 'Our Signature Shrimp', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$10'), v('كبير', 'L', '$13')] },
+      { ar: 'قريدس بيت ستّي', en: 'Our Signature Shrimp', variants: [v('صغير', 'S', '$7'), v('وسط', 'M', '$10'), v('كبير', 'L', '$13')] },
       { ar: 'إضافة زيادة', en: 'Extra Topping', price: '$0.5' }
     ]
   },
@@ -368,7 +368,7 @@ const categories: CategorySeed[] = [
         descEn: 'Served with Coleslaw, Pickles, French Fries & Cocktail Sauce'
       },
       {
-        ar: 'شاورما قريدس بيت ستي',
+        ar: 'شاورما قريدس بيت ستّي',
         en: 'Our Signature Shrimp Shawarma',
         price: '$7',
         descAr: 'مع أيولي الثوم والخس وصلصة المانجا.',
@@ -406,7 +406,7 @@ const categories: CategorySeed[] = [
         descEn: 'Served with Ketchup, Coleslaw, Tomato, Onion & French Fries'
       },
       {
-        ar: 'برغر بيت ستي المحشو',
+        ar: 'برغر بيت ستّي المحشو',
         en: 'Beit Sitteh Signature Stuffed Burger',
         price: '$8',
         descAr: 'مع الصلصة الخاصة والخس والمخلل والبصل المكرمل ولحم الحبش المقدد وجبنة الشيدر.',

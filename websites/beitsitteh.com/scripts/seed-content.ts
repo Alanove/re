@@ -141,7 +141,7 @@ const home = {
     eyebrowEn: 'Visit',
     title: 'ساحة الدكانة',
     titleEn: 'Al Sa7a, Dekwaneh',
-    intro: 'مفتوح حتى منتصف الليل. التوصيل متوفر.',
+    intro: 'نفتح حتى منتصف الليل. التوصيل متوفر.',
     introEn: 'Open until midnight. Delivery available.'
   },
   updatedAt: NOW
