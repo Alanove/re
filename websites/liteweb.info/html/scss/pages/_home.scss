@@ -26,7 +26,7 @@
       width: 100%;
       border-radius: $radius-lg;
       object-fit: cover;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 512 / 279;
     }
   }
 
@@ -46,6 +46,34 @@
     color: $color-on-surface-variant;
     max-width: 36rem;
     margin-bottom: $space-lg;
+  }
+
+  &__price {
+    margin-top: $space-md;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: $color-on-surface-variant;
+    max-width: 36rem;
+
+    a {
+      color: $color-primary-deep;
+      font-weight: 600;
+      margin-inline-start: 0.35em;
+    }
+  }
+}
+
+.home-products {
+  &__group + &__group {
+    margin-top: $space-xl;
+  }
+
+  &__heading {
+    font-family: $font-headline;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: $color-secondary;
+    margin-bottom: $space-md;
   }
 }
 
@@ -67,7 +95,7 @@
   }
 
   .text-tertiary {
-    color: $color-tertiary;
+    color: $color-tertiary-on-dark;
   }
 }
 
@@ -92,7 +120,7 @@
     }
 
     .material-symbols-outlined {
-      color: $color-primary;
+      color: $color-primary-deep;
       transition: transform $duration-fast $ease-default;
     }
   }
@@ -133,7 +161,7 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: $color-primary;
+    color: $color-primary-deep;
   }
 
   &__title {
@@ -151,7 +179,7 @@
   height: 100%;
 
   &__stars {
-    color: $color-tertiary;
+    color: $color-tertiary-dark;
     margin-bottom: $space-md;
     display: flex;
     gap: 2px;
@@ -179,7 +207,7 @@
     height: 40px;
     border-radius: $radius-full;
     background: rgba($color-primary, 0.1);
-    color: $color-primary;
+    color: $color-primary-deep;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -206,7 +234,7 @@
     width: 32px;
     height: 32px;
     border-radius: $radius-full;
-    background: $color-primary;
+    background: $color-primary-deep;
     color: $color-white;
     display: flex;
     align-items: center;

@@ -197,6 +197,7 @@ Every admin login and public POST form is protected, either by the shared self-h
 - solutec-lb.com: `admin-login`, `contact`. The unconfigured Google reCAPTCHA (site settings fields, `verifyRecaptcha`, the Google script) was removed.
 - emdc.group, emdcconsult: `admin-login` only. Their public contact forms do not submit anywhere yet, so there is nothing to protect until they are wired. Both now load `.env` / `.env.production` through `src/loadEnv.ts`.
 - liteweb.info still contains reCAPTCHA code with no keys; it was not part of this change. emedicalinstruments.com is ASP.NET only and out of scope.
+- liteweb.info brand colours sampled from `html/favicon.ico`: logo blue `#0080c7`, logo green `#6db23f`. Light-ground text and buttons use `#0075b6` and `#4e7f2d` so they pass WCAG AA.
 
 ## Enhancement sequence
 

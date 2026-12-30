@@ -364,7 +364,7 @@ ${productDetailCta({ title: p.ctaTitle, text: p.ctaText, cta: p.cta })}`;
       </div>
     </div>
     <div class="hero__media">
-      <img src="${asset("images/hero-home.jpg")}" alt="${home.heroAlt}" fetchpriority="high" decoding="async">
+      <img src="${asset("images/hero-home.webp")}" alt="${home.heroAlt}" fetchpriority="high" decoding="async">
     </div>
   </div>
 </section>
@@ -1776,7 +1776,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
       active: "home",
       darkFooter: true,
       body: indexBody,
-      image: "images/hero-home.jpg",
+      image: "images/hero-home.webp",
       breadcrumbs: homeCrumbs,
       extraJsonLd: [faqNode(home.faqs)],
       sitemapPriority: "1.0",

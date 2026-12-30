@@ -16,7 +16,7 @@
     color: $color-white;
 
     .site-footer__title {
-      color: $color-primary;
+      color: $color-primary-on-dark;
     }
 
     .site-footer__text,
@@ -30,7 +30,7 @@
       color: rgba($color-white, 0.7);
 
       &:hover {
-        color: $color-primary;
+        color: $color-primary-on-dark;
       }
     }
 
@@ -44,17 +44,17 @@
 
       &:hover,
       &:focus-visible {
-        color: $color-primary;
+        color: $color-primary-on-dark;
       }
 
       &.is-active {
-        color: $color-primary;
-        border-bottom-color: $color-primary;
+        color: $color-primary-on-dark;
+        border-bottom-color: $color-primary-on-dark;
       }
     }
 
     .logo__lite {
-      color: $color-primary;
+      color: $color-primary-on-dark;
     }
 
     .logo__web {
@@ -98,7 +98,7 @@
       transition: color $duration-fast $ease-default;
 
       &:hover {
-        color: $color-primary;
+        color: $color-primary-deep;
       }
     }
   }
@@ -122,7 +122,7 @@
     transition: color $duration-fast $ease-default;
 
     &:hover {
-      color: $color-primary;
+      color: $color-primary-deep;
     }
   }
 
@@ -186,7 +186,7 @@
 
     &:hover,
     &:focus-visible {
-      color: $color-primary;
+      color: $color-primary-deep;
     }
 
     &:focus-visible {
@@ -234,7 +234,7 @@
 
     &:hover,
     &:focus-visible {
-      color: $color-primary;
+      color: $color-primary-deep;
     }
 
     &:focus-visible {
@@ -242,10 +242,15 @@
     }
 
     &.is-active {
-      color: $color-primary;
-      border-bottom-color: $color-primary;
+      color: $color-primary-deep;
+      border-bottom-color: $color-primary-deep;
     }
   }
+}
+
+body.is-locked .whatsapp-fab {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .whatsapp-fab {

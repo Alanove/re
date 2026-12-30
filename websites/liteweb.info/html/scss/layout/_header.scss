@@ -27,10 +27,14 @@
   &__nav {
     display: none;
     align-items: center;
-    gap: $space-xl;
+    gap: $space-md;
 
-    @include respond-to(md) {
+    @include respond-to(lg) {
       display: flex;
+    }
+
+    @media (min-width: 1200px) {
+      gap: $space-xl;
     }
   }
 
@@ -41,15 +45,16 @@
     color: $color-on-surface-variant;
     padding-bottom: 4px;
     border-bottom: 2px solid transparent;
+    white-space: nowrap;
     transition: color $duration-fast $ease-default;
 
     &:hover {
-      color: $color-primary;
+      color: $color-primary-deep;
     }
 
     &.is-active {
-      color: $color-primary;
-      border-bottom-color: $color-primary;
+      color: $color-primary-deep;
+      border-bottom-color: $color-primary-deep;
       font-weight: 700;
     }
   }
@@ -61,12 +66,21 @@
     flex-shrink: 0;
   }
 
+  .lang-switch {
+    margin-inline-end: $space-xs;
+  }
+
   &__cta.btn {
     display: none;
-    padding: 0.5rem 1.125rem;
+    padding: 0.5rem 0.875rem;
+    white-space: nowrap;
 
-    @include respond-to(md) {
+    @include respond-to(lg) {
       display: inline-flex;
+    }
+
+    @media (min-width: 1200px) {
+      padding: 0.5rem 1.125rem;
     }
   }
 
@@ -74,12 +88,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     color: $color-secondary;
     border-radius: $radius-button;
 
-    @include respond-to(md) {
+    @include respond-to(lg) {
       display: none;
     }
 
@@ -101,7 +115,7 @@
   letter-spacing: -0.02em;
 
   &__lite {
-    color: $color-primary;
+    color: $color-primary; // sampled logo blue; 20px/700 passes large-text AA
   }
 
   &__web {

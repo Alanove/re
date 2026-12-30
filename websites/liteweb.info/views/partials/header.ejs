@@ -11,7 +11,7 @@
 %>
 <header class="site-header">
   <div class="site-header__inner">
-    <a class="logo" href="<%= localePath('/') %>" aria-label="<%= settings.siteName %> home">
+    <a class="logo" href="<%= localePath('/') %>" aria-label="<%= locale === 'ar' ? settings.siteName + ' الرئيسية' : settings.siteName + ' home' %>">
       <span class="logo__lite">Lite</span><span class="logo__web">Web</span>
     </a>
     <nav class="site-header__nav" aria-label="<%= locale === 'ar' ? 'القائمة الرئيسية' : 'Primary' %>">
@@ -25,7 +25,7 @@
           <div class="nav-dropdown__inner" role="region" aria-label="<%= nav('products', 'Products') %>">
             <div class="nav-dropdown__col">
               <p class="nav-dropdown__heading"><%- nav('webCommerce', 'Web &amp; Commerce') %></p>
-              <a class="nav-dropdown__item" href="<%= localePath('/products') %>">
+              <a class="nav-dropdown__item" href="<%= localePath('/products/company-website') %>">
                 <span class="material-symbols-outlined" aria-hidden="true">web</span>
                 <%= nav('companyWebsite', 'Company Website') %>
               </a>
@@ -71,7 +71,7 @@
                 <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
                 <%= nav('localAi', 'Local AI Setup') %>
               </a>
-              <a class="nav-dropdown__item" href="<%= localePath('/products/custom-software') %>">
+              <a class="nav-dropdown__item" href="<%= localePath('/products/ai-agents') %>">
                 <span class="material-symbols-outlined" aria-hidden="true">smart_toy</span>
                 <%= nav('aiAgents', 'AI Agents') %>
               </a>
@@ -96,6 +96,7 @@
       <a class="site-header__link<%= isCurrent('/contact') ? ' is-active' : '' %>" href="<%= localePath('/contact') %>"><%= nav('contact', 'Contact Us') %></a>
     </nav>
     <div class="site-header__actions">
+      <%- include('lang-switch') %>
       <a class="btn btn--primary site-header__cta" href="<%= projectUrl %>"><%= nav('startProject', 'Start a Project') %></a>
       <button class="site-header__menu-btn" type="button" data-drawer-open aria-label="<%= locale === 'ar' ? 'فتح القائمة' : 'Open menu' %>" aria-expanded="false" aria-controls="mobile-drawer">
         <span class="material-symbols-outlined" aria-hidden="true">menu</span>
@@ -109,6 +110,7 @@
   <div class="drawer__header">
     <a class="logo" href="<%= localePath('/') %>"><span class="logo__lite">Lite</span><span class="logo__web">Web</span></a>
     <div class="drawer__header-actions">
+      <%- include('lang-switch') %>
       <button class="drawer__close" type="button" data-drawer-close aria-label="<%= locale === 'ar' ? 'إغلاق القائمة' : 'Close menu' %>">
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
@@ -124,7 +126,7 @@
       <div class="drawer-accordion__panel" data-products-panel>
         <a class="drawer-accordion__link drawer-accordion__link--all" href="<%= localePath('/products') %>"><%= nav('allProducts', 'All Products') %></a>
         <p class="drawer-accordion__heading"><%- nav('webCommerce', 'Web &amp; Commerce') %></p>
-        <a class="drawer-accordion__link" href="<%= localePath('/products') %>"><%= nav('companyWebsite', 'Company Website') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/company-website') %>"><%= nav('companyWebsite', 'Company Website') %></a>
         <a class="drawer-accordion__link" href="<%= localePath('/products/e-commerce') %>"><%= nav('ecommerce', 'E-Commerce') %></a>
         <a class="drawer-accordion__link" href="<%= localePath('/products/listings-platform') %>"><%= nav('marketplace', 'Marketplace Platforms') %></a>
         <p class="drawer-accordion__heading"><%- nav('businessSystems', 'Business Systems') %></p>
@@ -136,7 +138,7 @@
         <a class="drawer-accordion__link" href="<%= localePath('/products/family-finance') %>"><%= nav('familyFinance', 'Family Finance') %></a>
         <a class="drawer-accordion__link" href="<%= localePath('/products/mobile-apps') %>"><%= nav('mobileApps', 'Mobile Apps') %></a>
         <a class="drawer-accordion__link" href="<%= localePath('/products/local-ai') %>"><%= nav('localAi', 'Local AI Setup') %></a>
-        <a class="drawer-accordion__link" href="<%= localePath('/products/custom-software') %>"><%= nav('aiAgents', 'AI Agents') %></a>
+        <a class="drawer-accordion__link" href="<%= localePath('/products/ai-agents') %>"><%= nav('aiAgents', 'AI Agents') %></a>
         <a class="drawer-accordion__link" href="<%= localePath('/products/custom-software') %>"><%= nav('custom', 'Custom Software Engineering') %></a>
       </div>
     </div>

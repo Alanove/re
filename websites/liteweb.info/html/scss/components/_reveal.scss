@@ -35,14 +35,12 @@
 @media (prefers-reduced-motion: no-preference) {
   html.js {
     @include reveal-targets {
-      &:not(.is-revealed) {
-        opacity: 0;
-        transform: translateY(1.5rem);
-        transition:
-          opacity $duration-reveal $ease-default,
-          transform $duration-reveal $ease-default;
-        transition-delay: var(--reveal-delay, 0ms);
-      }
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity $duration-reveal $ease-default,
+        transform $duration-reveal $ease-default;
+      transition-delay: var(--reveal-delay, 0ms);
 
       &.is-visible:not(.is-revealed) {
         opacity: 1;

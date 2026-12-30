@@ -7,7 +7,7 @@ const SITE_URL = (process.env.SITE_URL || "https://www.liteweb.info").replace(/\
 const PUBLIC_EMAIL = process.env.PUBLIC_EMAIL || "hello@liteweb.info";
 const MAIL_FROM = process.env.MAIL_FROM || PUBLIC_EMAIL;
 const PHONE = process.env.PHONE || "+96176653348";
-const DEFAULT_IMAGE = "/images/hero-home.jpg";
+const DEFAULT_IMAGE = "/images/hero-home.webp";
 
 function publicHttpUrl(value) {
   const raw = String(value || "").trim();
