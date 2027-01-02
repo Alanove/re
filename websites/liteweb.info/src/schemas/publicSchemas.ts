@@ -9,6 +9,7 @@ const baseFormSchema = z.object({
   phone: optionalTrimmed(40),
   message: requiredTrimmed(20_000, 'Message'),
   website: optionalTrimmed(200),
+  _gotcha: optionalTrimmed(200),
   locale: z.enum(['en', 'ar']).default('en'),
   'g-recaptcha-response': optionalTrimmed(4000),
   recaptchaToken: optionalTrimmed(4000)

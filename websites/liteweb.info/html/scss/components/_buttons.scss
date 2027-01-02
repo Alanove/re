@@ -2,32 +2,47 @@
 @use "../abstracts/mixins" as *;
 
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: $space-sm;
+  min-height: 48px;
   padding: 0.75rem 1.5rem;
-  font-family: $font-body;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1;
-  border-radius: $radius-button;
-  border: 1px solid transparent;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  border-radius: 0;
+  border: 2px solid transparent;
   transition:
     background-color $duration-fast $ease-default,
     color $duration-fast $ease-default,
-    border-color $duration-fast $ease-default,
-    transform $duration-fast $ease-default,
-    filter $duration-fast $ease-default;
+    border-color $duration-fast $ease-default;
   text-align: center;
-  white-space: nowrap;
 
   &:focus-visible {
     @include focus-ring;
   }
 
   &:active {
-    transform: scale(0.98);
+    transform: translateY(1px);
+  }
+
+  &--primary,
+  &--inverted,
+  &--white {
+    @include tile-corner(12px);
+
+    &::after {
+      top: -2px;
+      inset-inline-end: -2px;
+      transition: width $duration-base $ease-default, height $duration-base $ease-default;
+    }
+
+    &:hover::after {
+      width: 20px;
+      height: 20px;
+    }
   }
 
   &--primary {
@@ -35,26 +50,28 @@
     color: $color-white;
 
     &:hover {
-      filter: brightness(0.94);
+      background: $color-secondary;
     }
   }
 
   &--secondary {
-    background: $color-surface-high;
+    background: $color-primary-fixed;
     color: $color-secondary;
 
     &:hover {
-      background: $color-surface-highest;
+      background: $color-primary-fixed-dim;
     }
   }
 
   &--outline {
     background: transparent;
-    border-color: $color-outline-variant;
+    border-color: currentColor;
     color: $color-secondary;
 
     &:hover {
-      background: $color-surface-low;
+      background: $color-secondary;
+      border-color: $color-secondary;
+      color: $color-white;
     }
   }
 
@@ -63,7 +80,7 @@
     color: $color-white;
 
     &:hover {
-      filter: brightness(1.1);
+      background: $color-primary-deep;
     }
   }
 
@@ -72,23 +89,31 @@
     color: $color-primary-deep;
 
     &:hover {
-      filter: brightness(0.97);
+      background: $color-tertiary-soft;
+      color: $color-on-green;
     }
   }
 
   &--lg {
-    padding: 1rem 2rem;
+    min-height: 56px;
+    padding: 0.875rem 1.875rem;
+    font-size: 1.0625rem;
   }
 
   &--block {
     width: 100%;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
   }
 }
 
 .btn-group {
   display: flex;
   flex-wrap: wrap;
-  gap: $space-md;
+  gap: 12px;
 
   &:has(> .btn) {
     flex-direction: column;
@@ -110,11 +135,5 @@
 
   &--center {
     justify-content: center;
-    max-width: 22rem;
-    margin-inline: auto;
-
-    @include respond-to(md) {
-      max-width: none;
-    }
   }
 }

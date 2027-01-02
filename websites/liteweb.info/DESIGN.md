@@ -67,7 +67,7 @@ typography:
     letterSpacing: "0.08em"
 rounded:
   none: "0"
-  button: "0.25rem"
+  button: "0"
   input: "8px"
   panel: "12px"
   full: "9999px"
@@ -87,16 +87,16 @@ components:
   button-primary:
     backgroundColor: "{colors.primary-deep}"
     textColor: "{colors.white}"
-    rounded: "{rounded.button}"
+    rounded: "{rounded.none}"
     padding: "0.75rem 1.5rem"
     typography: "{typography.label}"
   button-primary-hover:
-    backgroundColor: "{colors.primary-deep}"
+    backgroundColor: "{colors.secondary}"
     textColor: "{colors.white}"
   button-outline:
     backgroundColor: "transparent"
     textColor: "{colors.secondary}"
-    rounded: "{rounded.button}"
+    rounded: "{rounded.none}"
     padding: "0.75rem 1.5rem"
   button-lg:
     padding: "1rem 2rem"
@@ -118,7 +118,7 @@ components:
 
 **Creative North Star: "Corporate Precision"**
 
-LiteWeb’s incumbent public site is a light corporate marketing system: cool grey grounds, navy headlines, a bright blue action color, and a green accent used for proof numbers and highlighted words. Type is Manrope for headlines and Inter for body. Cards and most media sit on square corners; buttons keep a slight 4px radius. The header is a short glass bar. The homepage footer inverts to navy.
+LiteWeb’s incumbent public site is a light corporate marketing system: cool grey grounds, navy headlines, a bright blue action color, and a green accent used for proof numbers and highlighted words. Type is Manrope for headlines and Inter for body. Cards, most media, and buttons sit on square corners. The header is a short glass bar. The homepage footer inverts to navy.
 
 This file records the current implementation so a review can judge drift and fitness. It is evidence, not a lock on a later redesign.
 
@@ -196,12 +196,12 @@ Mostly flat, with tonal surface steps rather than lifted cards. Depth comes from
 
 ## Shapes
 
-Cards, FAQ rows, and most marketing blocks are square (`0` radius). Buttons use 4px. Form inputs use 8px. The contact panel uses 12px. Pills use a full radius. Hero photography is square-cornered; case-study media uses the 4px button radius.
+Cards, FAQ rows, most marketing blocks, and buttons are square (`0` radius). Form inputs use 8px. The contact panel uses 12px. Pills use a full radius. Hero photography is square-cornered.
 
 ## Components
 
 ### Buttons
-Compact 4px rectangles, Inter 600, 0.75rem by 1.5rem padding, large size 1rem by 2rem. Primary is Deep Action with white text and a slight darken hover. Outline is a hairline navy-grey border. Focus-visible uses a 2px Deep Action ring. Active state scales to 0.98. Button groups stack full-width on small screens and sit in a row from medium.
+Square rectangles, 700 weight, 48px minimum height, large size 56px. Primary is Deep Action with white text and a navy hover. The homepage hero primary is Studio Navy. Outline is a 2px current-color border that fills navy on hover. Filled buttons carry a small Proof Green corner. Focus-visible uses a 2px Deep Action ring. Active state nudges down 1px. Button groups stack full-width on small screens and sit in a row from medium. The header menu button is a 44px Studio Navy square.
 
 ### Cards
 White square panels with 24px padding and the brand-box border trace. Titles are Manrope 600 navy; supporting text is 0.875rem muted ink. Icon tiles are 48px squares: solid Action Blue, a pale blue tint, or a pale green tint. Linked cards inherit text color and drop the underline.
@@ -210,7 +210,7 @@ White square panels with 24px padding and the brand-box border trace. Titles are
 8px radius, Surface Low fill, hairline border, 14px by 16px padding. Hover darkens the border. Focus turns the fill white, the border Action Blue, and adds a 3px pale blue ring. Labels are 0.8125rem Studio Navy.
 
 ### Navigation
-Fixed glass header, 56px, hairline bottom. Links are 0.875rem muted ink; active and hover use Action Blue with a 2px underline. The Start a Project button appears from the medium breakpoint. Below that, a 40px menu button opens a right-hand drawer. Products open a mega-menu with icon rows.
+Fixed glass header, 56px, hairline bottom. Links are 0.875rem muted ink; active and hover use Action Blue with a 2px underline. The Start a Project button appears from the large breakpoint. Below that, a 44px navy menu button opens a right-hand drawer. Products open a mega-menu with icon rows.
 
 ### Wordmark
 Typeset “LiteWeb”: Manrope 700, “Lite” in Action Blue, “Web” in Studio Navy. On the dark homepage footer, “Web” turns white.

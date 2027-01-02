@@ -82,7 +82,7 @@ function logMailFile(fields: Record<string, string>): void {
 
 export class ContactService {
   public async submitContact(input: ContactFormInput, meta: SubmissionMeta): Promise<void> {
-    if (input.website) return;
+    if (input.website || input._gotcha) return;
     const token = input.recaptchaToken || input['g-recaptcha-response'] || '';
     if (!(await verifyRecaptcha(token, 'contact'))) {
       throw new BadRequestError('Captcha verification failed.');
@@ -105,7 +105,7 @@ export class ContactService {
   }
 
   public async submitProject(input: ProjectFormInput, meta: SubmissionMeta): Promise<void> {
-    if (input.website) return;
+    if (input.website || input._gotcha) return;
     const token = input.recaptchaToken || input['g-recaptcha-response'] || '';
     if (!(await verifyRecaptcha(token, 'project'))) {
       throw new BadRequestError('Captcha verification failed.');

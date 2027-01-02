@@ -105,7 +105,7 @@ function makeBuilders(locale) {
     name,
     intro,
     oneTime,
-    monthly,
+    wasOneTime,
     price,
     note,
     features,
@@ -117,22 +117,24 @@ function makeBuilders(locale) {
     const classes = ["price-card"];
     if (featured) classes.push("price-card--featured");
     if (compact) classes.push("price-card--compact");
-    const options =
-      oneTime && monthly
-        ? `<div class="price-card__options">
+    const saleAmount = (current, previous, suffix) => {
+      const now = suffix ? `${current}<span>${suffix}</span>` : current;
+      if (!previous) return now;
+      const was = suffix ? `${previous}<span>${suffix}</span>` : previous;
+      const wasLabel = t.common.was || "Was ";
+      const nowLabel = t.common.now || " now ";
+      return `<span class="sr-only">${wasLabel}</span><s class="price-option__was">${was}</s><span class="sr-only">${nowLabel}</span>${now}`;
+    };
+    const amountClass = (previous) =>
+      previous ? "price-option__amount price-option__amount--sale" : "price-option__amount";
+    const options = oneTime
+      ? `<div class="price-card__options">
           <div class="price-option">
-            <span class="price-option__label">${t.common.oneTime}</span>
-            <div class="price-option__amount">${oneTime}</div>
+            <div class="${amountClass(wasOneTime)}">${saleAmount(oneTime, wasOneTime)}</div>
             <span class="price-option__hint">${t.common.startingFee}</span>
           </div>
-          <div class="price-option__divider" aria-hidden="true">${t.common.or}</div>
-          <div class="price-option">
-            <span class="price-option__label">${t.common.monthly}</span>
-            <div class="price-option__amount">${monthly}<span>${t.common.perMonth}</span></div>
-            <span class="price-option__hint">${t.common.for12Months}</span>
-          </div>
         </div>`
-        : `<div class="price-card__price">${price}</div>`;
+      : `<div class="price-card__price">${price}</div>`;
     const introHtml = intro ? `<p class="price-card__intro">${intro}</p>` : "";
     const moreHtml = moreHref
       ? `<a class="price-card__more" href="${moreHref}">${t.common.seeProduct}</a>`
@@ -629,8 +631,8 @@ ${ctaBanner({ title: pf.ctaTitle, text: pf.ctaText, cta: t.common.startProject }
         tier: pr.websiteTier,
         name: t.nav.companyWebsite,
         intro: pr.websiteIntro,
-        oneTime: "$500",
-        monthly: "$50",
+        oneTime: "$250",
+        wasOneTime: "$500",
         note: pr.websiteNote,
         features: pr.websiteFeatures,
         cta: pr.websiteCta,
@@ -640,8 +642,8 @@ ${ctaBanner({ title: pf.ctaTitle, text: pf.ctaText, cta: t.common.startProject }
         tier: pr.ecomTier,
         name: t.nav.ecommerce,
         intro: pr.ecomIntro,
-        oneTime: "$1,500",
-        monthly: "$150",
+        oneTime: "$750",
+        wasOneTime: "$1,500",
         note: pr.ecomNote,
         features: pr.ecomFeatures,
         cta: pr.ecomCta,
@@ -1565,7 +1567,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
 <section class="section section--tight">
   <div class="container max-w-3xl mx-auto">
     <div class="contact-panel">
-      <form class="form" method="post" action="/api/contact" data-form data-success="${escapeHtml(pj.success)}" data-error="${escapeHtml(pj.error)}" data-error-email="${escapeHtml(pj.errorEmail)}" data-error-captcha="${escapeHtml(pj.errorCaptcha)}">
+      <form class="form" method="post" action="/api/project" data-form data-success="${escapeHtml(pj.success)}" data-error="${escapeHtml(pj.error)}" data-error-email="${escapeHtml(pj.errorEmail)}" data-error-captcha="${escapeHtml(pj.errorCaptcha)}">
         <input type="hidden" name="form" value="project">
         <input type="hidden" name="locale" value="${locale.code}">
         <div class="form__hp" aria-hidden="true">
@@ -1610,7 +1612,7 @@ ${productDetailCta({ title: cm.ctaTitle, text: cm.ctaText, cta: cm.cta })}`;
         </div>
         <div class="form__field">
           <label class="form__label" for="project-details">${pj.details}</label>
-          <textarea class="form__textarea" id="project-details" name="details" rows="5" placeholder="${pj.detailsPh}" required></textarea>
+          <textarea class="form__textarea" id="project-details" name="message" rows="5" placeholder="${pj.detailsPh}" required></textarea>
         </div>
         <p class="form__status" data-form-status role="status" hidden></p>
         <button class="btn btn--primary btn--block btn--lg form__submit" type="submit">${pj.submit}</button>

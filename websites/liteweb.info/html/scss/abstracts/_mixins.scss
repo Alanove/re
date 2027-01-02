@@ -44,6 +44,20 @@
   outline-offset: 2px;
 }
 
+@mixin tile-corner($size: 20px, $color: $color-tertiary) {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    width: $size;
+    height: $size;
+    background: $color;
+    border-end-start-radius: 100%;
+    pointer-events: none;
+  }
+}
+
 @mixin glass {
   background: rgba(248, 249, 250, 0.8);
   backdrop-filter: blur(12px);

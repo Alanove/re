@@ -66,21 +66,15 @@
     flex-shrink: 0;
   }
 
-  .lang-switch {
-    margin-inline-end: $space-xs;
-  }
-
   &__cta.btn {
     display: none;
-    padding: 0.5rem 0.875rem;
+    min-height: 44px;
+    padding: 0.5rem 1.125rem;
+    font-size: 0.9375rem;
     white-space: nowrap;
 
     @include respond-to(lg) {
       display: inline-flex;
-    }
-
-    @media (min-width: 1200px) {
-      padding: 0.5rem 1.125rem;
     }
   }
 
@@ -90,8 +84,8 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    color: $color-secondary;
-    border-radius: $radius-button;
+    background: $color-secondary;
+    color: $color-white;
 
     @include respond-to(lg) {
       display: none;
@@ -102,7 +96,7 @@
     }
 
     .material-symbols-outlined {
-      font-size: 1.75rem;
+      font-size: 1.625rem;
     }
   }
 }

@@ -13,7 +13,6 @@ const PATH_TO_FILE: Record<string, string> = {
   '/pricing': 'pricing.html',
   '/contact': 'contact.html',
   '/start-a-project': 'start-a-project.html',
-  '/products/company-website': 'product-company-website.html',
   '/products/e-commerce': 'product-e-commerce.html',
   '/products/listings-platform': 'product-listings-platform.html',
   '/products/erp': 'product-erp.html',
@@ -23,7 +22,6 @@ const PATH_TO_FILE: Record<string, string> = {
   '/products/hospital-management': 'product-hospital-management.html',
   '/products/mobile-apps': 'product-mobile-apps.html',
   '/products/local-ai': 'product-local-ai.html',
-  '/products/ai-agents': 'product-ai-agents.html',
   '/products/custom-software': 'product-custom-software.html'
 };
 
@@ -38,7 +36,7 @@ const HTML_HREF_TO_PATH: Record<string, string> = {
   'start-a-project.html': '/start-a-project',
   'portfolio.html': '/portfolio',
   'blog.html': '/blog',
-  'product-company-website.html': '/products/company-website',
+  'product-company-website.html': '/products',
   'product-e-commerce.html': '/products/e-commerce',
   'product-listings-platform.html': '/products/listings-platform',
   'product-erp.html': '/products/erp',
@@ -48,7 +46,7 @@ const HTML_HREF_TO_PATH: Record<string, string> = {
   'product-hospital-management.html': '/products/hospital-management',
   'product-mobile-apps.html': '/products/mobile-apps',
   'product-local-ai.html': '/products/local-ai',
-  'product-ai-agents.html': '/products/ai-agents',
+  'product-ai-agents.html': '/products/custom-software',
   'product-custom-software.html': '/products/custom-software',
   'blog-antonios-couture.html': '/blog/antonios-couture',
   'blog-the-ai-social-feed.html': '/blog/the-ai-social-feed'

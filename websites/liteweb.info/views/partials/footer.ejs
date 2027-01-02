@@ -36,7 +36,7 @@
       <h4 class="site-footer__title"><%= L(f, 'products', locale === 'ar' ? 'المنتجات' : 'Products') %></h4>
       <ul class="site-footer__list">
         <li><a class="site-footer__link" href="<%= localePath('/products') %>"><%= nav('allProducts', 'All Products') %></a></li>
-        <li><a class="site-footer__link" href="<%= localePath('/products/company-website') %>"><%= nav('companyWebsite', 'Company Website') %></a></li>
+        <li><a class="site-footer__link" href="<%= localePath('/products') %>"><%= nav('companyWebsite', 'Company Website') %></a></li>
         <li><a class="site-footer__link" href="<%= localePath('/products/e-commerce') %>"><%= nav('ecommerce', 'E-Commerce') %></a></li>
         <li><a class="site-footer__link" href="<%= localePath('/products/listings-platform') %>"><%= nav('marketplace', 'Marketplace Platforms') %></a></li>
         <li><a class="site-footer__link" href="<%= localePath('/products/erp') %>"><%= nav('erp', 'ERP Software') %></a></li>
@@ -46,7 +46,7 @@
         <li><a class="site-footer__link" href="<%= localePath('/products/family-finance') %>"><%= nav('familyFinance', 'Family Finance') %></a></li>
         <li><a class="site-footer__link" href="<%= localePath('/products/mobile-apps') %>"><%= nav('mobileApps', 'Mobile Apps') %></a></li>
         <li><a class="site-footer__link" href="<%= localePath('/products/local-ai') %>"><%= nav('localAi', 'Local AI Setup') %></a></li>
-        <li><a class="site-footer__link" href="<%= localePath('/products/ai-agents') %>"><%= nav('aiAgents', 'AI Agents') %></a></li>
+        <li><a class="site-footer__link" href="<%= localePath('/products/custom-software') %>"><%= nav('aiAgents', 'AI Agents') %></a></li>
         <li><a class="site-footer__link" href="<%= localePath('/products/custom-software') %>"><%= nav('custom', 'Custom Software Engineering') %></a></li>
       </ul>
     </div>
@@ -64,7 +64,11 @@
   </div>
   <div class="site-footer__bottom">
     <div class="site-footer__bottom-inner">
-      <%- include('lang-switch') %>
+      <nav class="lang-switch" aria-label="<%= locale === 'ar' ? 'اللغة' : 'Language' %>">
+        <a class="lang-switch__link<%= locale === 'en' ? ' is-active' : '' %>" href="<%= switchLocalePath('en') %>" hreflang="en" lang="en"<% if (locale === 'en') { %> aria-current="true"<% } %>>EN</a>
+        <span class="lang-switch__sep" aria-hidden="true">|</span>
+        <a class="lang-switch__link<%= locale === 'ar' ? ' is-active' : '' %>" href="<%= switchLocalePath('ar') %>" hreflang="ar" lang="ar"<% if (locale === 'ar') { %> aria-current="true"<% } %>>عربي</a>
+      </nav>
       <p class="site-footer__copy"><%- L(f, 'copy', locale === 'ar'
         ? '&copy; <span data-year>' + year + '</span> LiteWeb Engineering. جميع الحقوق محفوظة.'
         : '&copy; <span data-year>' + year + '</span> LiteWeb Engineering. All rights reserved.') %></p>
